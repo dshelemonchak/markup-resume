@@ -3,6 +3,7 @@ package io.github.dshelemonchak.markupresume.adapters.api.http;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.dshelemonchak.markupresume.adapters.storage.postgres.DatabaseReachability;
+import io.github.dshelemonchak.markupresume.app.signin.ResolveSession;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,9 @@ class AssetControllerTest {
 
     @MockitoBean
     DatabaseReachability database;
+
+    @MockitoBean
+    ResolveSession resolveSession;
 
     @Test
     void servesAnIcon() throws Exception {
