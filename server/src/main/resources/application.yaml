@@ -18,6 +18,8 @@ spring:
 # The style library's fonts and icons (ADR-0007), relative to the working directory; a deployment that keeps them
 # elsewhere sets MARKUP_ASSETS_FONTS_DIR and MARKUP_ASSETS_ICONS_DIR.
 markup:
+  # The origin a request that changes state must come from (APP_ORIGIN in Node).
+  app-origin: ${APP_ORIGIN:http://localhost:4200}
   assets:
     fonts-dir: ../packages/styles/fonts/inter
     icons-dir: ../packages/styles/icons
