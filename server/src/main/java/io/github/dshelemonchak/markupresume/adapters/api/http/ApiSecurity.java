@@ -4,6 +4,7 @@ import io.github.dshelemonchak.markupresume.app.signin.ResolveSession;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
@@ -13,18 +14,33 @@ import org.springframework.security.web.access.intercept.AuthorizationFilter;
 @Configuration
 class ApiSecurity {
 
+    /**
+     * Health and the style library, which are the same for everyone. They are their own chain so that no session is
+     * looked up for them: a browser sends the session cookie with every font, and these answers must not need the
+     * database.
+     */
+    @Bean
+    @Order(1)
+    SecurityFilterChain openFilterChain(HttpSecurity http) throws Exception {
+        return http.securityMatcher("/api/health", "/api/v1/fonts/**", "/api/v1/icons/**")
+                .authorizeHttpRequests(routes -> routes.anyRequest().permitAll())
+                .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .csrf(csrf -> csrf.disable())
+                .formLogin(login -> login.disable())
+                .httpBasic(basic -> basic.disable())
+                .logout(logout -> logout.disable())
+                .build();
+    }
+
     @Bean
     SecurityFilterChain apiFilterChain(
             HttpSecurity http, ResolveSession resolveSession, @Value("${markup.app-origin}") String appOrigin)
             throws Exception {
-        return http.authorizeHttpRequests(
-                        routes -> routes.requestMatchers("/api/health", "/api/v1/fonts/**", "/api/v1/icons/**")
-                                .permitAll()
-                                .requestMatchers("/api/v1/**")
-                                .authenticated()
-                                // What is left is still the Node app's; Caddy decides what reaches this server.
-                                .anyRequest()
-                                .permitAll())
+        return http.authorizeHttpRequests(routes -> routes.requestMatchers("/api/v1/**")
+                        .authenticated()
+                        // What is left is still the Node app's; Caddy decides what reaches this server.
+                        .anyRequest()
+                        .permitAll())
                 .addFilterBefore(new SameOriginFilter(appOrigin), AuthorizationFilter.class)
                 .addFilterBefore(new SessionAuthenticationFilter(resolveSession), AuthorizationFilter.class)
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(new UnauthenticatedEntryPoint()))
