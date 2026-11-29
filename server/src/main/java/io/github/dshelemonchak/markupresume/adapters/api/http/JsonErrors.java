@@ -3,10 +3,24 @@ package io.github.dshelemonchak.markupresume.adapters.api.http;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 
-/** The error bodies the UI reads, in the Node app's shape. */
+/** The error bodies the UI reads, in the Node app's shape: a short code in {@code error}, and nothing else. */
 final class JsonErrors {
+
+    private static final MediaType CONTENT_TYPE = new MediaType(MediaType.APPLICATION_JSON, StandardCharsets.UTF_8);
+
+    /** Codes for the errors no route asks for: what Spring would otherwise answer in its own shape. */
+    private static final Map<Integer, String> CODES = Map.of(
+            400, "invalid-request",
+            403, "forbidden",
+            404, "not-found",
+            405, "method-not-allowed");
 
     private JsonErrors() {}
 
@@ -16,5 +30,21 @@ final class JsonErrors {
         response.setCharacterEncoding(StandardCharsets.UTF_8);
         response.setHeader("Cache-Control", "no-store");
         response.getWriter().write("{\"error\":\"" + error + "\"}");
+    }
+
+    static ResponseEntity<Object> response(int status) {
+        return response(HttpStatusCode.valueOf(status), null);
+    }
+
+    static ResponseEntity<Object> response(HttpStatusCode status, HttpHeaders headers) {
+        return ResponseEntity.status(status)
+                .headers(headers)
+                .contentType(CONTENT_TYPE)
+                .cacheControl(CacheControl.noStore())
+                .body(Map.of("error", codeFor(status.value())));
+    }
+
+    private static String codeFor(int status) {
+        return CODES.getOrDefault(status, "internal-error");
     }
 }

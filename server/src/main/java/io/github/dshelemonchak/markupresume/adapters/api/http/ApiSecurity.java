@@ -43,7 +43,8 @@ class ApiSecurity {
                         .permitAll())
                 .addFilterBefore(new SameOriginFilter(appOrigin), AuthorizationFilter.class)
                 .addFilterBefore(new SessionAuthenticationFilter(resolveSession), AuthorizationFilter.class)
-                .exceptionHandling(errors -> errors.authenticationEntryPoint(new UnauthenticatedEntryPoint()))
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(new UnauthenticatedEntryPoint())
+                        .accessDeniedHandler(new ForbiddenAccessHandler()))
                 .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // SameOriginFilter guards writes instead: the UI sends Node no CSRF token, so a token would 403 it.
                 .csrf(csrf -> csrf.disable())

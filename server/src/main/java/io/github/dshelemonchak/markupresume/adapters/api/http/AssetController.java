@@ -59,13 +59,13 @@ class AssetController {
     private static ResponseEntity<Object> serveAsset(Path dir, String file) throws IOException {
         Optional<MediaType> type = assetType(file);
         if (type.isEmpty()) {
-            return notFound();
+            return JsonErrors.response(HttpStatus.NOT_FOUND.value());
         }
         byte[] body;
         try {
             body = Files.readAllBytes(dir.resolve(file));
         } catch (NoSuchFileException missing) {
-            return notFound();
+            return JsonErrors.response(HttpStatus.NOT_FOUND.value());
         }
         return ResponseEntity.ok()
                 .contentType(type.get())
@@ -73,11 +73,5 @@ class AssetController {
                 .header("Content-Security-Policy", "sandbox")
                 .cacheControl(CacheControl.noCache())
                 .body(body);
-    }
-
-    private static ResponseEntity<Object> notFound() {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("error", "not-found"));
     }
 }
