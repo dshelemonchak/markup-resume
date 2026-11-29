@@ -19,7 +19,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -41,6 +43,9 @@ class ApiSecurityIT {
 
     @Autowired
     JdbcTemplate jdbc;
+
+    @Autowired
+    ApplicationContext context;
 
     private UUID userId;
 
@@ -123,6 +128,11 @@ class ApiSecurityIT {
     @Test
     void answersHealthWithoutASession() throws Exception {
         assertThat(get("/api/health", null).statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void keepsNoUsersOfItsOwn() {
+        assertThat(context.getBeanNamesForType(UserDetailsService.class)).isEmpty();
     }
 
     private HttpResponse<String> get(String path, String sessionToken) throws Exception {
