@@ -10,6 +10,7 @@ import java.net.http.HttpResponse;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,8 +20,12 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -76,6 +81,24 @@ class ApiErrorsIT {
     }
 
     @Test
+    void answersABodyTypeTheRouteDoesNotTake() throws Exception {
+        HttpResponse<String> response = send(request("/api/v1/accepting")
+                .header("Content-Type", "text/plain")
+                .POST(HttpRequest.BodyPublishers.ofString("plain words")));
+
+        assertThat(response.statusCode()).isEqualTo(415);
+        assertThat(response.body()).isEqualTo("{\"error\":\"invalid-request\"}");
+    }
+
+    @Test
+    void leavesARefusalOfSecuritysToSecurity() throws Exception {
+        HttpResponse<String> response = send("GET", "/api/v1/denied");
+
+        assertThat(response.statusCode()).isEqualTo(403);
+        assertThat(response.body()).isEqualTo("{\"error\":\"forbidden\"}");
+    }
+
+    @Test
     void saysNothingAboutARouteThatFails() throws Exception {
         HttpResponse<String> response = send("GET", "/api/v1/failing");
 
@@ -92,12 +115,17 @@ class ApiErrorsIT {
     }
 
     private HttpResponse<String> send(String method, String path) throws Exception {
-        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
-                .method(method, HttpRequest.BodyPublishers.noBody())
+        return send(request(path).method(method, HttpRequest.BodyPublishers.noBody()));
+    }
+
+    private HttpResponse<String> send(HttpRequest.Builder request) throws Exception {
+        return HttpClient.newHttpClient().send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpRequest.Builder request(String path) {
+        return HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
                 .header("Cookie", SessionAuthenticationFilter.SESSION_COOKIE + "=" + TOKEN)
-                .header("Origin", "http://localhost:4200")
-                .build();
-        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+                .header("Origin", "http://localhost:4200");
     }
 
     @TestConfiguration
@@ -115,6 +143,16 @@ class ApiErrorsIT {
         @GetMapping("/api/v1/failing")
         String fail() {
             throw new IllegalStateException("this route is only here to fail");
+        }
+
+        @GetMapping("/api/v1/denied")
+        String denied() {
+            throw new AccessDeniedException("as method security would raise it");
+        }
+
+        @PostMapping(path = "/api/v1/accepting", consumes = MediaType.APPLICATION_JSON_VALUE)
+        String accept(@RequestBody Map<String, Object> body) {
+            return "taken";
         }
     }
 }

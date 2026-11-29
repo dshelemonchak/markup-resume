@@ -15,7 +15,7 @@ final class JsonErrors {
 
     private static final MediaType CONTENT_TYPE = new MediaType(MediaType.APPLICATION_JSON, StandardCharsets.UTF_8);
 
-    /** Codes for the errors no route asks for: what Spring would otherwise answer in its own shape. */
+    /** Named codes for the errors no route asks for; the rest are told apart by the class of the status. */
     private static final Map<Integer, String> CODES = Map.of(
             400, "invalid-request",
             403, "forbidden",
@@ -41,10 +41,14 @@ final class JsonErrors {
                 .headers(headers)
                 .contentType(CONTENT_TYPE)
                 .cacheControl(CacheControl.noStore())
-                .body(Map.of("error", codeFor(status.value())));
+                .body(Map.of("error", codeFor(status)));
     }
 
-    private static String codeFor(int status) {
-        return CODES.getOrDefault(status, "internal-error");
+    private static String codeFor(HttpStatusCode status) {
+        String code = CODES.get(status.value());
+        if (code != null) {
+            return code;
+        }
+        return status.is4xxClientError() ? "invalid-request" : "internal-error";
     }
 }

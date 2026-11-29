@@ -4,6 +4,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -20,6 +22,15 @@ class ApiErrors extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> createResponseEntity(
             Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         return JsonErrors.response(status, headers);
+    }
+
+    /**
+     * Security's own exceptions, which method security raises inside a controller. Handling them here would make
+     * them 500; thrown on, they reach ExceptionTranslationFilter, which knows whether the answer is 401 or 403.
+     */
+    @ExceptionHandler({AccessDeniedException.class, AuthenticationException.class})
+    void rethrowForTheFilterToTranslate(RuntimeException refusal) {
+        throw refusal;
     }
 
     /** Anything the base class does not know is a fault of ours: the log keeps it, the answer says nothing. */
