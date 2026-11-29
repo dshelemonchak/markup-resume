@@ -61,6 +61,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/markup
       SPRING_DATASOURCE_USERNAME: markup
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-}
+      APP_ORIGIN: https://${SITE_ADDRESS:-}
     mem_limit: 512m
     depends_on:
       db:

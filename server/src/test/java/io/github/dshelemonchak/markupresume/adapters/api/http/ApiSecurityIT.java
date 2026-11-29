@@ -103,6 +103,16 @@ class ApiSecurityIT {
     }
 
     @Test
+    void looksUpNoSessionForTheStyleLibrary() throws Exception {
+        Instant longEnoughAgo = Instant.now().minus(Duration.ofMinutes(5));
+        createSession(longEnoughAgo, Instant.now().plus(Duration.ofDays(30)));
+
+        get("/api/v1/icons/email.svg", TOKEN);
+
+        assertThat(lastSeenAt()).isCloseTo(longEnoughAgo, within(1, ChronoUnit.SECONDS));
+    }
+
+    @Test
     void servesTheStyleLibraryWithoutASession() throws Exception {
         HttpResponse<String> response = get("/api/v1/icons/email.svg", null);
 
