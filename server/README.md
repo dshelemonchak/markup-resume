@@ -21,9 +21,16 @@ From now on the schema changes only through Flyway migrations here (`V2__…`); 
 
 ## Layout
 
-The same layers as the Node app, enforced by `ArchitectureTest` instead of ESLint:
+A package per feature, as a Spring application is usually laid out: the entity, its Spring Data repository, the
+`@Service` with the rules and the web classes of that feature sit together.
 
-- `domain` — types, ports, pure rules; the JDK only.
-- `app` — use cases; the domain only.
-- `adapters/<role>/<technology>` (e.g. `adapters/storage/postgres`) — never import each other.
-- `MarkupResumeApplication` — the composition root.
+- `session` — the sessions the Node app writes: `Session` (`@Entity`), `SessionRepository` (`JpaRepository`),
+  `SessionService`, and the filter that authenticates a request from its cookie.
+- `user` — `User` (`@Entity`) and `CurrentUser`, the record the security context carries instead of the entity.
+- `health`, `asset` — `/api/health` and the style library's fonts and icons.
+- `security` — the filter chains, the Origin check and the answers to a refused request.
+- `error` — the one JSON shape every error of this API comes back in.
+- `MarkupResumeApplication` — `main`, and the beans that belong to no feature.
+
+Flyway owns the schema, so Hibernate runs with `ddl-auto: validate`: it only checks the entities against the
+tables. `open-in-view` is off, so a lazy field touched outside a transaction fails instead of loading late.

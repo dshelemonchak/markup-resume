@@ -9,6 +9,12 @@ spring:
     url: jdbc:postgresql://localhost:5433/markup
     username: markup
     password: markup
+  jpa:
+    # Flyway owns the schema; Hibernate only checks that the entities match the tables it finds.
+    hibernate:
+      ddl-auto: validate
+    # A request outside a transaction gets no session, so a lazy field fails loudly instead of loading late.
+    open-in-view: false
   flyway:
     # The database Node built gets V1 recorded as applied instead of run (see V1__node_schema.sql).
     baseline-on-migrate: true
