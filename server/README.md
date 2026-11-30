@@ -1,8 +1,9 @@
 # Markup Résumé server (Java)
 
 Java 25, Spring Boot 4, Flyway, Postgres. It replaces `packages/app` route by route: both run on the same database,
-and Caddy sends each moved route to this server instead of the Node app. Until Node is switched off, it answers only
-`/api/health`.
+and Caddy sends each moved route to this server instead of the Node app. So far it answers `/api/health`, the style
+library's fonts and icons, `GET /api/v1/user`, and the read routes of the CVs: `GET /api/v1/resumes` and
+`GET /api/v1/resumes/{slug}/document`, which also serves the ATS version (`?mode=ats`).
 
 ## Commands
 
@@ -26,7 +27,12 @@ A package per feature, as a Spring application is usually laid out: the entity, 
 
 - `session` — the sessions the Node app writes: `Session` (`@Entity`), `SessionRepository` (`JpaRepository`),
   `SessionService`, and the filter that authenticates a request from its cookie.
-- `user` — `User` (`@Entity`) and `CurrentUser`, the record the security context carries instead of the entity.
+- `user` — `User` (`@Entity`), `CurrentUser` (the record the security context carries instead of the entity) and
+  the route that answers it.
+- `resume` — the CVs and their revisions (`@Entity` each), their repositories, `ResumeService` and the routes that
+  list CVs and serve one document.
+- `template` — the style library's template CSS (`TemplateLibrary`) and `TemplateStyles`, which puts it into a
+  document and builds the ATS copy (ADR-0005).
 - `health`, `asset` — `/api/health` and the style library's fonts and icons.
 - `security` — the filter chains, the Origin check and the answers to a refused request.
 - `error` — the one JSON shape every error of this API comes back in.
