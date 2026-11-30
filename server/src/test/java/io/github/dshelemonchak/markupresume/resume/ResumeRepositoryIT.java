@@ -1,0 +1,159 @@
+package io.github.dshelemonchak.markupresume.resume;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import javax.sql.DataSource;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+/** The CVs the Node app writes, read back from Postgres on the schema of V1. */
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Testcontainers
+class ResumeRepositoryIT {
+
+    @Container
+    @ServiceConnection
+    static final PostgreSQLContainer postgres =
+            new PostgreSQLContainer("postgres:18-alpine").withInitScript("db/migration/V1__node_schema.sql");
+
+    private static final Instant CHANGED_AT = Instant.parse("2026-11-02T10:00:00Z");
+
+    @Autowired
+    ResumeRepository resumes;
+
+    @Autowired
+    ResumeRevisionRepository revisions;
+
+    /** The CVs are written as the Node app writes them, in SQL: this server only reads them. */
+    @Autowired
+    DataSource dataSource;
+
+    private JdbcTemplate jdbc;
+    private UUID alex;
+    private UUID someoneElse;
+
+    @BeforeEach
+    void signInTwoUsers() {
+        jdbc = new JdbcTemplate(dataSource);
+        alex = createUser("Alex");
+        someoneElse = createUser("Sam");
+    }
+
+    @Test
+    void listsTheOwnersCvsMostRecentlyChangedFirst() {
+        store(alex, "older", "Older", CHANGED_AT.minus(Duration.ofDays(1)));
+        store(alex, "newer", "Newer", CHANGED_AT);
+
+        List<Resume> listed = resumes.findByOwnerIdAndDeletedAtIsNullOrderByUpdatedAtDesc(alex);
+
+        assertThat(listed).extracting(Resume::getSlug).containsExactly("newer", "older");
+        assertThat(listed).extracting(Resume::getTitle).containsExactly("Newer", "Older");
+    }
+
+    @Test
+    void listsTheCurrentRevisionAndWhetherTheCvIsPinned() {
+        UUID resumeId = store(alex, "senior-angular", "Senior Angular", CHANGED_AT);
+        addRevision(resumeId, 2, "<html>second</html>");
+        jdbc.update("update resumes set pinned_at = ? where id = ?", Timestamp.from(CHANGED_AT), resumeId);
+
+        List<Resume> listed = resumes.findByOwnerIdAndDeletedAtIsNullOrderByUpdatedAtDesc(alex);
+
+        assertThat(listed).singleElement().satisfies(listedResume -> {
+            assertThat(listedResume.getCurrentRevision().getNumber()).isEqualTo(2);
+            assertThat(listedResume.isPinned()).isTrue();
+        });
+    }
+
+    @Test
+    void leavesOutCvsInTheTrashAndThoseOfAnotherOwner() {
+        UUID trashed = store(alex, "trashed", "Trashed", CHANGED_AT);
+        jdbc.update("update resumes set deleted_at = ? where id = ?", Timestamp.from(CHANGED_AT), trashed);
+        store(someoneElse, "theirs", "Theirs", CHANGED_AT);
+
+        assertThat(resumes.findByOwnerIdAndDeletedAtIsNullOrderByUpdatedAtDesc(alex))
+                .isEmpty();
+        assertThat(resumes.findByOwnerIdAndSlugAndDeletedAtIsNull(alex, "trashed"))
+                .isEmpty();
+        assertThat(resumes.findByOwnerIdAndSlugAndDeletedAtIsNull(alex, "theirs"))
+                .isEmpty();
+    }
+
+    @Test
+    void findsACvBySlugWithItsCurrentRevision() {
+        addRevision(store(alex, "senior-angular", "Senior Angular", CHANGED_AT), 2, "<html>second</html>");
+
+        assertThat(resumes.findByOwnerIdAndSlugAndDeletedAtIsNull(alex, "senior-angular"))
+                .map(Resume::getCurrentRevision)
+                .map(ResumeRevision::getHtml)
+                .contains("<html>second</html>");
+    }
+
+    @Test
+    void findsARevisionByItsNumberNextToTheCurrentOne() {
+        addRevision(store(alex, "senior-angular", "Senior Angular", CHANGED_AT), 2, "<html>second</html>");
+
+        assertThat(revisions.findByAddress(alex, "senior-angular", 1))
+                .map(ResumeRevision::getHtml)
+                .contains("<html>first</html>");
+        assertThat(revisions.findByAddress(alex, "senior-angular", 1))
+                .map(found -> found.getResume().getCurrentRevision().getNumber())
+                .contains(2);
+    }
+
+    @Test
+    void findsNoRevisionOfAnotherOwnerAndNoneThatIsNotThere() {
+        store(alex, "senior-angular", "Senior Angular", CHANGED_AT);
+
+        assertThat(revisions.findByAddress(someoneElse, "senior-angular", 1)).isEmpty();
+        assertThat(revisions.findByAddress(alex, "senior-angular", 2)).isEmpty();
+    }
+
+    private UUID createUser(String name) {
+        return jdbc.queryForObject("insert into users (name) values (?) returning id", UUID.class, name);
+    }
+
+    /**
+     * A CV with its first revision. The CV points at a revision that is written after it, which the foreign key
+     * allows because it is checked at commit (ADR-0025).
+     */
+    private UUID store(UUID ownerId, String slug, String title, Instant updatedAt) {
+        UUID resumeId = UUID.randomUUID();
+        UUID revisionId = UUID.randomUUID();
+        jdbc.update("""
+                insert into resumes (id, owner_id, slug, title, current_revision_id, updated_at)
+                values (?, ?, ?, ?, ?, ?)
+                """, resumeId, ownerId, slug, title, revisionId, Timestamp.from(updatedAt));
+        insertRevision(revisionId, resumeId, 1, "<html>first</html>");
+        return resumeId;
+    }
+
+    /** The next revision of a CV, which becomes the current one. */
+    private UUID addRevision(UUID resumeId, int number, String html) {
+        UUID revisionId = UUID.randomUUID();
+        insertRevision(revisionId, resumeId, number, html);
+        jdbc.update("update resumes set current_revision_id = ? where id = ?", revisionId, resumeId);
+        return resumeId;
+    }
+
+    private void insertRevision(UUID revisionId, UUID resumeId, int number, String html) {
+        jdbc.update("""
+                insert into resume_revisions (id, resume_id, number, author, kind, html, template_name,
+                    template_version)
+                values (?, ?, ?, 'system', 'write', ?, 'classic', '0.0.4')
+                """, revisionId, resumeId, number, html);
+    }
+}
