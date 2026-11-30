@@ -17,7 +17,8 @@ shows them live, and PDF export is checked against the rendered page. See `READM
 - `packages/web` — Angular 22: standalone, zoneless, signals; Transloco i18n.
 - `packages/styles` — templates (`templates/<name>/`), Inter fonts, contact icons.
 - `server` — the Java 25 / Spring Boot backend that replaces `packages/app` route by route, on the same database
-  (`server/README.md`). Layers as in `packages/app`, enforced by ArchUnit.
+  (`server/README.md`). A package per feature (`session`, `user`, `health`, `asset`, `security`, `error`) with
+  `@Entity`, Spring Data JPA repositories and `@Service` inside, as a Spring application is usually laid out.
 
 ## Commands
 
@@ -25,7 +26,7 @@ All tooling runs in Docker; run commands in the `dev` container from the reposit
 
 - `docker compose exec dev pnpm check` — lint, format check, typecheck, i18n keys, unit tests (the CI gate).
 - `docker compose exec dev pnpm test:db` — Postgres tests (`*.db.test.ts`); needs the `db` service.
-- `docker compose run --rm java ./mvnw verify` — the Java server's checks (Spotless, unit, ArchUnit, Testcontainers).
+- `docker compose run --rm java ./mvnw verify` — the Java server's checks (Spotless, unit tests, Testcontainers).
 - `docker compose exec dev pnpm format` — Prettier.
 - `docker compose exec dev pnpm --filter @markup-resume/app db:types` — regenerate
   `database-types.generated.ts` after a schema change (needs `db`).
