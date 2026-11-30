@@ -1,4 +1,24 @@
 {
+  "/api/v1/user": {
+    "target": "http://app-java:8080",
+    "secure": false
+  },
+  "^/api/v1/resumes(\\?.*)?$": {
+    "target": "http://app-java:8080",
+    "secure": false
+  },
+  "/api/v1/resumes/*/document": {
+    "target": "http://app-java:8080",
+    "secure": false
+  },
+  "/api/v1/fonts": {
+    "target": "http://app-java:8080",
+    "secure": false
+  },
+  "/api/v1/icons": {
+    "target": "http://app-java:8080",
+    "secure": false
+  },
   "/api": {
     "target": "http://app:3000",
     "secure": false
