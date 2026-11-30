@@ -99,11 +99,16 @@ RUN apt-get update \
 # The heap follows the container's memory limit (compose.prod.yaml).
 ENV JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=75 \
     MARKUP_ASSETS_FONTS_DIR=/opt/server/assets/fonts \
-    MARKUP_ASSETS_ICONS_DIR=/opt/server/assets/icons
+    MARKUP_ASSETS_ICONS_DIR=/opt/server/assets/icons \
+    MARKUP_TEMPLATES_DIR=/opt/server/styles/templates \
+    MARKUP_TEMPLATES_ATS_DIR=/opt/server/styles/ats
 COPY --from=server-build /server/server.jar /opt/server/server.jar
-# The style library's fonts and icons, which the server answers by URL (ADR-0007).
+# The style library's fonts and icons, which the server answers by URL (ADR-0007), and the template styles it puts
+# into a document (ADR-0006).
 COPY packages/styles/fonts/inter /opt/server/assets/fonts
 COPY packages/styles/icons /opt/server/assets/icons
+COPY packages/styles/templates /opt/server/styles/templates
+COPY packages/styles/ats /opt/server/styles/ats
 USER server
 EXPOSE 8080
 CMD ["java", "-jar", "/opt/server/server.jar"]

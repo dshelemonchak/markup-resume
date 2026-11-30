@@ -32,6 +32,17 @@ public final class JsonErrors {
         response.getWriter().write("{\"error\":\"" + error + "\"}");
     }
 
+    /**
+     * A body of the route's own, where the status alone does not say what happened. A record, so the keys come out
+     * in the order they are written in: Map.of keeps none, and its iteration order changes between JVM runs.
+     */
+    public static ResponseEntity<Object> response(int status, Object body) {
+        return ResponseEntity.status(status)
+                .contentType(CONTENT_TYPE)
+                .cacheControl(CacheControl.noStore())
+                .body(body);
+    }
+
     public static ResponseEntity<Object> response(int status) {
         return response(HttpStatusCode.valueOf(status), null);
     }

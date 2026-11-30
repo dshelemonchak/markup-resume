@@ -29,3 +29,8 @@ markup:
   assets:
     fonts-dir: ../packages/styles/fonts/inter
     icons-dir: ../packages/styles/icons
+  # The templates themselves (ADR-0006): <name>/template.css under dir, and the ATS version's <name>.css under
+  # ats-dir. MARKUP_TEMPLATES_DIR and MARKUP_TEMPLATES_ATS_DIR move them.
+  templates:
+    dir: ../packages/styles/templates
+    ats-dir: ../packages/styles/ats
