@@ -4,7 +4,8 @@
 #   docker compose exec dev pnpm seed            put the template's example CV into ./data
 #   docker compose exec dev pnpm check           lint, format, typecheck, tests
 #   docker compose up -d app                     API on http://localhost:3000/api/v1, MCP for Claude on /mcp
-#   docker compose up web                        Angular dev server on http://localhost:4200 (proxies /api to app)
+#   docker compose up web                        Angular dev server on http://localhost:4200 (proxies /api to app,
+#                                                and the routes app-java has taken over to it)
 # A database service is added when a database adapter exists (ADR-0012).
 
 # The project name, so containers and the network are named after the product whatever the folder is called.
@@ -78,6 +79,7 @@ services:
     command: pnpm --filter @markup-resume/web start --host 0.0.0.0 --port 4200
     depends_on:
       - app
+      - app-java
     ports:
       - '4200:4200'
 
@@ -96,13 +98,13 @@ services:
     extra_hosts:
       - host.docker.internal:host-gateway
 
-  # The Java server on the same database as app: docker compose up app-java, then http://localhost:3001/api/health.
+  # The Java server on the same database as app, on http://localhost:3001/api/health. The web dev server proxies the
+  # routes it has taken over to it, so it runs next to app.
   app-java:
     build:
       context: .
       target: server
     image: markup-resume:server
-    profiles: [java]
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/markup
       SPRING_DATASOURCE_USERNAME: markup
