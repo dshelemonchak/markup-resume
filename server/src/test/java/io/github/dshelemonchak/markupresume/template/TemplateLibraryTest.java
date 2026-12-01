@@ -45,6 +45,22 @@ class TemplateLibraryTest {
     }
 
     @Test
+    void readsTheMarkupSchemaOfATemplateInTheOrderTheFileHasIt() {
+        MarkupSchema schema = templates.schema("classic@0.0.4").orElseThrow();
+
+        assertThat(schema.plainElements()).contains("p", "ul", "li", "a", "strong", "time", "span");
+        assertThat(schema.classes().keySet().iterator().next()).isEqualTo("resume-page");
+        assertThat(schema.classes().get("resume-page"))
+                .isEqualTo(new MarkupSchema.ClassRule(List.of("main"), List.of(), null, List.of()));
+        assertThat(schema.classes().get("resume-contact").oneOf()).contains("resume-contact-email");
+    }
+
+    @Test
+    void knowsTheMarkupSchemaOfNoOtherTemplate() {
+        assertThat(templates.schema("modern@1.0.0")).isEmpty();
+    }
+
+    @Test
     void answersTheLatestVersionOfTheSameMajorToADocumentWrittenAgainstAnEarlierOne() {
         assertThat(templates.styles("classic@0.0.1", TemplateVariant.VISUAL))
                 .isEqualTo(templates.styles("classic@0.0.4", TemplateVariant.VISUAL));
