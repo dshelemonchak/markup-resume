@@ -36,7 +36,9 @@ them; ask if a check needs one.
 
 ## Conventions
 
-- **Naming:** `resume` in all code and data identifiers (types, files, tables, routes, MCP tools); "CV" only in
+- **Naming:** a name says what the thing does without reading its body: `parse`, `checkDocumentBasics`,
+  `problemsAgainstSchema` — never `basics`, `problems` or `visit`, which need the code to be understood.
+  `resume` in all code and data identifiers (types, files, tables, routes, MCP tools); "CV" only in
   user-facing text. A resume is addressed by `slug` (never `id`); revisions as `slug@number`. Dependency bundles end
   in `…Dependencies`; storage is a `…Repository`; ports are named by role (`HtmlParser`, `PdfRenderer`).
 - **Style:** always brace `if`/`else` bodies on their own lines (older code still has one-line ifs). Prettier:
