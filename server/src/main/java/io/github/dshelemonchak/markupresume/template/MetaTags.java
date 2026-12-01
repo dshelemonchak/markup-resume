@@ -7,7 +7,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** The meta tags a CV document carries in the resume: namespace, such as resume:template (ADR-0017). */
-final class MetaTags {
+public final class MetaTags {
 
     private static final Pattern META_TAG = Pattern.compile("<meta\\b[^>]*>", Pattern.CASE_INSENSITIVE);
     private static final Pattern ATTRIBUTE =
@@ -22,7 +22,7 @@ final class MetaTags {
      * The content of the first {@code <meta name="…" content="…">} with this name. Attribute order and quote style
      * do not matter. None when the tag is absent or its content is empty.
      */
-    static Optional<String> read(String html, String name) {
+    public static Optional<String> read(String html, String name) {
         Matcher tags = META_TAG.matcher(html);
         while (tags.find()) {
             Map<String, String> attributes = attributesOf(tags.group());

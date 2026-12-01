@@ -32,7 +32,7 @@ public class TemplateStyles {
 
     private final TemplateLibrary templates;
 
-    TemplateStyles(TemplateLibrary templates) {
+    public TemplateStyles(TemplateLibrary templates) {
         this.templates = templates;
     }
 

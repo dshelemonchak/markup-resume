@@ -12,6 +12,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The CSS of the style library's templates (ADR-0006), from the same folders the Node app's @markup-resume/styles
@@ -31,10 +34,15 @@ public class TemplateLibrary {
     /** A reference as a document names it: "classic@0.0.4". The folder of a template is its name. */
     private static final Pattern REF = Pattern.compile("([\\w-]+)@(\\d+)\\.(\\d+)\\.(\\d+)");
 
+    /** A schema.json explains itself in $comment, which the record does not carry. */
+    private static final ObjectMapper JSON = JsonMapper.builder()
+            .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            .build();
+
     private final Path templatesDir;
     private final Path atsDir;
 
-    TemplateLibrary(
+    public TemplateLibrary(
             @Value("${markup.templates.dir}") String templatesDir,
             @Value("${markup.templates.ats-dir}") String atsDir) {
         this.templatesDir = Path.of(templatesDir);
@@ -57,6 +65,13 @@ public class TemplateLibrary {
             return css;
         }
         return read(atsDir.resolve(name.get() + ".css")).map(ats -> css.get() + "\n" + ats);
+    }
+
+    /** The markup the template accepts, or none when there is no such template. */
+    public Optional<MarkupSchema> schema(String ref) {
+        return nameOf(ref)
+                .flatMap(name -> read(templatesDir.resolve(name).resolve("schema.json")))
+                .map(json -> JSON.readValue(json, MarkupSchema.class));
     }
 
     /**
