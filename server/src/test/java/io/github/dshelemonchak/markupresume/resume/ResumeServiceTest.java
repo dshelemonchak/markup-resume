@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import io.github.dshelemonchak.markupresume.template.TemplateRef;
 import io.github.dshelemonchak.markupresume.template.TemplateStyles;
 import io.github.dshelemonchak.markupresume.template.TemplateStylesResult;
 import io.github.dshelemonchak.markupresume.template.TemplateVariant;
@@ -58,8 +59,7 @@ class ResumeServiceTest {
     @Test
     void readsTheRevisionAnAddressNames() {
         given(revisions.findByAddress(ALEX, "senior-angular", 1))
-                .willReturn(Optional.of(new ResumeRevision(
-                        UUID.randomUUID(), seniorAngular(2, "<html>second</html>"), 1, "<html>first</html>")));
+                .willReturn(Optional.of(revisionOf(seniorAngular(2, "<html>second</html>"), 1, "<html>first</html>")));
 
         assertThat(read("senior-angular@1")).isEqualTo(new ResumeDocumentResult.Found("<html>first</html>"));
     }
@@ -117,9 +117,12 @@ class ResumeServiceTest {
 
     /** A CV whose current revision has this number and document. */
     private static Resume seniorAngular(int number, String html) {
-        Resume resume =
-                new Resume(UUID.randomUUID(), new User(ALEX, "Alex"), "senior-angular", "Senior Angular", CHANGED_AT);
-        resume.setCurrentRevision(new ResumeRevision(UUID.randomUUID(), resume, number, html));
+        Resume resume = new Resume(new User(ALEX, "Alex"), "senior-angular", "Senior Angular", CHANGED_AT);
+        resume.takeAsCurrent(revisionOf(resume, number, html), "Senior Angular", CHANGED_AT);
         return resume;
+    }
+
+    private static ResumeRevision revisionOf(Resume resume, int number, String html) {
+        return new ResumeRevision(resume, number, null, RevisionAuthor.USER, html, new TemplateRef("classic", "0.0.4"));
     }
 }

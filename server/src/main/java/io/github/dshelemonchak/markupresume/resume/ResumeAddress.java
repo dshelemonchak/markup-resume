@@ -20,7 +20,7 @@ public record ResumeAddress(String slug, OptionalInt number) {
     /** The slug and revision of an address, or none when it is not a valid one. */
     public static Optional<ResumeAddress> parse(String value) {
         Matcher address = ADDRESS.matcher(value);
-        if (!address.matches() || !isValidSlug(address.group(1))) {
+        if (!address.matches() || !isSlug(address.group(1))) {
             return Optional.empty();
         }
         String number = address.group(2);
@@ -28,7 +28,7 @@ public record ResumeAddress(String slug, OptionalInt number) {
                 address.group(1), number == null ? OptionalInt.empty() : OptionalInt.of(Integer.parseInt(number))));
     }
 
-    private static boolean isValidSlug(String slug) {
-        return slug.length() <= 100 && SLUG.matcher(slug).matches();
+    public static boolean isSlug(String value) {
+        return value.length() <= 100 && SLUG.matcher(value).matches();
     }
 }

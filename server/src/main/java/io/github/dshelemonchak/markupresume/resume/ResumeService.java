@@ -1,8 +1,14 @@
 package io.github.dshelemonchak.markupresume.resume;
 
+import io.github.dshelemonchak.markupresume.template.MetaTags;
 import io.github.dshelemonchak.markupresume.template.TemplateStyles;
 import io.github.dshelemonchak.markupresume.template.TemplateStylesResult;
 import io.github.dshelemonchak.markupresume.template.TemplateVariant;
+import io.github.dshelemonchak.markupresume.user.UserRepository;
+import jakarta.persistence.EntityManager;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -10,19 +16,42 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** What the API does with one owner's CVs: lists them, and reads a document in the version asked for. */
+/**
+ * What the API and MCP do with one owner's CVs: list them, read a document in the version asked for, write the
+ * next revision, create a CV and pin one.
+ */
 @Service
 @Transactional(readOnly = true)
 public class ResumeService {
 
+    /** Upper bound for one document, in UTF-8 bytes. Real CVs are tens of kilobytes; this stops runaway output. */
+    public static final int MAX_DOCUMENT_BYTES = 2 * 1024 * 1024;
+
     private final ResumeRepository resumes;
     private final ResumeRevisionRepository revisions;
+    private final UserRepository users;
     private final TemplateStyles templateStyles;
+    private final ResumeDocumentValidator validator;
+    private final Clock clock;
 
-    ResumeService(ResumeRepository resumes, ResumeRevisionRepository revisions, TemplateStyles templateStyles) {
+    /** New rows go in with persist: save would read the id we gave as a sign the row is already there. */
+    private final EntityManager entityManager;
+
+    ResumeService(
+            ResumeRepository resumes,
+            ResumeRevisionRepository revisions,
+            UserRepository users,
+            TemplateStyles templateStyles,
+            ResumeDocumentValidator validator,
+            Clock clock,
+            EntityManager entityManager) {
         this.resumes = resumes;
         this.revisions = revisions;
+        this.users = users;
         this.templateStyles = templateStyles;
+        this.validator = validator;
+        this.clock = clock;
+        this.entityManager = entityManager;
     }
 
     /** The owner's CVs, most recently changed first. */
@@ -46,6 +75,107 @@ public class ResumeService {
             return new ResumeDocumentResult.NotFound();
         }
         return document(html.get(), variant);
+    }
+
+    /**
+     * Writes the next revision of an existing CV. "senior-angular" builds on the current revision, and a document
+     * identical to it writes nothing. "senior-angular@7" builds on revision 7, which the user asked for, and
+     * always writes a new revision.
+     */
+    @Transactional
+    public ResumeSaveResult saveDocument(UUID ownerId, String address, String html, RevisionAuthor author) {
+        Optional<ResumeAddress> parsed = ResumeAddress.parse(address);
+        if (parsed.isEmpty()) {
+            return new ResumeRejection.InvalidSlug();
+        }
+        return switch (checkIncomingDocument(parsed.get().slug(), html)) {
+            case ResumeRejection rejection -> rejection;
+            case CheckedResumeDocument.Ready ready -> writeNextRevision(ownerId, parsed.get(), ready, author);
+        };
+    }
+
+    /** Stores a new CV under a new slug, with the same checks as a write; never replaces an existing CV. */
+    @Transactional
+    public ResumeCreateResult createDocument(UUID ownerId, String slug, String html, RevisionAuthor author) {
+        return switch (checkIncomingDocument(slug, html)) {
+            case ResumeRejection rejection -> rejection;
+            case CheckedResumeDocument.Ready ready -> createResume(ownerId, slug, ready, author);
+        };
+    }
+
+    /**
+     * Pins a CV, or unpins it when it is pinned. Pinning only orders the owner's list: it writes no revision and
+     * does not count as a change to the CV.
+     */
+    @Transactional
+    public ResumePinResult togglePin(UUID ownerId, String slug) {
+        if (!ResumeAddress.isSlug(slug)) {
+            return new ResumePinResult.InvalidSlug();
+        }
+        return resumes.findAndLockByOwnerIdAndSlug(ownerId, slug)
+                .<ResumePinResult>map(resume -> new ResumePinResult.Pinned(resume.togglePinned(clock.instant())))
+                .orElseGet(ResumePinResult.NotFound::new);
+    }
+
+    private ResumeSaveResult writeNextRevision(
+            UUID ownerId, ResumeAddress address, CheckedResumeDocument.Ready ready, RevisionAuthor author) {
+        Optional<Resume> found = resumes.findAndLockByOwnerIdAndSlug(ownerId, address.slug());
+        if (found.isEmpty()) {
+            return new ResumeSaveResult.NotFound();
+        }
+        Resume resume = found.get();
+        ResumeRevision current = resume.getCurrentRevision();
+        if (address.number().isEmpty() && current.getHtml().equals(ready.html())) {
+            return new ResumeSaveResult.Unchanged();
+        }
+        Optional<ResumeRevision> base = address.number().isPresent()
+                ? revisions.findByResumeIdAndNumber(
+                        resume.getId(), address.number().getAsInt())
+                : Optional.of(current);
+        if (base.isEmpty()) {
+            return new ResumeSaveResult.UnknownRevision();
+        }
+        int number = revisions.findLastNumber(resume.getId()) + 1;
+        ResumeRevision written = new ResumeRevision(resume, number, base.get(), author, ready.html(), ready.template());
+        entityManager.persist(written);
+        resume.takeAsCurrent(written, ready.title(), clock.instant());
+        return new ResumeSaveResult.Saved(
+                address.slug(), number, base.get().getNumber(), base.get().getNumber() == current.getNumber());
+    }
+
+    private ResumeCreateResult createResume(
+            UUID ownerId, String slug, CheckedResumeDocument.Ready ready, RevisionAuthor author) {
+        if (resumes.existsByOwnerIdAndSlug(ownerId, slug)) {
+            return new ResumeCreateResult.AlreadyExists();
+        }
+        Instant now = clock.instant();
+        Resume resume = new Resume(users.getReferenceById(ownerId), slug, ready.title(), now);
+        ResumeRevision first = new ResumeRevision(resume, 1, null, author, ready.html(), ready.template());
+        // The CV row is written first and points at a revision that is not there yet, which the foreign key
+        // allows until the transaction commits (ADR-0025).
+        resume.takeAsCurrent(first, ready.title(), now);
+        entityManager.persist(resume);
+        entityManager.persist(first);
+        return new ResumeCreateResult.Created();
+    }
+
+    private CheckedResumeDocument checkIncomingDocument(String slug, String html) {
+        if (!ResumeAddress.isSlug(slug)) {
+            return new ResumeRejection.InvalidSlug();
+        }
+        int bytes = html.getBytes(StandardCharsets.UTF_8).length;
+        if (bytes > MAX_DOCUMENT_BYTES) {
+            return new ResumeRejection.TooLarge(bytes, MAX_DOCUMENT_BYTES);
+        }
+        return switch (validator.validate(html)) {
+            case ResumeDocumentValidation.Invalid invalid -> new ResumeRejection.InvalidDocument(invalid.problems());
+            // The boundary requires resume:title, so the fallback to the slug never shows in practice.
+            case ResumeDocumentValidation.Valid valid ->
+                new CheckedResumeDocument.Ready(
+                        valid.html(),
+                        valid.template(),
+                        MetaTags.read(valid.html(), "resume:title").orElse(slug));
+        };
     }
 
     private Optional<String> storedDocument(UUID ownerId, ResumeAddress address) {

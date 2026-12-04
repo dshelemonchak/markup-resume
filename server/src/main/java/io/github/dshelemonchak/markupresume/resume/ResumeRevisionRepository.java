@@ -21,4 +21,9 @@ public interface ResumeRevisionRepository extends JpaRepository<ResumeRevision, 
             """)
     Optional<ResumeRevision> findByAddress(
             @Param("ownerId") UUID ownerId, @Param("slug") String slug, @Param("number") int number);
+
+    Optional<ResumeRevision> findByResumeIdAndNumber(UUID resumeId, int number);
+
+    @Query("select max(revision.number) from ResumeRevision revision where revision.resume.id = :resumeId")
+    int findLastNumber(@Param("resumeId") UUID resumeId);
 }

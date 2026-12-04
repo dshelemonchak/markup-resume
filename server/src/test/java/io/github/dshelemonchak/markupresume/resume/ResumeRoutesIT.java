@@ -132,6 +132,35 @@ class ResumeRoutesIT {
         assertThat(get("/api/v1/resumes/missing/document").body()).isEqualTo("{\"error\":\"not-found\"}");
     }
 
+    @Test
+    void pinsAndUnpinsACv() throws Exception {
+        createResume("senior-angular", "Senior Angular", document("classic@0.0.4"));
+
+        HttpResponse<String> pinned = post("/api/v1/resumes/senior-angular/pin");
+
+        assertThat(pinned.statusCode()).isEqualTo(200);
+        assertThat(pinned.body()).isEqualTo("{\"pinned\":true}");
+        assertThat(post("/api/v1/resumes/senior-angular/pin").body()).isEqualTo("{\"pinned\":false}");
+        assertThat(get("/api/v1/resumes").body()).contains("\"pinned\":false");
+    }
+
+    @Test
+    void answers400ForAMalformedSlugAnd404ForAMissingCvOnPinning() throws Exception {
+        assertThat(post("/api/v1/resumes/Bad_Id/pin").statusCode()).isEqualTo(400);
+        assertThat(post("/api/v1/resumes/Bad_Id/pin").body()).isEqualTo("{\"error\":\"invalid-slug\"}");
+        assertThat(post("/api/v1/resumes/missing/pin").statusCode()).isEqualTo(404);
+        assertThat(post("/api/v1/resumes/missing/pin").body()).isEqualTo("{\"error\":\"not-found\"}");
+    }
+
+    private HttpResponse<String> post(String path) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                .header("Cookie", SessionAuthenticationFilter.SESSION_COOKIE + "=" + TOKEN)
+                .header("Origin", "http://localhost:4200")
+                .POST(HttpRequest.BodyPublishers.noBody())
+                .build();
+        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
     private HttpResponse<String> get(String path) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
                 .header("Cookie", SessionAuthenticationFilter.SESSION_COOKIE + "=" + TOKEN)
