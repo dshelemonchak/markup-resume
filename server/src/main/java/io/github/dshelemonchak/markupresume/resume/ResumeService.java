@@ -1,5 +1,6 @@
 package io.github.dshelemonchak.markupresume.resume;
 
+import io.github.dshelemonchak.markupresume.events.ResumeChanged;
 import io.github.dshelemonchak.markupresume.template.MetaTags;
 import io.github.dshelemonchak.markupresume.template.TemplateStyles;
 import io.github.dshelemonchak.markupresume.template.TemplateStylesResult;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +39,8 @@ public class ResumeService {
     /** New rows go in with persist: save would read the id we gave as a sign the row is already there. */
     private final EntityManager entityManager;
 
+    private final ApplicationEventPublisher changes;
+
     ResumeService(
             ResumeRepository resumes,
             ResumeRevisionRepository revisions,
@@ -44,7 +48,8 @@ public class ResumeService {
             TemplateStyles templateStyles,
             ResumeDocumentValidator validator,
             Clock clock,
-            EntityManager entityManager) {
+            EntityManager entityManager,
+            ApplicationEventPublisher changes) {
         this.resumes = resumes;
         this.revisions = revisions;
         this.users = users;
@@ -52,6 +57,7 @@ public class ResumeService {
         this.validator = validator;
         this.clock = clock;
         this.entityManager = entityManager;
+        this.changes = changes;
     }
 
     /** The owner's CVs, most recently changed first. */
@@ -112,9 +118,13 @@ public class ResumeService {
         if (!ResumeAddress.isSlug(slug)) {
             return new ResumePinResult.InvalidSlug();
         }
-        return resumes.findAndLockByOwnerIdAndSlug(ownerId, slug)
-                .<ResumePinResult>map(resume -> new ResumePinResult.Pinned(resume.togglePinned(clock.instant())))
-                .orElseGet(ResumePinResult.NotFound::new);
+        Optional<Resume> found = resumes.findAndLockByOwnerIdAndSlug(ownerId, slug);
+        if (found.isEmpty()) {
+            return new ResumePinResult.NotFound();
+        }
+        boolean pinned = found.get().togglePinned(clock.instant());
+        changes.publishEvent(new ResumeChanged(ownerId));
+        return new ResumePinResult.Pinned(pinned);
     }
 
     private ResumeSaveResult writeNextRevision(
@@ -139,6 +149,7 @@ public class ResumeService {
         ResumeRevision written = new ResumeRevision(resume, number, base.get(), author, ready.html(), ready.template());
         entityManager.persist(written);
         resume.takeAsCurrent(written, ready.title(), clock.instant());
+        changes.publishEvent(new ResumeChanged(ownerId));
         return new ResumeSaveResult.Saved(
                 address.slug(), number, base.get().getNumber(), base.get().getNumber() == current.getNumber());
     }
@@ -156,6 +167,7 @@ public class ResumeService {
         resume.takeAsCurrent(first, ready.title(), now);
         entityManager.persist(resume);
         entityManager.persist(first);
+        changes.publishEvent(new ResumeChanged(ownerId));
         return new ResumeCreateResult.Created();
     }
 
