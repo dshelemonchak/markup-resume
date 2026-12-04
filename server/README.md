@@ -4,7 +4,8 @@ Java 25, Spring Boot 4, Flyway, Postgres. It replaces `packages/app` route by ro
 and Caddy sends each moved route to this server instead of the Node app. So far it answers `/api/health`, the style
 library's fonts and icons, `GET /api/v1/user`, and the read routes of the CVs: `GET /api/v1/resumes` and
 `GET /api/v1/resumes/{slug}/document`, which also serves the ATS version (`?mode=ats`), and it writes CVs:
-`POST /api/v1/resumes/{slug}/pin`, and the revisions that MCP will write.
+`POST /api/v1/resumes/{slug}/pin`, and the revisions that MCP will write. `GET /api/v1/events` is the stream the
+UI listens on.
 
 ## Commands
 
@@ -35,6 +36,8 @@ A package per feature, as a Spring application is usually laid out: the entity, 
   (`ResumeDocumentValidator`, `MarkupCheck`).
 - `template` — the style library's template CSS (`TemplateLibrary`) and `TemplateStyles`, which puts it into a
   document and builds the ATS copy (ADR-0005).
+- `events` — the open event streams (`LiveEvents`) and the route the UI listens on; a write announces itself with
+  a Spring event, which is sent on once the transaction commits.
 - `health`, `asset` — `/api/health` and the style library's fonts and icons.
 - `security` — the filter chains, the Origin check and the answers to a refused request.
 - `error` — the one JSON shape every error of this API comes back in.
