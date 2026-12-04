@@ -3,7 +3,8 @@
 Java 25, Spring Boot 4, Flyway, Postgres. It replaces `packages/app` route by route: both run on the same database,
 and Caddy sends each moved route to this server instead of the Node app. So far it answers `/api/health`, the style
 library's fonts and icons, `GET /api/v1/user`, and the read routes of the CVs: `GET /api/v1/resumes` and
-`GET /api/v1/resumes/{slug}/document`, which also serves the ATS version (`?mode=ats`).
+`GET /api/v1/resumes/{slug}/document`, which also serves the ATS version (`?mode=ats`), and it writes CVs:
+`POST /api/v1/resumes/{slug}/pin`, and the revisions that MCP will write.
 
 ## Commands
 
@@ -29,8 +30,9 @@ A package per feature, as a Spring application is usually laid out: the entity, 
   `SessionService`, and the filter that authenticates a request from its cookie.
 - `user` — `User` (`@Entity`), `CurrentUser` (the record the security context carries instead of the entity) and
   the route that answers it.
-- `resume` — the CVs and their revisions (`@Entity` each), their repositories, `ResumeService` and the routes that
-  list CVs and serve one document.
+- `resume` — the CVs and their revisions (`@Entity` each), their repositories, `ResumeService`, the routes that
+  list CVs, serve one document and pin one, and the validation boundary every write goes through
+  (`ResumeDocumentValidator`, `MarkupCheck`).
 - `template` — the style library's template CSS (`TemplateLibrary`) and `TemplateStyles`, which puts it into a
   document and builds the ATS copy (ADR-0005).
 - `health`, `asset` — `/api/health` and the style library's fonts and icons.

@@ -14,10 +14,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The CVs of the signed-in user, as the Node app's GET /api/v1/resumes and .../document answer them. */
+/** The CVs of the signed-in user, as the Node app's /api/v1/resumes routes answer them. */
 @RestController
 class ResumeController {
 
@@ -60,6 +61,17 @@ class ResumeController {
         };
     }
 
+    @PostMapping("/api/v1/resumes/{slug}/pin")
+    ResponseEntity<Object> togglePin(@AuthenticationPrincipal CurrentUser user, @PathVariable String slug) {
+        return switch (resumeService.togglePin(user.id(), slug)) {
+            case ResumePinResult.InvalidSlug ignored ->
+                JsonErrors.response(HttpStatus.BAD_REQUEST.value(), new FailureResponse("invalid-slug"));
+            case ResumePinResult.NotFound ignored ->
+                JsonErrors.response(HttpStatus.NOT_FOUND.value(), new FailureResponse("not-found"));
+            case ResumePinResult.Pinned pinned -> ResponseEntity.ok(new PinnedResponse(pinned.pinned()));
+        };
+    }
+
     private static ResponseEntity<Object> page(String html) {
         return ResponseEntity.ok()
                 .contentType(HTML)
@@ -86,6 +98,8 @@ class ResumeController {
                     resume.pinned());
         }
     }
+
+    record PinnedResponse(boolean pinned) {}
 
     /** An error of this route, in the Node app's shape: the short code of what went wrong, and nothing else. */
     record FailureResponse(String error) {}

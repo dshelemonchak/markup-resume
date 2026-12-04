@@ -14,7 +14,7 @@ import java.util.UUID;
 
 /**
  * One CV of one owner, addressed by its slug (ADR-0025). Revisions are only ever added, and the CV points at the
- * one that is current. The Node app writes them; this server reads them.
+ * one that is current.
  */
 @Entity
 @Table(name = "resumes")
@@ -31,9 +31,13 @@ public class Resume {
 
     private String title;
 
+    /** Written through {@link #currentRevisionId}: through the association Hibernate writes null first. */
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "current_revision_id")
+    @JoinColumn(name = "current_revision_id", insertable = false, updatable = false)
     private ResumeRevision currentRevision;
+
+    @Column(name = "current_revision_id")
+    private UUID currentRevisionId;
 
     @Column(name = "pinned_at")
     private Instant pinnedAt;
@@ -46,12 +50,16 @@ public class Resume {
 
     protected Resume() {}
 
-    public Resume(UUID id, User owner, String slug, String title, Instant updatedAt) {
-        this.id = id;
+    public Resume(User owner, String slug, String title, Instant updatedAt) {
+        this.id = UUID.randomUUID();
         this.owner = owner;
         this.slug = slug;
         this.title = title;
         this.updatedAt = updatedAt;
+    }
+
+    public UUID getId() {
+        return id;
     }
 
     public String getSlug() {
@@ -75,7 +83,15 @@ public class Resume {
         return pinnedAt != null;
     }
 
-    public void setCurrentRevision(ResumeRevision currentRevision) {
-        this.currentRevision = currentRevision;
+    public void takeAsCurrent(ResumeRevision revision, String title, Instant now) {
+        this.currentRevision = revision;
+        this.currentRevisionId = revision.getId();
+        this.title = title;
+        this.updatedAt = now;
+    }
+
+    public boolean togglePinned(Instant now) {
+        pinnedAt = pinnedAt == null ? now : null;
+        return pinnedAt != null;
     }
 }
