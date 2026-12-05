@@ -64,6 +64,10 @@ services:
       SPRING_DATASOURCE_USERNAME: markup
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-}
       APP_ORIGIN: https://${SITE_ADDRESS:-}
+      # GitHub sign-in, with the app's OAuth App; https: the server refuses to start without ALLOWED_GITHUB_IDS.
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      ALLOWED_GITHUB_IDS: ${ALLOWED_GITHUB_IDS:-}
     mem_limit: 512m
     depends_on:
       db:
