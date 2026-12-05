@@ -115,6 +115,9 @@ services:
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
       ALLOWED_GITHUB_IDS: ${ALLOWED_GITHUB_IDS:-}
+    # Chromium for PDF export, as in production (compose.prod.yaml).
+    shm_size: 1gb
+    init: true
     ports:
       - '127.0.0.1:3001:8080'
     depends_on:

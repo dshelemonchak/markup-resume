@@ -68,7 +68,12 @@ services:
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
       ALLOWED_GITHUB_IDS: ${ALLOWED_GITHUB_IDS:-}
-    mem_limit: 512m
+    # The JVM's heap is half of it (Dockerfile); Chromium takes the rest during a PDF export.
+    mem_limit: 1g
+    # Chromium needs more shared memory than Docker's 64 MB default.
+    shm_size: 1gb
+    # An init process reaps what is left of a Chromium the server killed; the JVM as PID 1 does not.
+    init: true
     depends_on:
       db:
         condition: service_healthy
