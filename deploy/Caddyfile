@@ -6,13 +6,13 @@
 	# The Java server, which takes over the app's routes one by one (server/README.md).
 	# The CVs' PDF route and the Claude sessions are still the app's, so each moved route is named. MCP writes
 	# through the server too, but over the Docker network: /internal is reachable from no path here.
-	@server path /api/v1/user /api/v1/resumes /api/v1/resumes/*/document /api/v1/resumes/*/pin /api/v1/events /api/v1/fonts/* /api/v1/icons/*
+	@server path /api/v1/user /api/v1/resumes /api/v1/resumes/*/document /api/v1/resumes/*/pin /api/v1/events /api/v1/fonts/* /api/v1/icons/* /auth/*
 	handle @server {
 		reverse_proxy server:8080
 	}
 
-	# The app: the API, sign-in, the OAuth server, its discovery documents and MCP.
-	@app path /api/* /auth/* /oauth/* /.well-known/* /mcp /mcp/*
+	# The app: the rest of the API, the OAuth server, its discovery documents and MCP.
+	@app path /api/* /oauth/* /.well-known/* /mcp /mcp/*
 	handle @app {
 		reverse_proxy app:3000
 	}
