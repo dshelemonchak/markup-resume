@@ -16,6 +16,7 @@ import { Hono } from 'hono';
 import { createChromeRenderer } from './adapters/chrome-pdf-renderer/chrome-renderer.ts';
 import { parseHtml } from './adapters/parse5-html-parser/parse-html.ts';
 import { createGitHubIdentityProvider } from './adapters/github-identity-provider/github-identity-provider.ts';
+import { javaServerResumeWriter } from './adapters/java-server-writer/java-resume-writer.ts';
 import { createHttpApp } from './adapters/http-api/http-app.ts';
 import { createOAuthApp } from './adapters/http-api/oauth-app.ts';
 import { createMcpHttpApp, type McpAuth, mcpAuthKind } from './adapters/mcp-server/mcp-http.ts';
@@ -26,7 +27,7 @@ import { PostgresOAuthGrantRepository } from './adapters/postgres-storage/postgr
 import { PostgresResumeRepository } from './adapters/postgres-storage/postgres-resume-repository.ts';
 import { PostgresSessionRepository } from './adapters/postgres-storage/postgres-session-repository.ts';
 import { PostgresUserRepository } from './adapters/postgres-storage/postgres-user-repository.ts';
-import { purgeEndedRecords, ResumeChanges, verifyAccessToken } from './app/index.ts';
+import { localResumeWriter, purgeEndedRecords, ResumeChanges, verifyAccessToken } from './app/index.ts';
 import { findOwner } from './owner.ts';
 
 // --- Configuration ---
@@ -150,14 +151,26 @@ void purge();
 const purgeTimer = setInterval(() => void purge(), 60 * 60 * 1000).unref();
 
 console.log(`MCP on ${mcpUrl}: ${mcpAuth.kind === 'oauth' ? 'OAuth' : 'local, for OWNER_GITHUB_ID'}`);
+console.log(`MCP writes: ${process.env['JAVA_SERVER_URL'] ?? 'this app'}`);
 
+// Claude's writes go to the Java server while MCP still lives here, so that server's event stream hears them.
+const javaServerUrl = process.env['JAVA_SERVER_URL'];
 const mcp = createMcpHttpApp({
-  dependenciesFor: (userId) => ({
-    repository: new PostgresResumeRepository(db, userId),
-    templates: templateCatalog,
-    parseHtml,
-    resumeChanges: resumeChanges.forOwner(userId),
-  }),
+  dependenciesFor: (userId) => {
+    const repository = new PostgresResumeRepository(db, userId);
+    return {
+      repository,
+      templates: templateCatalog,
+      writer: javaServerUrl
+        ? javaServerResumeWriter(javaServerUrl, userId)
+        : localResumeWriter({
+            repository,
+            templates: templateCatalog,
+            parseHtml,
+            resumeChanges: resumeChanges.forOwner(userId),
+          }),
+    };
+  },
   auth: mcpAuth,
 });
 

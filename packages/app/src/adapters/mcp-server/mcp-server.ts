@@ -1,14 +1,12 @@
 import { type CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import {
-  createResumeDocument,
-  type ResumeDocumentDependencies,
   readResumeDocument,
   listResumes,
   MAX_RESUME_DOCUMENT_BYTES,
-  saveResumeDocument,
+  type ResumeWriter,
 } from '../../app/index.ts';
-import { formatResumeAddress } from '../../domain/index.ts';
+import { formatResumeAddress, type ResumeRepository, type TemplateCatalog } from '../../domain/index.ts';
 
 const MIB = 1024 * 1024;
 
@@ -27,6 +25,13 @@ const resumeListItem = z.object({
   address: z.string().describe('Address of the current revision, e.g. "frontend-engineer@13"'),
   pinned: z.boolean().describe('True when the user pinned this CV in the Markup Résumé viewer.'),
 });
+
+/** What the tools need: the CVs to read, the templates to follow, and where a write goes. */
+export interface McpServerDependencies {
+  readonly repository: ResumeRepository;
+  readonly templates: TemplateCatalog;
+  readonly writer: ResumeWriter;
+}
 
 export interface McpServerOptions {
   /** Called on every tool call, e.g. to report Claude's activity to the UI (ADR-0018). */
@@ -63,10 +68,10 @@ const instructions = (refs: readonly string[]) =>
  * composition root connects it to stdio and tests connect it to an in-memory client.
  */
 export function createMcpServer(
-  dependencies: ResumeDocumentDependencies,
+  dependencies: McpServerDependencies,
   options: McpServerOptions = {},
 ): McpServer {
-  const { repository, templates } = dependencies;
+  const { repository, templates, writer } = dependencies;
   const server = new McpServer(
     { name: 'markup-resume', version: '0.0.0' },
     { instructions: instructions(templates.refs()) },
@@ -147,7 +152,7 @@ export function createMcpServer(
     },
     async ({ resume: address, html }) => {
       options.onToolCall?.();
-      const result = await saveResumeDocument(dependencies, address, html, 'claude');
+      const result = await writer.save(address, html);
       switch (result.kind) {
         case 'saved':
           return { content: [text(savedNote(result))] };
@@ -195,7 +200,7 @@ export function createMcpServer(
     },
     async ({ resume: slug, html }) => {
       options.onToolCall?.();
-      const result = await createResumeDocument(dependencies, slug, html, 'claude');
+      const result = await writer.create(slug, html);
       switch (result.kind) {
         case 'created':
           return { content: [text(`Created CV "${slug}". The user sees it in the Markup Résumé viewer.`)] };

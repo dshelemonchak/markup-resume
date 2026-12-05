@@ -7,6 +7,12 @@ library's fonts and icons, `GET /api/v1/user`, and the read routes of the CVs: `
 `POST /api/v1/resumes/{slug}/pin`, and the revisions that MCP will write. `GET /api/v1/events` is the stream the
 UI listens on.
 
+While MCP still answers Claude from the Node app, that app does not write CVs itself: it calls
+`POST /internal/resumes` and `POST /internal/resumes/{address}/document` here, naming the user it has already
+authenticated. So every write goes through this server's validation, revisions and event stream. The routes are
+reachable only from the Docker network — Caddy routes no `/internal` path — and they go away with the Node MCP
+server (`packages/app/src/adapters/java-server-writer`).
+
 ## Commands
 
 From the repository root:

@@ -11,9 +11,9 @@ import {
   requireBearerAuth,
 } from '@modelcontextprotocol/server';
 import { Hono } from 'hono';
-import type { ResumeDocumentDependencies } from '../../app/index.ts';
+
 import type { AccessGrant } from '../../domain/index.ts';
-import { createMcpServer, type McpServerOptions } from './mcp-server.ts';
+import { createMcpServer, type McpServerDependencies, type McpServerOptions } from './mcp-server.ts';
 
 /**
  * How MCP knows who calls (ADR-0028). Hosted, by an OAuth access token from this app. Run locally, by being on this
@@ -38,8 +38,8 @@ export type McpAuth =
     };
 
 export interface McpHttpAppDependencies {
-  /** The MCP use cases for one user: their CVs and change notifier, as the HTTP API builds them per request. */
-  readonly dependenciesFor: (userId: string) => ResumeDocumentDependencies;
+  /** What the tools work on for one user, built per request. */
+  readonly dependenciesFor: (userId: string) => McpServerDependencies;
   readonly auth: McpAuth;
 }
 
