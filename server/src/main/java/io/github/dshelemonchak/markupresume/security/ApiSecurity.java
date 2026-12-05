@@ -2,6 +2,7 @@ package io.github.dshelemonchak.markupresume.security;
 
 import io.github.dshelemonchak.markupresume.session.SessionAuthenticationFilter;
 import io.github.dshelemonchak.markupresume.session.SessionService;
+import io.github.dshelemonchak.markupresume.signin.GitHubSignIn;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -35,7 +36,10 @@ class ApiSecurity {
 
     @Bean
     SecurityFilterChain apiFilterChain(
-            HttpSecurity http, SessionService sessionService, @Value("${markup.app-origin}") String appOrigin)
+            HttpSecurity http,
+            SessionService sessionService,
+            GitHubSignIn gitHubSignIn,
+            @Value("${markup.app-origin}") String appOrigin)
             throws Exception {
         return http.authorizeHttpRequests(routes -> routes.requestMatchers("/api/v1/**")
                         .authenticated()
@@ -44,6 +48,7 @@ class ApiSecurity {
                         .permitAll())
                 .addFilterBefore(new SameOriginFilter(appOrigin), AuthorizationFilter.class)
                 .addFilterBefore(new SessionAuthenticationFilter(sessionService), AuthorizationFilter.class)
+                .oauth2Login(gitHubSignIn)
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(new UnauthenticatedEntryPoint())
                         .accessDeniedHandler(new ForbiddenAccessHandler()))
                 .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

@@ -7,7 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-/** The sessions the Node app writes. */
+/** The sessions that signing in starts, here or in the Node app. */
 public interface SessionRepository extends JpaRepository<Session, UUID> {
 
     /**
@@ -23,4 +23,6 @@ public interface SessionRepository extends JpaRepository<Session, UUID> {
             """)
     Optional<Session> findActive(
             @Param("tokenHash") byte[] tokenHash, @Param("now") Instant now, @Param("idleSince") Instant idleSince);
+
+    void deleteByTokenHash(byte[] tokenHash);
 }

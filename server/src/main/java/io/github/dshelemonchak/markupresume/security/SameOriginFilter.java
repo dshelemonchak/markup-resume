@@ -32,6 +32,7 @@ class SameOriginFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !request.getRequestURI().startsWith("/api/v1/");
+        return !request.getRequestURI().startsWith("/api/v1/")
+                && !request.getRequestURI().startsWith("/auth/");
     }
 }

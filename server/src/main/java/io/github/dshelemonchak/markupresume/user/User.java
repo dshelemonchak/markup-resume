@@ -5,7 +5,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.util.UUID;
 
-/** A person who signed in; the name comes from the identity provider and may be missing. Written by the Node app. */
+/** A person who signed in; the name and email come from the identity provider and may be missing. */
 @Entity
 @Table(name = "users")
 public class User {
@@ -15,11 +15,18 @@ public class User {
 
     private String name;
 
+    private String email;
+
     protected User() {}
 
     public User(UUID id, String name) {
+        this(id, name, null);
+    }
+
+    public User(UUID id, String name, String email) {
         this.id = id;
         this.name = name;
+        this.email = email;
     }
 
     public UUID getId() {

@@ -9,13 +9,17 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.security.oauth2.client.autoconfigure.servlet.OAuth2ClientWebSecurityAutoConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
-@WebMvcTest(AssetController.class)
+// The slice has no HttpSecurity for the sign-in's filter chain, and these routes need no sign-in.
+@WebMvcTest(
+        controllers = AssetController.class,
+        excludeAutoConfiguration = OAuth2ClientWebSecurityAutoConfiguration.class)
 class AssetControllerTest {
 
     private static final Path FONTS = Path.of("../packages/styles/fonts/inter");

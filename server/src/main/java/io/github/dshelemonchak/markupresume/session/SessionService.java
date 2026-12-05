@@ -1,13 +1,15 @@
 package io.github.dshelemonchak.markupresume.session;
 
 import io.github.dshelemonchak.markupresume.user.CurrentUser;
+import io.github.dshelemonchak.markupresume.user.User;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The user behind a session cookie, or none. Signing in and out stays in the Node app. */
+/** Sessions from signing in to signing out, and the user behind a session cookie. */
 @Service
 public class SessionService {
 
@@ -17,6 +19,30 @@ public class SessionService {
     SessionService(SessionRepository sessions, Clock clock) {
         this.sessions = sessions;
         this.clock = clock;
+    }
+
+    /** A session begun on sign-in: the token for the cookie, which is stored only as its hash. */
+    public record StartedSession(String token, Instant expiresAt) {}
+
+    /**
+     * A new session for this user. A new one on every sign-in, so a session id planted before sign-in is never
+     * upgraded (session fixation).
+     */
+    @Transactional
+    public StartedSession start(User user) {
+        String token = SessionTokens.newToken();
+        Instant now = clock.instant();
+        Instant expiresAt = now.plus(SessionRules.LIFETIME);
+        sessions.save(new Session(UUID.randomUUID(), SessionTokens.hash(token).orElseThrow(), now, expiresAt, user));
+        return new StartedSession(token, expiresAt);
+    }
+
+    /** Ends the session behind a cookie on the server, not only in this browser. */
+    @Transactional
+    public void end(String sessionToken) {
+        if (sessionToken != null) {
+            SessionTokens.hash(sessionToken).ifPresent(sessions::deleteByTokenHash);
+        }
     }
 
     /**

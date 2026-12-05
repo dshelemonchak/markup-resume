@@ -12,8 +12,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * A sign-in session, found by the SHA-256 hash of the token in its cookie (ADR-0027). The Node app creates and
- * deletes sessions; this server only reads them and records activity on them.
+ * A sign-in session, found by the SHA-256 hash of the token in its cookie (ADR-0027). Started and ended here and in
+ * the Node app, which reads the same rows.
  */
 @Entity
 @Table(name = "sessions")
