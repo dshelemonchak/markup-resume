@@ -65,6 +65,8 @@ services:
       # MCP acts for OWNER_GITHUB_ID.
       MCP_URL: ${MCP_URL:-http://localhost:3000/mcp}
       OWNER_GITHUB_ID: ${OWNER_GITHUB_ID:-}
+      # Where Claude's writes go while MCP still lives here: the Java server, so its event stream hears them.
+      JAVA_SERVER_URL: http://app-java:8080
       # Comma-separated GitHub user ids that may sign in; empty lets anyone in, which an https MCP_URL refuses.
       ALLOWED_GITHUB_IDS: ${ALLOWED_GITHUB_IDS:-}
     ports:

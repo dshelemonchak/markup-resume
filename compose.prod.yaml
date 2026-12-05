@@ -37,6 +37,8 @@ services:
       MCP_URL: https://${SITE_ADDRESS:-}/mcp
       ALLOWED_GITHUB_IDS: ${ALLOWED_GITHUB_IDS:-}
       OWNER_GITHUB_ID: ${OWNER_GITHUB_ID:-}
+      # Claude's writes go to the Java server while MCP still lives here, so its event stream hears them.
+      JAVA_SERVER_URL: http://server:8080
     # Chromium needs more shared memory than Docker's 64 MB default.
     shm_size: 1gb
     depends_on:
