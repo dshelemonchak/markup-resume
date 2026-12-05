@@ -6,6 +6,7 @@ import java.time.Instant;
 /** When a session has ended and when its activity is worth a write. */
 final class SessionRules {
 
+    static final Duration LIFETIME = Duration.ofDays(30);
     static final Duration IDLE_TIMEOUT = Duration.ofDays(7);
     static final Duration TOUCH_INTERVAL = Duration.ofMinutes(5);
 

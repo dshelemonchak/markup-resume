@@ -57,7 +57,7 @@ class SameOriginFilterTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/auth/logout", "/api/health"})
+    @ValueSource(strings = {"/oauth/token", "/api/health"})
     void leavesWhatIsNotTheApiAlone(String path) throws Exception {
         filter.doFilter(new MockHttpServletRequest("POST", path), response, chain);
 

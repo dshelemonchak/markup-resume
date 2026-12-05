@@ -5,7 +5,8 @@ and Caddy sends each moved route to this server instead of the Node app. So far 
 library's fonts and icons, `GET /api/v1/user`, and the read routes of the CVs: `GET /api/v1/resumes` and
 `GET /api/v1/resumes/{slug}/document`, which also serves the ATS version (`?mode=ats`), and it writes CVs:
 `POST /api/v1/resumes/{slug}/pin`, and the revisions that MCP will write. `GET /api/v1/events` is the stream the
-UI listens on.
+UI listens on. Signing in with GitHub is here too (`/auth/github`, its callback and `POST /auth/logout`); the Node
+app reads the sessions it starts.
 
 While MCP still answers Claude from the Node app, that app does not write CVs itself: it calls
 `POST /internal/resumes` and `POST /internal/resumes/{address}/document` here, naming the user it has already
@@ -33,10 +34,14 @@ From now on the schema changes only through Flyway migrations here (`V2__…`); 
 A package per feature, as a Spring application is usually laid out: the entity, its Spring Data repository, the
 `@Service` with the rules and the web classes of that feature sit together.
 
-- `session` — the sessions the Node app writes: `Session` (`@Entity`), `SessionRepository` (`JpaRepository`),
-  `SessionService`, and the filter that authenticates a request from its cookie.
-- `user` — `User` (`@Entity`), `CurrentUser` (the record the security context carries instead of the entity) and
-  the route that answers it.
+- `session` — `Session` (`@Entity`), `SessionRepository` (`JpaRepository`), `SessionService`, which starts, ends
+  and resolves sessions, and the filter that authenticates a request from its cookie.
+- `user` — `User` and `UserIdentity` (`@Entity` each), `UserService`, which finds or creates the user of a GitHub
+  account, `CurrentUser` (the record the security context carries instead of the entity) and the route that answers
+  it.
+- `signin` — sign-in with GitHub on Spring Security's `oauth2Login`, without an HttpSession: the state and the PKCE
+  code verifier live in short-lived cookies (`CookieAuthorizationRequestRepository`), and `GitHubSignIn` checks the allowlist, starts the
+  session and sets its cookie; `SignOutController` ends it.
 - `resume` — the CVs and their revisions (`@Entity` each), their repositories, `ResumeService`, the routes that
   list CVs, serve one document and pin one, and the validation boundary every write goes through
   (`ResumeDocumentValidator`, `MarkupCheck`).
