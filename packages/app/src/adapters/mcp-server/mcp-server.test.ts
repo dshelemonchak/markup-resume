@@ -2,7 +2,7 @@ import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { CanonicalResumeHtml, TemplateCatalog } from '../../domain/index.ts';
 import { createMcpServer } from './mcp-server.ts';
-import { ResumeChanges } from '../../app/index.ts';
+import { localResumeWriter, ResumeChanges } from '../../app/index.ts';
 import { InMemoryResumeRepository } from '../../app/testing/in-memory-resume-repository.ts';
 
 const doc = (title: string) =>
@@ -47,9 +47,13 @@ beforeEach(async () => {
     createMcpServer(
       {
         repository,
-        resumeChanges: resumeChanges.forOwner('owner-1'),
         templates,
-        parseHtml: (html) => ({ tree: { tag: 'html', attributes: new Map(), children: [] }, html }),
+        writer: localResumeWriter({
+          repository,
+          templates,
+          parseHtml: (html: string) => ({ tree: { tag: 'html', attributes: new Map(), children: [] }, html }),
+          resumeChanges: resumeChanges.forOwner('owner-1'),
+        }),
       },
       { onToolCall: () => toolCalls++ },
     ).connect(serverTransport),

@@ -13,6 +13,7 @@ export {
   toggleResumePin,
   type ToggleResumePinResult,
 } from './resumes/resumes.ts';
+export { localResumeWriter, type ResumeWriter } from './resumes/resume-writer.ts';
 export { type ClaudeSession, ClaudeSessions } from './claude/claude-sessions.ts';
 export {
   exportResumePdf,

@@ -35,10 +35,14 @@ function setup(auth: McpAuth = oauth) {
       return {
         repository: new InMemoryResumeRepository(),
         templates: templateCatalog,
-        parseHtml: () => {
-          throw new Error('not used');
+        writer: {
+          save: () => {
+            throw new Error('not used');
+          },
+          create: () => {
+            throw new Error('not used');
+          },
         },
-        resumeChanges: { notify: () => undefined },
       };
     },
     auth,
