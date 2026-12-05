@@ -50,3 +50,6 @@ markup:
   templates:
     dir: ../packages/styles/templates
     ats-dir: ../packages/styles/ats
+  # Chromium for PDF export (ADR-0008), set in the image; empty: the PDF route answers 501.
+  pdf:
+    chrome-path: ${CHROME_PATH:}

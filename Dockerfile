@@ -90,14 +90,25 @@ COPY server/src src
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -ntp package -DskipTests \
  && cp target/markup-resume-server-*.jar /server/server.jar
 
-FROM eclipse-temurin:25-jre AS server
-# curl for the container healthcheck.
+# Debian, not the Temurin image: Ubuntu's chromium package is a snap stub that does not run in Docker. The JRE comes
+# from the Temurin image. Chromium prints PDFs over CDP (ADR-0008), poppler checks them (ADR-0009), curl serves the
+# container healthcheck.
+FROM debian:trixie-slim AS server
+COPY --from=eclipse-temurin:25-jre /opt/java/openjdk /opt/java/openjdk
 RUN apt-get update \
- && apt-get install -y --no-install-recommends curl \
+ && apt-get install -y --no-install-recommends \
+      chromium \
+      poppler-utils \
+      fonts-dejavu-core \
+      curl \
  && rm -rf /var/lib/apt/lists/* \
- && useradd --system --uid 10001 server
-# The heap follows the container's memory limit (compose.prod.yaml).
-ENV JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=75 \
+ && useradd --system --create-home --uid 10001 server
+# The heap follows the container's memory limit (compose.prod.yaml); Chromium takes the rest during an export.
+ENV JAVA_HOME=/opt/java/openjdk \
+    PATH=/opt/java/openjdk/bin:$PATH \
+    LANG=C.UTF-8 \
+    CHROME_PATH=/usr/bin/chromium \
+    JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=50 \
     MARKUP_ASSETS_FONTS_DIR=/opt/server/assets/fonts \
     MARKUP_ASSETS_ICONS_DIR=/opt/server/assets/icons \
     MARKUP_TEMPLATES_DIR=/opt/server/styles/templates \
