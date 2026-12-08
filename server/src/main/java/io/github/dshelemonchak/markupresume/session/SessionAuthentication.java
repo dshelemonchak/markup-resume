@@ -20,6 +20,12 @@ public final class SessionAuthentication extends AbstractAuthenticationToken {
         return user;
     }
 
+    /** The user's id: the name Spring Authorization Server keeps an authorization under. */
+    @Override
+    public String getName() {
+        return user.id().toString();
+    }
+
     @Override
     public Object getCredentials() {
         return null;

@@ -28,7 +28,8 @@ class NodeSchemaBaselineIT {
     void recordsV1AsTheBaseline() {
         String type = jdbc.queryForObject("select type from flyway_schema_history where version = '1'", String.class);
         assertThat(type).isEqualTo("BASELINE");
-        assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history", Integer.class))
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from flyway_schema_history where type = 'BASELINE'", Integer.class))
                 .isEqualTo(1);
     }
 }

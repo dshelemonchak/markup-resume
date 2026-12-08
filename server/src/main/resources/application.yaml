@@ -3,10 +3,16 @@ server:
   # Behind Caddy an absolute redirect would name this container (http://server:8080/…), not the site.
   tomcat:
     use-relative-redirects: true
+  # The client's address from Caddy's X-Forwarded-For, for the OAuth rate limits. Tomcat takes the header only from
+  # private-network peers (its internal-proxies default), so only from Caddy on the Docker network.
+  forward-headers-strategy: native
 
 spring:
   application:
     name: markup-resume-server
+  # It signs JWTs with a key made at each start; tokens here are opaque (see AuthorizationServerConfiguration).
+  autoconfigure:
+    exclude: org.springframework.boot.security.oauth2.server.authorization.autoconfigure.servlet.OAuth2AuthorizationServerJwtAutoConfiguration
   # Set from the environment: SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD.
   datasource:
     url: jdbc:postgresql://localhost:5433/markup
@@ -40,6 +46,8 @@ spring:
 markup:
   # The origin a request that changes state must come from (APP_ORIGIN in Node).
   app-origin: ${APP_ORIGIN:http://localhost:4200}
+  # The MCP endpoint's public URL (MCP_URL in Node): the only resource OAuth tokens are issued for.
+  mcp-url: ${MCP_URL:http://localhost:8080/mcp}
   # Comma-separated GitHub user ids that may sign in; empty lets anyone in, which an https app-origin refuses.
   allowed-github-ids: ${ALLOWED_GITHUB_IDS:}
   assets:
