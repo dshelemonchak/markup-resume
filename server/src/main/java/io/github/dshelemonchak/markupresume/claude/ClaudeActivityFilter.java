@@ -21,9 +21,6 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public class ClaudeActivityFilter extends OncePerRequestFilter {
 
-    /** shortcut: one connection per user in a local run, so two local clients show as one; hosted ones differ. */
-    static final String LOCAL_CONNECTION = "local";
-
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final ClaudeSessions claudeSessions;
@@ -41,6 +38,9 @@ public class ClaudeActivityFilter extends OncePerRequestFilter {
         if (caller == null || !(caller.getPrincipal() instanceof CurrentUser user)) {
             return;
         }
+        // Hosted, the authorization of the token (see McpSecurity); in a local run there is none.
+        String connection =
+                caller.getDetails() instanceof String authorization ? authorization : ClaudeSessions.LOCAL_CONNECTION;
         JsonNode message;
         try {
             message = JSON.readTree(cached.getContentAsByteArray());
@@ -51,13 +51,10 @@ public class ClaudeActivityFilter extends OncePerRequestFilter {
             case "initialize" -> {
                 JsonNode client = message.path("params").path("clientInfo");
                 claudeSessions.initialized(
-                        user.id(),
-                        LOCAL_CONNECTION,
-                        textOrNull(client.path("name")),
-                        textOrNull(client.path("version")));
+                        user.id(), connection, textOrNull(client.path("name")), textOrNull(client.path("version")));
             }
-            case "tools/call" -> claudeSessions.toolCalled(user.id(), LOCAL_CONNECTION);
-            default -> claudeSessions.seen(user.id(), LOCAL_CONNECTION);
+            case "tools/call" -> claudeSessions.toolCalled(user.id(), connection);
+            default -> claudeSessions.seen(user.id(), connection);
         }
     }
 

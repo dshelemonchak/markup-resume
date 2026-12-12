@@ -24,6 +24,9 @@ class McpAccessTokenIntrospector implements OpaqueTokenIntrospector {
     /** The attribute that carries the token's user to the authentication the MCP tools read. */
     static final String USER = "user";
 
+    /** The attribute that carries the id of the token's authorization: which of the user's clients calls. */
+    static final String AUTHORIZATION = "authorization";
+
     private final OAuth2AuthorizationService authorizationService;
     private final UserService userService;
     private final String mcpUrl;
@@ -51,7 +54,8 @@ class McpAccessTokenIntrospector implements OpaqueTokenIntrospector {
         CurrentUser user = userService
                 .findById(UUID.fromString(authorization.getPrincipalName()))
                 .orElseThrow(McpAccessTokenIntrospector::invalid);
-        return new DefaultOAuth2AuthenticatedPrincipal(user.id().toString(), Map.of(USER, user), List.of());
+        return new DefaultOAuth2AuthenticatedPrincipal(
+                user.id().toString(), Map.of(USER, user, AUTHORIZATION, authorization.getId()), List.of());
     }
 
     private static BadOpaqueTokenException invalid() {
