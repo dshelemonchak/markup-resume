@@ -1,9 +1,13 @@
 package io.github.dshelemonchak.markupresume.mcp;
 
 import io.github.dshelemonchak.markupresume.resume.ResumeAddress;
+import io.github.dshelemonchak.markupresume.resume.ResumeCreateResult;
 import io.github.dshelemonchak.markupresume.resume.ResumeDocumentResult;
+import io.github.dshelemonchak.markupresume.resume.ResumeRejection;
+import io.github.dshelemonchak.markupresume.resume.ResumeSaveResult;
 import io.github.dshelemonchak.markupresume.resume.ResumeService;
 import io.github.dshelemonchak.markupresume.resume.ResumeSummary;
+import io.github.dshelemonchak.markupresume.resume.RevisionAuthor;
 import io.github.dshelemonchak.markupresume.template.TemplateGuide;
 import io.github.dshelemonchak.markupresume.template.TemplateLibrary;
 import io.github.dshelemonchak.markupresume.template.TemplateVariant;
@@ -12,6 +16,7 @@ import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
@@ -27,6 +32,8 @@ public class ResumeMcpTools {
 
     private static final DateTimeFormatter ISO_MILLIS =
             DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSSXXX").withZone(ZoneOffset.UTC);
+
+    private static final int MIB = 1024 * 1024;
 
     private static final String RESUME_ADDRESS = "The resume's slug from list_resumes, for its current revision"
             + " (\"frontend-engineer\"), or slug@number for another revision (\"frontend-engineer@7\"). Format"
@@ -79,6 +86,70 @@ public class ResumeMcpTools {
     }
 
     @McpTool(
+            name = "write_resume",
+            title = "Write CV",
+            description = "Replaces the whole HTML document of an existing CV; for a new CV use create_resume. There is"
+                    + " no partial update: send the complete document, with every part you did not mean to change kept"
+                    + " exactly as read_resume returned it. The document must start with <!doctype html>, end with"
+                    + " </html> and keep <meta name=\"resume:title\" content=\"…\">; the size limit is "
+                    + ResumeService.MAX_DOCUMENT_BYTES / MIB
+                    + " MiB. Every write becomes a new numbered revision and the previous ones stay, so the user can go"
+                    + " back; the user sees the change live in the Markup Résumé viewer. Written by slug alone, it"
+                    + " builds on the current revision and sending the same document again changes nothing. Written to"
+                    + " slug@number, it builds on that revision, as when the user asks to start again from it. A"
+                    + " rejected document is not saved; the error lists what to fix. This tool only saves HTML; it does"
+                    + " not export PDF. After saving, direct the user to select the CV in the Markup Résumé application"
+                    + " UI and click \"Export PDF\" if they need a PDF.",
+            annotations =
+                    @McpTool.McpAnnotations(destructiveHint = true, idempotentHint = false, openWorldHint = false))
+    public CallToolResult writeResume(
+            @McpToolParam(description = RESUME_ADDRESS + " Only existing CVs can be written.") String resume,
+            @McpToolParam(description = "The complete new HTML document.") String html) {
+        return switch (resumeService.saveDocument(caller().id(), resume, html, RevisionAuthor.CLAUDE)) {
+            case ResumeSaveResult.Saved saved -> text(savedNote(saved));
+            case ResumeSaveResult.Unchanged ignored ->
+                text("CV \"" + resume + "\" already has exactly this document; nothing was written.");
+            case ResumeRejection.InvalidSlug ignored -> invalidSlug(resume);
+            case ResumeSaveResult.NotFound ignored -> notFound(resume);
+            case ResumeSaveResult.UnknownRevision ignored ->
+                failure("CV \"" + resume + "\" has no such revision. Read it by its slug to see the current revision.");
+            case ResumeRejection.TooLarge tooLarge -> tooLarge(tooLarge);
+            case ResumeRejection.InvalidDocument invalid -> notSaved(invalid);
+        };
+    }
+
+    @McpTool(
+            name = "create_resume",
+            title = "Create CV",
+            description = "Creates a new CV from a complete HTML document, under a new slug. Use it when the user asks"
+                    + " for a new CV, for example one tailored to a vacancy; to change an existing CV use write_resume"
+                    + " instead. Never replaces an existing CV: if the slug is taken, nothing is written and you can"
+                    + " pick another. Build the document by the rules from read_template; the same checks as in"
+                    + " write_resume apply. Give it its own resume:title so the user can tell it apart in the Markup"
+                    + " Résumé viewer. This tool only creates the HTML CV; it does not export PDF. To get a PDF, the"
+                    + " user must select the CV in the Markup Résumé application UI and click \"Export PDF\".",
+            annotations =
+                    @McpTool.McpAnnotations(destructiveHint = false, idempotentHint = false, openWorldHint = false))
+    public CallToolResult createResume(
+            @McpToolParam(
+                            description = "A new slug: lower-case words joined by single hyphens, describing the CV,"
+                                    + " e.g. \"frontend-acme\". Must not be in list_resumes.")
+                    String resume,
+            @McpToolParam(description = "The complete HTML document of the new CV.") String html) {
+        return switch (resumeService.createDocument(caller().id(), resume, html, RevisionAuthor.CLAUDE)) {
+            case ResumeCreateResult.Created ignored ->
+                text("Created CV \"" + resume + "\". The user sees it in the Markup Résumé viewer.");
+            case ResumeCreateResult.AlreadyExists ignored ->
+                failure("A CV \"" + resume + "\" already exists; nothing was written. Choose a slug that is not in"
+                        + " list_resumes, or use write_resume if you meant to change that CV.");
+            case ResumeRejection.InvalidSlug ignored ->
+                failure("\"" + resume + "\" is not a valid slug: use lower-case words joined by single hyphens.");
+            case ResumeRejection.TooLarge tooLarge -> tooLarge(tooLarge);
+            case ResumeRejection.InvalidDocument invalid -> notSaved(invalid);
+        };
+    }
+
+    @McpTool(
             name = "read_template",
             title = "Read template",
             description = "Returns a CV template's design system: the document structure, the only class names it"
@@ -115,6 +186,33 @@ public class ResumeMcpTools {
         return "This is " + address + ", an earlier revision; the current one is " + slug + "@" + found.current() + ".";
     }
 
+    /**
+     * What write_resume tells Claude: the new address and, when an older base left revisions out, a warning to pass
+     * on.
+     */
+    private static String savedNote(ResumeSaveResult.Saved saved) {
+        String note = "Saved as " + saved.slug() + "@" + saved.number() + "; earlier revisions are kept.";
+        if (saved.basedOnCurrent()) {
+            return note;
+        }
+        int first = saved.basedOn() + 1;
+        int last = saved.number() - 1;
+        String leftOut = first == last ? "@" + first + " is" : "@" + first + " to @" + last + " are";
+        return note + " Warning: it is based on " + saved.slug() + "@" + saved.basedOn() + ", so " + leftOut
+                + " not in it. Tell the user, who decides what to do.";
+    }
+
+    private static CallToolResult tooLarge(ResumeRejection.TooLarge tooLarge) {
+        return failure("The document is " + String.format(Locale.ROOT, "%.2f", tooLarge.bytes() / (double) MIB)
+                + " MiB; the limit is " + tooLarge.limitBytes() / MIB + " MiB. Nothing was saved.");
+    }
+
+    private static CallToolResult notSaved(ResumeRejection.InvalidDocument invalid) {
+        StringBuilder message = new StringBuilder("The document was not saved:");
+        invalid.problems().forEach(problem -> message.append("\n- ").append(problem));
+        return failure(message.toString());
+    }
+
     private static CallToolResult invalidSlug(String address) {
         return failure("\"" + address + "\" is not a valid slug or address: lower-case words joined by single"
                 + " hyphens, optionally @number. Use a slug from list_resumes.");
@@ -122,6 +220,10 @@ public class ResumeMcpTools {
 
     private static CallToolResult notFound(String address) {
         return failure("There is no CV \"" + address + "\". Use a slug from list_resumes.");
+    }
+
+    private static CallToolResult text(String message) {
+        return CallToolResult.builder().addTextContent(message).build();
     }
 
     /** A tool-level error: the model sees it and can correct the call, unlike a JSON-RPC error. */

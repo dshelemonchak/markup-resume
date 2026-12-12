@@ -11,6 +11,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -119,6 +120,67 @@ class ResumeMcpToolsIT {
     }
 
     @Test
+    void createsACvAsClaudeAndRefusesTheSameSlugAgain() throws Exception {
+        String arguments = arguments("senior-angular", example());
+
+        assertThat(text(callTool("create_resume", arguments)))
+                .isEqualTo("Created CV \"senior-angular\". The user sees it in the Markup Résumé viewer.");
+        JsonNode again = callTool("create_resume", arguments);
+        assertThat(again.path("isError").asBoolean()).isTrue();
+        assertThat(text(again))
+                .isEqualTo("A CV \"senior-angular\" already exists; nothing was written. Choose a slug that is not in"
+                        + " list_resumes, or use write_resume if you meant to change that CV.");
+        assertThat(jdbc.queryForObject("select author::text from resume_revisions", String.class))
+                .isEqualTo("claude");
+    }
+
+    @Test
+    void refusesToCreateACvUnderAnInvalidSlug() throws Exception {
+        JsonNode result = callTool("create_resume", arguments("Senior Angular", example()));
+
+        assertThat(result.path("isError").asBoolean()).isTrue();
+        assertThat(text(result))
+                .isEqualTo("\"Senior Angular\" is not a valid slug: use lower-case words joined by single hyphens.");
+    }
+
+    @Test
+    void writesTheNextRevisionAndThenNothingForTheSameDocument() throws Exception {
+        resumeService.createDocument(owner, "senior-angular", example(), RevisionAuthor.CLAUDE);
+        String changed = arguments("senior-angular", example().replace("Alex Morgan", "Alexandra Morgan"));
+
+        assertThat(text(callTool("write_resume", changed)))
+                .isEqualTo("Saved as senior-angular@2; earlier revisions are kept.");
+        assertThat(text(callTool("write_resume", changed)))
+                .isEqualTo("CV \"senior-angular\" already has exactly this document; nothing was written.");
+    }
+
+    @Test
+    void warnsWhenAWriteLeavesNewerRevisionsOut() throws Exception {
+        resumeService.createDocument(owner, "senior-angular", example(), RevisionAuthor.CLAUDE);
+        resumeService.saveDocument(owner, "senior-angular", example().replace("Alex", "Alexa"), RevisionAuthor.CLAUDE);
+        resumeService.saveDocument(owner, "senior-angular", example().replace("Alex", "Alexis"), RevisionAuthor.CLAUDE);
+
+        assertThat(text(callTool("write_resume", arguments("senior-angular@1", example()))))
+                .isEqualTo("Saved as senior-angular@4; earlier revisions are kept. Warning: it is based on"
+                        + " senior-angular@1, so @2 to @3 are not in it. Tell the user, who decides what to do.");
+    }
+
+    @Test
+    void tellsClaudeWhatIsWrongWithAWriteItCannotMake() throws Exception {
+        resumeService.createDocument(owner, "senior-angular", example(), RevisionAuthor.CLAUDE);
+
+        assertThat(text(callTool("write_resume", arguments("missing", example()))))
+                .isEqualTo("There is no CV \"missing\". Use a slug from list_resumes.");
+        assertThat(text(callTool("write_resume", arguments("senior-angular@7", example()))))
+                .isEqualTo("CV \"senior-angular@7\" has no such revision. Read it by its slug to see the current"
+                        + " revision.");
+        assertThat(text(callTool("write_resume", arguments("senior-angular", "<p>no document</p>"))))
+                .startsWith("The document was not saved:\n- ");
+        assertThat(text(callTool("write_resume", arguments("senior-angular", "x".repeat(2 * 1024 * 1024 + 1)))))
+                .isEqualTo("The document is 2.00 MiB; the limit is 2 MiB. Nothing was saved.");
+    }
+
+    @Test
     void namesTheTemplatesOfTheStyleLibraryInTheHandshake() throws Exception {
         JsonNode result = call(
                 "initialize",
@@ -144,6 +206,19 @@ class ResumeMcpToolsIT {
         assertThat(result.path("content").get(0).path("text").asString())
                 .isEqualTo("There is no template \"modern\". Templates: " + String.join(", ", templateLibrary.names())
                         + ".");
+    }
+
+    private static String example() throws Exception {
+        return Files.readString(Path.of("../packages/styles/templates/classic/example.html"));
+    }
+
+    /** The arguments of write_resume and create_resume. */
+    private static String arguments(String resume, String html) {
+        return JSON.writeValueAsString(Map.of("resume", resume, "html", html));
+    }
+
+    private static String text(JsonNode result) {
+        return result.path("content").get(0).path("text").asString();
     }
 
     /** The document of revision number of senior-angular as storage keeps it: canonical, with the template styles. */
