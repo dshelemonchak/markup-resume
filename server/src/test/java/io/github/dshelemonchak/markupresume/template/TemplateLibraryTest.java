@@ -81,6 +81,15 @@ class TemplateLibraryTest {
     }
 
     @Test
+    void givesTheGuideOfTheLatestVersionForATemplatesName() {
+        String ref = templates.refs().getFirst();
+
+        assertThat(templates.names().getFirst()).isEqualTo(ref.substring(0, ref.indexOf('@')));
+        assertThat(templates.guide(templates.names().getFirst())).isPresent().isEqualTo(templates.guide(ref));
+        assertThat(templates.guide("modern")).isEmpty();
+    }
+
+    @Test
     void listsEveryFolderAtTheVersionItsRulesHeadingNames(@TempDir Path library) throws IOException {
         writeRules(library, "dev-classic", "# Template \"dev-classic\" (version 0.0.2)");
         writeRules(library, "classic", "# Template \"classic\" (version 1.2.3)");
