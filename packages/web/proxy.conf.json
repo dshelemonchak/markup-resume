@@ -1,38 +1,6 @@
 {
-  "/api/v1/user": {
-    "target": "http://app-java:8080",
-    "secure": false
-  },
-  "^/api/v1/resumes(\\?.*)?$": {
-    "target": "http://app-java:8080",
-    "secure": false
-  },
-  "/api/v1/resumes/*/document": {
-    "target": "http://app-java:8080",
-    "secure": false
-  },
-  "/api/v1/resumes/*/pin": {
-    "target": "http://app-java:8080",
-    "secure": false
-  },
-  "/api/v1/resumes/*/pdf": {
-    "target": "http://app-java:8080",
-    "secure": false
-  },
-  "/api/v1/events": {
-    "target": "http://app-java:8080",
-    "secure": false
-  },
-  "/api/v1/fonts": {
-    "target": "http://app-java:8080",
-    "secure": false
-  },
-  "/api/v1/icons": {
-    "target": "http://app-java:8080",
-    "secure": false
-  },
   "/api": {
-    "target": "http://app:3000",
+    "target": "http://app-java:8080",
     "secure": false
   },
   "/auth": {
@@ -40,11 +8,11 @@
     "secure": false
   },
   "/oauth": {
-    "target": "http://app:3000",
+    "target": "http://app-java:8080",
     "secure": false
   },
   "/.well-known": {
-    "target": "http://app:3000",
+    "target": "http://app-java:8080",
     "secure": false
   }
 }

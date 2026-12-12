@@ -100,8 +100,8 @@ services:
     extra_hosts:
       - host.docker.internal:host-gateway
 
-  # The Java server on the same database as app, on http://localhost:3001/api/health. The web dev server proxies the
-  # routes it has taken over to it, so it runs next to app.
+  # The Java server on the same database as app, on http://localhost:3001/api/health: the API, sign-in, OAuth and MCP
+  # (http://localhost:3001/mcp). The web dev server proxies all of them to it.
   app-java:
     build:
       context: .
