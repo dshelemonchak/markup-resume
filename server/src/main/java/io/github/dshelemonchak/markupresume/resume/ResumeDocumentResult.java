@@ -3,8 +3,11 @@ package io.github.dshelemonchak.markupresume.resume;
 /** What asking for a CV's document came to. */
 public sealed interface ResumeDocumentResult {
 
-    /** The document to answer with, which for the ATS version is not the one stored. */
-    record Found(String html) implements ResumeDocumentResult {}
+    /**
+     * The document to answer with, which for the ATS version is not the one stored; number is the revision it comes
+     * from, current the CV's current revision.
+     */
+    record Found(String html, int number, int current) implements ResumeDocumentResult {}
 
     /** The address is not a CV address at all, so nothing was looked up. */
     record InvalidSlug() implements ResumeDocumentResult {}

@@ -1,9 +1,12 @@
 package io.github.dshelemonchak.markupresume.mcp;
 
+import io.github.dshelemonchak.markupresume.resume.ResumeAddress;
+import io.github.dshelemonchak.markupresume.resume.ResumeDocumentResult;
 import io.github.dshelemonchak.markupresume.resume.ResumeService;
 import io.github.dshelemonchak.markupresume.resume.ResumeSummary;
 import io.github.dshelemonchak.markupresume.template.TemplateGuide;
 import io.github.dshelemonchak.markupresume.template.TemplateLibrary;
+import io.github.dshelemonchak.markupresume.template.TemplateVariant;
 import io.github.dshelemonchak.markupresume.user.CurrentUser;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import java.time.ZoneOffset;
@@ -25,6 +28,10 @@ public class ResumeMcpTools {
     private static final DateTimeFormatter ISO_MILLIS =
             DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSSXXX").withZone(ZoneOffset.UTC);
 
+    private static final String RESUME_ADDRESS = "The resume's slug from list_resumes, for its current revision"
+            + " (\"frontend-engineer\"), or slug@number for another revision (\"frontend-engineer@7\"). Format"
+            + " examples only, not existing CVs.";
+
     private final ResumeService resumeService;
     private final TemplateLibrary templateLibrary;
 
@@ -44,6 +51,31 @@ public class ResumeMcpTools {
         return new ResumeList(resumeService.list(caller().id()).stream()
                 .map(ResumeListItem::of)
                 .toList());
+    }
+
+    @McpTool(
+            name = "read_resume",
+            title = "Read CV",
+            description = "Returns the full HTML document of one revision of a CV, the current one unless the address"
+                    + " names another. The first part says which revision it is; the second part is the document, the"
+                    + " single source of truth: content, structure and styles all live in this one file. Always read"
+                    + " the CV right before editing it, and base the edit on exactly this document. This tool returns"
+                    + " HTML only. To get a PDF, the user must select the CV in the Markup Résumé application UI and"
+                    + " click \"Export PDF\".",
+            annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
+    public CallToolResult readResume(@McpToolParam(description = RESUME_ADDRESS) String resume) {
+        return switch (resumeService.readDocument(caller().id(), resume, TemplateVariant.VISUAL)) {
+            case ResumeDocumentResult.Found found ->
+                CallToolResult.builder()
+                        .addTextContent(revisionNote(
+                                ResumeAddress.parse(resume).orElseThrow().slug(), found))
+                        .addTextContent(found.html())
+                        .build();
+            case ResumeDocumentResult.InvalidSlug ignored -> invalidSlug(resume);
+            case ResumeDocumentResult.NotFound ignored -> notFound(resume);
+            // The stored (visual) document is always there; only a restyled variant can be missing.
+            case ResumeDocumentResult.NoVariant noVariant -> failure(noVariant.problem());
+        };
     }
 
     @McpTool(
@@ -70,6 +102,26 @@ public class ResumeMcpTools {
         return CallToolResult.builder()
                 .addTextContent(guide.get().rules().stripTrailing() + "\n\n" + example + "\n")
                 .build();
+    }
+
+    /**
+     * Which revision read_resume returned, kept apart from the document so it never ends up in a later write.
+     */
+    private static String revisionNote(String slug, ResumeDocumentResult.Found found) {
+        String address = slug + "@" + found.number();
+        if (found.number() == found.current()) {
+            return "This is " + address + ", the current revision.";
+        }
+        return "This is " + address + ", an earlier revision; the current one is " + slug + "@" + found.current() + ".";
+    }
+
+    private static CallToolResult invalidSlug(String address) {
+        return failure("\"" + address + "\" is not a valid slug or address: lower-case words joined by single"
+                + " hyphens, optionally @number. Use a slug from list_resumes.");
+    }
+
+    private static CallToolResult notFound(String address) {
+        return failure("There is no CV \"" + address + "\". Use a slug from list_resumes.");
     }
 
     /** A tool-level error: the model sees it and can correct the call, unlike a JSON-RPC error. */
