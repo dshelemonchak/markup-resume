@@ -78,6 +78,47 @@ class ResumeMcpToolsIT {
     }
 
     @Test
+    void readsTheCurrentRevisionAndSaysWhichItIs() throws Exception {
+        String example = Files.readString(Path.of("../packages/styles/templates/classic/example.html"));
+        resumeService.createDocument(owner, "senior-angular", example, RevisionAuthor.CLAUDE);
+
+        JsonNode result = callTool("read_resume", "{\"resume\":\"senior-angular\"}");
+
+        assertThat(result.path("isError").asBoolean()).isFalse();
+        assertThat(result.path("content").get(0).path("text").asString())
+                .isEqualTo("This is senior-angular@1, the current revision.");
+        assertThat(result.path("content").get(1).path("text").asString()).isEqualTo(storedDocument(1));
+    }
+
+    @Test
+    void namesTheCurrentRevisionWhenReadingAnEarlierOne() throws Exception {
+        String example = Files.readString(Path.of("../packages/styles/templates/classic/example.html"));
+        resumeService.createDocument(owner, "senior-angular", example, RevisionAuthor.CLAUDE);
+        resumeService.saveDocument(
+                owner, "senior-angular", example.replace("Alex Morgan", "Alexandra Morgan"), RevisionAuthor.CLAUDE);
+
+        JsonNode result = callTool("read_resume", "{\"resume\":\"senior-angular@1\"}");
+
+        assertThat(result.path("content").get(0).path("text").asString())
+                .isEqualTo("This is senior-angular@1, an earlier revision; the current one is senior-angular@2.");
+        assertThat(result.path("content").get(1).path("text").asString()).isEqualTo(storedDocument(1));
+    }
+
+    @Test
+    void tellsClaudeToUseASlugFromTheListForAnAddressItCannotRead() throws Exception {
+        JsonNode missing = callTool("read_resume", "{\"resume\":\"missing\"}");
+        JsonNode invalid = callTool("read_resume", "{\"resume\":\"Senior Angular\"}");
+
+        assertThat(missing.path("isError").asBoolean()).isTrue();
+        assertThat(missing.path("content").get(0).path("text").asString())
+                .isEqualTo("There is no CV \"missing\". Use a slug from list_resumes.");
+        assertThat(invalid.path("isError").asBoolean()).isTrue();
+        assertThat(invalid.path("content").get(0).path("text").asString())
+                .isEqualTo("\"Senior Angular\" is not a valid slug or address: lower-case words joined by single"
+                        + " hyphens, optionally @number. Use a slug from list_resumes.");
+    }
+
+    @Test
     void namesTheTemplatesOfTheStyleLibraryInTheHandshake() throws Exception {
         JsonNode result = call(
                 "initialize",
@@ -103,6 +144,11 @@ class ResumeMcpToolsIT {
         assertThat(result.path("content").get(0).path("text").asString())
                 .isEqualTo("There is no template \"modern\". Templates: " + String.join(", ", templateLibrary.names())
                         + ".");
+    }
+
+    /** The document of revision number of senior-angular as storage keeps it: canonical, with the template styles. */
+    private String storedDocument(int number) {
+        return jdbc.queryForObject("select html from resume_revisions where number = ?", String.class, number);
     }
 
     private JsonNode callTool(String name, String arguments) throws Exception {

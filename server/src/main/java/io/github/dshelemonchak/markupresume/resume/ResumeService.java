@@ -76,11 +76,11 @@ public class ResumeService {
         if (parsed.isEmpty()) {
             return new ResumeDocumentResult.InvalidSlug();
         }
-        Optional<String> html = storedDocument(ownerId, parsed.get());
-        if (html.isEmpty()) {
+        Optional<ResumeRevision> revision = storedRevision(ownerId, parsed.get());
+        if (revision.isEmpty()) {
             return new ResumeDocumentResult.NotFound();
         }
-        return document(html.get(), variant);
+        return document(revision.get(), variant);
     }
 
     /**
@@ -190,28 +190,27 @@ public class ResumeService {
         };
     }
 
-    private Optional<String> storedDocument(UUID ownerId, ResumeAddress address) {
+    private Optional<ResumeRevision> storedRevision(UUID ownerId, ResumeAddress address) {
         OptionalInt number = address.number();
         if (number.isPresent()) {
-            return revisions
-                    .findByAddress(ownerId, address.slug(), number.getAsInt())
-                    .map(ResumeRevision::getHtml);
+            return revisions.findByAddress(ownerId, address.slug(), number.getAsInt());
         }
         return resumes.findByOwnerIdAndSlugAndDeletedAtIsNull(ownerId, address.slug())
-                .map(Resume::getCurrentRevision)
-                .map(ResumeRevision::getHtml);
+                .map(Resume::getCurrentRevision);
     }
 
     /**
      * Storage holds the visual version, which is answered as it is. The ATS version is the same document restyled
      * for this request (ADR-0005) and is never stored.
      */
-    private ResumeDocumentResult document(String stored, TemplateVariant variant) {
+    private ResumeDocumentResult document(ResumeRevision stored, TemplateVariant variant) {
+        int number = stored.getNumber();
+        int current = stored.getResume().getCurrentRevision().getNumber();
         if (variant == TemplateVariant.VISUAL) {
-            return new ResumeDocumentResult.Found(stored);
+            return new ResumeDocumentResult.Found(stored.getHtml(), number, current);
         }
-        return switch (templateStyles.styled(stored, variant)) {
-            case TemplateStylesResult.Styled styled -> new ResumeDocumentResult.Found(styled.html());
+        return switch (templateStyles.styled(stored.getHtml(), variant)) {
+            case TemplateStylesResult.Styled styled -> new ResumeDocumentResult.Found(styled.html(), number, current);
             case TemplateStylesResult.Problem problem -> new ResumeDocumentResult.NoVariant(problem.problem());
         };
     }

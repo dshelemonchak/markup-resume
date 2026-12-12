@@ -53,7 +53,7 @@ class ResumeServiceTest {
         given(resumes.findByOwnerIdAndSlugAndDeletedAtIsNull(ALEX, "senior-angular"))
                 .willReturn(Optional.of(seniorAngular(2, "<html>second</html>")));
 
-        assertThat(read("senior-angular")).isEqualTo(new ResumeDocumentResult.Found("<html>second</html>"));
+        assertThat(read("senior-angular")).isEqualTo(new ResumeDocumentResult.Found("<html>second</html>", 2, 2));
     }
 
     @Test
@@ -61,7 +61,7 @@ class ResumeServiceTest {
         given(revisions.findByAddress(ALEX, "senior-angular", 1))
                 .willReturn(Optional.of(revisionOf(seniorAngular(2, "<html>second</html>"), 1, "<html>first</html>")));
 
-        assertThat(read("senior-angular@1")).isEqualTo(new ResumeDocumentResult.Found("<html>first</html>"));
+        assertThat(read("senior-angular@1")).isEqualTo(new ResumeDocumentResult.Found("<html>first</html>", 1, 2));
     }
 
     @Test
@@ -85,7 +85,7 @@ class ResumeServiceTest {
         given(resumes.findByOwnerIdAndSlugAndDeletedAtIsNull(ALEX, "senior-angular"))
                 .willReturn(Optional.of(seniorAngular(1, "<html>stored</html>")));
 
-        assertThat(read("senior-angular")).isEqualTo(new ResumeDocumentResult.Found("<html>stored</html>"));
+        assertThat(read("senior-angular")).isEqualTo(new ResumeDocumentResult.Found("<html>stored</html>", 1, 1));
         verifyNoInteractions(templateStyles);
     }
 
@@ -97,7 +97,7 @@ class ResumeServiceTest {
                 .willReturn(new TemplateStylesResult.Styled("<html>ats</html>"));
 
         assertThat(resumeService.readDocument(ALEX, "senior-angular", TemplateVariant.ATS))
-                .isEqualTo(new ResumeDocumentResult.Found("<html>ats</html>"));
+                .isEqualTo(new ResumeDocumentResult.Found("<html>ats</html>", 1, 1));
     }
 
     @Test
