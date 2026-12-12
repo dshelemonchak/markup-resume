@@ -33,10 +33,10 @@ class ResumeRepositoryIT {
     private static final Instant CHANGED_AT = Instant.parse("2026-11-02T10:00:00Z");
 
     @Autowired
-    ResumeRepository resumes;
+    ResumeRepository resumeRepository;
 
     @Autowired
-    ResumeRevisionRepository revisions;
+    ResumeRevisionRepository resumeRevisionRepository;
 
     /** The CVs are written as the Node app writes them, in SQL: this server only reads them. */
     @Autowired
@@ -58,7 +58,7 @@ class ResumeRepositoryIT {
         store(alex, "older", "Older", CHANGED_AT.minus(Duration.ofDays(1)));
         store(alex, "newer", "Newer", CHANGED_AT);
 
-        List<Resume> listed = resumes.findByOwnerIdAndDeletedAtIsNullOrderByUpdatedAtDesc(alex);
+        List<Resume> listed = resumeRepository.findByOwnerIdAndDeletedAtIsNullOrderByUpdatedAtDesc(alex);
 
         assertThat(listed).extracting(Resume::getSlug).containsExactly("newer", "older");
         assertThat(listed).extracting(Resume::getTitle).containsExactly("Newer", "Older");
@@ -70,7 +70,7 @@ class ResumeRepositoryIT {
         addRevision(resumeId, 2, "<html>second</html>");
         jdbc.update("update resumes set pinned_at = ? where id = ?", Timestamp.from(CHANGED_AT), resumeId);
 
-        List<Resume> listed = resumes.findByOwnerIdAndDeletedAtIsNullOrderByUpdatedAtDesc(alex);
+        List<Resume> listed = resumeRepository.findByOwnerIdAndDeletedAtIsNullOrderByUpdatedAtDesc(alex);
 
         assertThat(listed).singleElement().satisfies(listedResume -> {
             assertThat(listedResume.getCurrentRevision().getNumber()).isEqualTo(2);
@@ -84,11 +84,11 @@ class ResumeRepositoryIT {
         jdbc.update("update resumes set deleted_at = ? where id = ?", Timestamp.from(CHANGED_AT), trashed);
         store(someoneElse, "theirs", "Theirs", CHANGED_AT);
 
-        assertThat(resumes.findByOwnerIdAndDeletedAtIsNullOrderByUpdatedAtDesc(alex))
+        assertThat(resumeRepository.findByOwnerIdAndDeletedAtIsNullOrderByUpdatedAtDesc(alex))
                 .isEmpty();
-        assertThat(resumes.findByOwnerIdAndSlugAndDeletedAtIsNull(alex, "trashed"))
+        assertThat(resumeRepository.findByOwnerIdAndSlugAndDeletedAtIsNull(alex, "trashed"))
                 .isEmpty();
-        assertThat(resumes.findByOwnerIdAndSlugAndDeletedAtIsNull(alex, "theirs"))
+        assertThat(resumeRepository.findByOwnerIdAndSlugAndDeletedAtIsNull(alex, "theirs"))
                 .isEmpty();
     }
 
@@ -96,7 +96,7 @@ class ResumeRepositoryIT {
     void findsACvBySlugWithItsCurrentRevision() {
         addRevision(store(alex, "senior-angular", "Senior Angular", CHANGED_AT), 2, "<html>second</html>");
 
-        assertThat(resumes.findByOwnerIdAndSlugAndDeletedAtIsNull(alex, "senior-angular"))
+        assertThat(resumeRepository.findByOwnerIdAndSlugAndDeletedAtIsNull(alex, "senior-angular"))
                 .map(Resume::getCurrentRevision)
                 .map(ResumeRevision::getHtml)
                 .contains("<html>second</html>");
@@ -106,10 +106,10 @@ class ResumeRepositoryIT {
     void findsARevisionByItsNumberNextToTheCurrentOne() {
         addRevision(store(alex, "senior-angular", "Senior Angular", CHANGED_AT), 2, "<html>second</html>");
 
-        assertThat(revisions.findByAddress(alex, "senior-angular", 1))
+        assertThat(resumeRevisionRepository.findByAddress(alex, "senior-angular", 1))
                 .map(ResumeRevision::getHtml)
                 .contains("<html>first</html>");
-        assertThat(revisions.findByAddress(alex, "senior-angular", 1))
+        assertThat(resumeRevisionRepository.findByAddress(alex, "senior-angular", 1))
                 .map(found -> found.getResume().getCurrentRevision().getNumber())
                 .contains(2);
     }
@@ -118,8 +118,10 @@ class ResumeRepositoryIT {
     void findsNoRevisionOfAnotherOwnerAndNoneThatIsNotThere() {
         store(alex, "senior-angular", "Senior Angular", CHANGED_AT);
 
-        assertThat(revisions.findByAddress(someoneElse, "senior-angular", 1)).isEmpty();
-        assertThat(revisions.findByAddress(alex, "senior-angular", 2)).isEmpty();
+        assertThat(resumeRevisionRepository.findByAddress(someoneElse, "senior-angular", 1))
+                .isEmpty();
+        assertThat(resumeRevisionRepository.findByAddress(alex, "senior-angular", 2))
+                .isEmpty();
     }
 
     private UUID createUser(String name) {

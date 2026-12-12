@@ -36,14 +36,14 @@ class ErrorDispatchIT {
     private static final String TOKEN = "A".repeat(43);
 
     @MockitoBean
-    SessionRepository sessions;
+    SessionRepository sessionRepository;
 
     @LocalServerPort
     int port;
 
     @BeforeEach
     void loseTheDatabase() {
-        given(sessions.findActive(any(), any(), any()))
+        given(sessionRepository.findActive(any(), any(), any()))
                 .willThrow(new DataAccessResourceFailureException("the database is gone"));
     }
 

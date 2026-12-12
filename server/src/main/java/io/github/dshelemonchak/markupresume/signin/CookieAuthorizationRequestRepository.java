@@ -25,10 +25,10 @@ final class CookieAuthorizationRequestRepository implements AuthorizationRequest
     // shortcut: GitHub is the only provider; take the id from the callback path when a second one comes.
     private static final String GITHUB = "github";
 
-    private final ClientRegistrationRepository registrations;
+    private final ClientRegistrationRepository clientRegistrationRepository;
 
-    CookieAuthorizationRequestRepository(ClientRegistrationRepository registrations) {
-        this.registrations = registrations;
+    CookieAuthorizationRequestRepository(ClientRegistrationRepository clientRegistrationRepository) {
+        this.clientRegistrationRepository = clientRegistrationRepository;
     }
 
     /** The request this browser started, when the callback carries its state and the browser its code verifier. */
@@ -45,7 +45,7 @@ final class CookieAuthorizationRequestRepository implements AuthorizationRequest
                         state.getBytes(UTF_8), expected.getValue().getBytes(UTF_8))) {
             return null;
         }
-        ClientRegistration gitHub = registrations.findByRegistrationId(GITHUB);
+        ClientRegistration gitHub = clientRegistrationRepository.findByRegistrationId(GITHUB);
         return OAuth2AuthorizationRequest.authorizationCode()
                 .authorizationUri(gitHub.getProviderDetails().getAuthorizationUri())
                 .clientId(gitHub.getClientId())

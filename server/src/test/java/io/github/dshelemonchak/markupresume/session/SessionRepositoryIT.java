@@ -34,7 +34,7 @@ class SessionRepositoryIT {
     private static final Instant IDLE_SINCE = NOW.minus(Duration.ofDays(7));
 
     @Autowired
-    SessionRepository sessions;
+    SessionRepository sessionRepository;
 
     @Autowired
     TestEntityManager entityManager;
@@ -50,7 +50,7 @@ class SessionRepositoryIT {
     void findsAnActiveSessionWithItsUser() {
         Session session = store(hash((byte) 1), NOW, NOW.plus(Duration.ofDays(30)));
 
-        Optional<Session> found = sessions.findActive(hash((byte) 1), NOW, IDLE_SINCE);
+        Optional<Session> found = sessionRepository.findActive(hash((byte) 1), NOW, IDLE_SINCE);
 
         assertThat(found).map(Session::getId).contains(session.getId());
         assertThat(found).map(Session::getUser).map(User::getName).contains("Alex");
@@ -60,21 +60,24 @@ class SessionRepositoryIT {
     void findsNoSessionForAnUnknownTokenHash() {
         store(hash((byte) 1), NOW, NOW.plus(Duration.ofDays(30)));
 
-        assertThat(sessions.findActive(hash((byte) 2), NOW, IDLE_SINCE)).isEmpty();
+        assertThat(sessionRepository.findActive(hash((byte) 2), NOW, IDLE_SINCE))
+                .isEmpty();
     }
 
     @Test
     void findsNoSessionThatHasExpired() {
         store(hash((byte) 1), NOW, NOW);
 
-        assertThat(sessions.findActive(hash((byte) 1), NOW, IDLE_SINCE)).isEmpty();
+        assertThat(sessionRepository.findActive(hash((byte) 1), NOW, IDLE_SINCE))
+                .isEmpty();
     }
 
     @Test
     void findsNoSessionLastSeenBeforeTheIdleCutoff() {
         store(hash((byte) 1), IDLE_SINCE.minusMillis(1), NOW.plus(Duration.ofDays(30)));
 
-        assertThat(sessions.findActive(hash((byte) 1), NOW, IDLE_SINCE)).isEmpty();
+        assertThat(sessionRepository.findActive(hash((byte) 1), NOW, IDLE_SINCE))
+                .isEmpty();
     }
 
     @Test
@@ -85,7 +88,7 @@ class SessionRepositoryIT {
         entityManager.flush();
         entityManager.clear();
 
-        assertThat(sessions.findActive(hash((byte) 1), NOW, IDLE_SINCE))
+        assertThat(sessionRepository.findActive(hash((byte) 1), NOW, IDLE_SINCE))
                 .map(Session::getLastSeenAt)
                 .contains(NOW);
     }

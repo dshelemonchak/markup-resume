@@ -28,12 +28,12 @@ class SessionServiceTest {
     private static final User ALEX = new User(UUID.randomUUID(), "Alex");
 
     @Mock
-    private SessionRepository sessions;
+    private SessionRepository sessionRepository;
 
     @Test
     void findsTheUserBehindASessionCookie() {
         Session session = sessionLastSeenAt(SIGNED_IN_AT);
-        given(sessions.findActive(any(), any(), any())).willReturn(Optional.of(session));
+        given(sessionRepository.findActive(any(), any(), any())).willReturn(Optional.of(session));
 
         assertThat(serviceAt(SIGNED_IN_AT).resolve(TOKEN)).contains(new CurrentUser(ALEX.getId(), "Alex"));
     }
@@ -44,23 +44,23 @@ class SessionServiceTest {
 
         assertThat(sessionService.resolve(null)).isEmpty();
         assertThat(sessionService.resolve("not-a-token")).isEmpty();
-        verifyNoInteractions(sessions);
+        verifyNoInteractions(sessionRepository);
     }
 
     @Test
     void findsNobodyForAnUnknownToken() {
-        given(sessions.findActive(any(), any(), any())).willReturn(Optional.empty());
+        given(sessionRepository.findActive(any(), any(), any())).willReturn(Optional.empty());
 
         assertThat(serviceAt(SIGNED_IN_AT).resolve(TOKEN)).isEmpty();
     }
 
     @Test
     void asksOnlyForSessionsSeenWithinTheIdleTimeout() {
-        given(sessions.findActive(any(), any(), any())).willReturn(Optional.empty());
+        given(sessionRepository.findActive(any(), any(), any())).willReturn(Optional.empty());
 
         serviceAt(SIGNED_IN_AT).resolve(TOKEN);
 
-        verify(sessions)
+        verify(sessionRepository)
                 .findActive(
                         SessionTokens.hash(TOKEN).orElseThrow(), SIGNED_IN_AT, SIGNED_IN_AT.minus(Duration.ofDays(7)));
     }
@@ -68,7 +68,7 @@ class SessionServiceTest {
     @Test
     void recordsActivityAtMostEveryFiveMinutes() {
         Session session = sessionLastSeenAt(SIGNED_IN_AT);
-        given(sessions.findActive(any(), any(), any())).willReturn(Optional.of(session));
+        given(sessionRepository.findActive(any(), any(), any())).willReturn(Optional.of(session));
 
         serviceAt(SIGNED_IN_AT.plus(Duration.ofMinutes(4))).resolve(TOKEN);
         assertThat(session.getLastSeenAt()).isEqualTo(SIGNED_IN_AT);
@@ -79,7 +79,7 @@ class SessionServiceTest {
     }
 
     private SessionService serviceAt(Instant now) {
-        return new SessionService(sessions, Clock.fixed(now, ZoneOffset.UTC));
+        return new SessionService(sessionRepository, Clock.fixed(now, ZoneOffset.UTC));
     }
 
     private static Session sessionLastSeenAt(Instant lastSeenAt) {
