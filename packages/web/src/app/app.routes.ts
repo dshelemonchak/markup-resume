@@ -22,7 +22,10 @@ export const routes: Routes = [
         path: 'cvs',
         loadComponent: () => import('./pages/workspace/workspace').then((m) => m.Workspace),
       },
-      inDevelopment('applications', 'applications'),
+      {
+        path: 'applications',
+        loadComponent: () => import('./pages/applications/applications').then((m) => m.Applications),
+      },
       inDevelopment('master-file', 'masterFile'),
       inDevelopment('templates', 'templates'),
       inDevelopment('account', 'account'),

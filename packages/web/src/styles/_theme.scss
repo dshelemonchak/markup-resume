@@ -39,6 +39,8 @@
   --mr-selected-bg: #eef2ff;
   --mr-selected-border: #c7d2fe;
   --mr-selected-text: #1e293b;
+  --mr-interview-bg: #e0e7ff; // the Interview status chip
+  --mr-interview-text: #3730a3;
   --mr-success-bg: #e3f4ea;
   --mr-success-text: #17663a;
   --mr-success-border: #c7e8d4;
@@ -182,6 +184,8 @@
     --mr-selected-bg: rgb(129 140 248 / 0.16);
     --mr-selected-border: rgb(129 140 248 / 0.35);
     --mr-selected-text: var(--bs-body-color);
+    --mr-interview-bg: rgb(129 140 248 / 0.22);
+    --mr-interview-text: #c7d2fe;
     --mr-success-bg: rgb(52 199 89 / 0.16);
     --mr-success-text: #7ee2a0;
     --mr-success-border: rgb(52 199 89 / 0.3);

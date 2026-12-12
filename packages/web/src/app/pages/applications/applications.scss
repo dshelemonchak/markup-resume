@@ -1,0 +1,369 @@
+// Breakpoints of the signed-in screens (canvas note "Breakpoints for the CVs workspace"):
+// a phone below 768 px, a tablet below 1200 px.
+$phone-max: 767.98px;
+$tablet-max: 1199.98px;
+
+:host {
+  display: block;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.panel {
+  border: 1px solid var(--mr-separator);
+  border-radius: var(--mr-glass-radius);
+  background: var(--bs-body-bg);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px 12px;
+}
+
+.title {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+}
+
+.add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 0 20px 12px;
+  border-bottom: 1px solid var(--mr-separator);
+}
+
+.search {
+  width: 260px;
+  max-width: 100%;
+  min-height: 44px;
+  border-color: var(--mr-control-border);
+  background-color: var(--mr-input-bg);
+  box-shadow: var(--mr-shadow-input);
+  font-size: 14px;
+
+  &::placeholder {
+    color: var(--mr-text-muted);
+    opacity: 1;
+  }
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.filter {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bs-body-color);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--mr-item-hover-bg);
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--bs-body-color);
+    background: var(--bs-body-bg);
+    font-weight: 600;
+  }
+
+  .count {
+    color: var(--mr-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.table-view {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+
+  th {
+    padding: 10px 12px;
+    color: var(--mr-text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+  }
+
+  td {
+    height: 48px;
+    padding: 6px 12px;
+    border-top: 1px solid var(--mr-separator);
+  }
+
+  th:first-child,
+  td:first-child {
+    padding-left: 20px;
+  }
+
+  th:last-child,
+  td:last-child {
+    padding-right: 20px;
+  }
+
+  .updated {
+    color: var(--mr-text-muted);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  tbody tr:hover {
+    background: var(--mr-item-hover-bg);
+  }
+}
+
+.company {
+  font-weight: 600;
+}
+
+.position {
+  display: block;
+  color: var(--bs-secondary-color);
+  font-size: 13px;
+}
+
+.muted {
+  color: var(--mr-text-muted);
+}
+
+.revision {
+  padding: 3px 7px;
+  border: 1px solid var(--mr-chip-border);
+  border-radius: 6px;
+  background: var(--mr-chip-bg);
+  font-family: var(--bs-font-monospace);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+// Application status chips (DESIGN.md).
+.status {
+  display: inline-block;
+  padding: 3px 8px;
+  border: 1px solid var(--mr-chip-border);
+  border-radius: 6px;
+  background: var(--mr-chip-bg);
+  color: var(--bs-body-color);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &[data-status='saved'] {
+    border: 1px dashed rgb(var(--mr-ink-rgb) / 0.4);
+    background: transparent;
+    color: var(--bs-secondary-color);
+  }
+
+  &[data-status='interview'] {
+    border-color: var(--mr-selected-border);
+    background: var(--mr-interview-bg);
+    color: var(--mr-interview-text);
+  }
+
+  &[data-status='offer'] {
+    border-color: var(--mr-success-border);
+    background: var(--mr-success-bg);
+    color: var(--mr-success-text);
+  }
+
+  &[data-status='rejected'],
+  &[data-status='noReply'] {
+    color: var(--mr-text-muted);
+  }
+}
+
+.cards {
+  display: none;
+}
+
+.empty {
+  padding: 40px 20px;
+  color: var(--bs-secondary-color);
+  font-size: 14px;
+  text-align: center;
+
+  p {
+    margin: 0;
+  }
+}
+
+.empty-title {
+  margin-bottom: 4px;
+  color: var(--bs-body-color);
+  font-weight: 600;
+}
+
+.filter,
+.search,
+.add {
+  &:focus-visible {
+    outline: 2px solid var(--mr-accent);
+    outline-offset: 2px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .tablet-only {
+    display: none;
+  }
+}
+
+// Tablet: Company and Position share a column, the Letter column goes.
+@media (max-width: $tablet-max) {
+  .wide-only {
+    display: none;
+  }
+
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search {
+    width: auto;
+  }
+}
+
+// Phone: no panel around the list; the rows become cards, the status filters scroll sideways.
+@media (max-width: $phone-max) {
+  .panel {
+    border: 0;
+    background: none;
+  }
+
+  .head {
+    padding: 4px 4px 12px;
+  }
+
+  .add {
+    width: 44px;
+    padding: 0;
+  }
+
+  // The label stays for screen readers; the + alone shows.
+  .add-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .toolbar {
+    padding: 0 0 12px;
+    border: 0;
+  }
+
+  .search {
+    font-size: 16px; // below 16 px iOS zooms into the field on focus
+  }
+
+  .filters {
+    flex-wrap: nowrap;
+    margin: 0 calc(-1 * var(--mr-gap));
+    padding: 0 var(--mr-gap);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .filter {
+    flex: none;
+    border-color: var(--mr-chip-border);
+    border-radius: 22px;
+    background: var(--bs-body-bg);
+    font-size: 14px;
+  }
+
+  .table-view {
+    display: none;
+  }
+
+  .cards {
+    display: block;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--mr-separator);
+    border-radius: var(--mr-glass-radius);
+    background: var(--bs-body-bg);
+    list-style: none;
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+
+    & + & {
+      border-top: 1px solid var(--mr-separator);
+    }
+
+    .position {
+      overflow: hidden;
+      font-size: 14px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .card-top {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+
+    .company {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      font-size: 15px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    time {
+      flex: none;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .empty {
+    border-radius: var(--mr-glass-radius);
+    background: var(--bs-body-bg);
+  }
+}
