@@ -10,9 +10,40 @@
     "templates": "Templates",
     "account": "Account"
   },
+  "applications": {
+    "add": "Add application",
+    "search": "Search company or position",
+    "filterLabel": "Filter by status",
+    "status": {
+      "all": "All",
+      "saved": "Saved",
+      "applied": "Applied",
+      "interview": "Interview",
+      "offer": "Offer",
+      "rejected": "Rejected",
+      "noReply": "No reply"
+    },
+    "column": {
+      "company": "Company",
+      "position": "Position",
+      "companyPosition": "Company · position",
+      "status": "Status",
+      "cvSent": "CV sent",
+      "letter": "Letter",
+      "updated": "Updated"
+    },
+    "notSent": "Not sent yet",
+    "letter": {
+      "written": "Written",
+      "none": "None"
+    },
+    "empty": {
+      "title": "No applications match",
+      "text": "Change the search or pick another status."
+    }
+  },
   "inDevelopment": {
     "status": "In development",
-    "applications": "Track where you applied and which CV revision you sent, frozen at the moment you applied.",
     "masterFile": "Everything you have done, in your own words and at any length. Claude picks from it for each CV.",
     "templates": "Pick a design for your CV. A template fixes the look; Claude only writes the content it allows.",
     "account": "Your sign-in methods, the Claude apps you connected, and numbers on your CVs and applications."

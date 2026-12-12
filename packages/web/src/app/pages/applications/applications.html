@@ -1,0 +1,118 @@
+<main class="page" aria-labelledby="applications-title">
+  <section class="panel">
+    <div class="head">
+      <h1 id="applications-title" class="title">{{ 'nav.applications' | transloco }}</h1>
+      <!-- Placeholder: adding an application needs the applications API. -->
+      <button type="button" class="btn btn-primary add" mrDummy>
+        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+        <span class="add-text">{{ 'applications.add' | transloco }}</span>
+      </button>
+    </div>
+
+    <div class="toolbar">
+      <label for="applications-search" class="visually-hidden">{{ 'applications.search' | transloco }}</label>
+      <input
+        #search
+        id="applications-search"
+        type="search"
+        class="form-control search"
+        [placeholder]="'applications.search' | transloco"
+        (input)="query.set(search.value)"
+      />
+      <div class="filters" role="group" [attr.aria-label]="'applications.filterLabel' | transloco">
+        @for (filter of filters(); track filter.key) {
+          <button
+            type="button"
+            class="filter"
+            [attr.aria-pressed]="filter.key === statusFilter()"
+            (click)="statusFilter.set(filter.key)"
+          >
+            {{ 'applications.status.' + filter.key | transloco }}
+            <span class="count">{{ filter.count }}</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (visible().length) {
+      <table class="table-view">
+        <thead>
+          <tr>
+            <th scope="col">
+              <span class="wide-only">{{ 'applications.column.company' | transloco }}</span>
+              <span class="tablet-only">{{ 'applications.column.companyPosition' | transloco }}</span>
+            </th>
+            <th scope="col" class="wide-only">{{ 'applications.column.position' | transloco }}</th>
+            <th scope="col">{{ 'applications.column.status' | transloco }}</th>
+            <th scope="col">{{ 'applications.column.cvSent' | transloco }}</th>
+            <th scope="col" class="wide-only">{{ 'applications.column.letter' | transloco }}</th>
+            <th scope="col" class="updated">{{ 'applications.column.updated' | transloco }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (application of visible(); track application.id) {
+            <tr>
+              <td>
+                <span class="company">{{ application.company }}</span>
+                <span class="position tablet-only">{{ application.position }}</span>
+              </td>
+              <td class="wide-only">{{ application.position }}</td>
+              <td>
+                <span class="status" [attr.data-status]="application.status">
+                  {{ 'applications.status.' + application.status | transloco }}
+                </span>
+              </td>
+              <td>
+                @if (application.sentRevision; as revision) {
+                  <span class="revision">{{ revision }}</span>
+                } @else {
+                  <span class="muted">{{ 'applications.notSent' | transloco }}</span>
+                }
+              </td>
+              <td class="wide-only">
+                {{
+                  (application.hasLetter ? 'applications.letter.written' : 'applications.letter.none')
+                    | transloco
+                }}
+              </td>
+              <td class="updated">
+                <time [attr.datetime]="application.updatedAt">{{
+                  application.updatedAt | date: 'd MMM'
+                }}</time>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <ul class="cards">
+        @for (application of visible(); track application.id) {
+          <li class="card">
+            <div class="card-top">
+              <span class="company">{{ application.company }}</span>
+              <time class="muted" [attr.datetime]="application.updatedAt">
+                {{ application.updatedAt | date: 'd MMM' }}
+              </time>
+            </div>
+            <span class="position">{{ application.position }}</span>
+            <div class="card-meta">
+              <span class="status" [attr.data-status]="application.status">
+                {{ 'applications.status.' + application.status | transloco }}
+              </span>
+              @if (application.sentRevision; as revision) {
+                <span class="revision">{{ revision }}</span>
+              } @else {
+                <span class="muted">{{ 'applications.notSent' | transloco }}</span>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="empty">
+        <p class="empty-title">{{ 'applications.empty.title' | transloco }}</p>
+        <p>{{ 'applications.empty.text' | transloco }}</p>
+      </div>
+    }
+  </section>
+</main>
