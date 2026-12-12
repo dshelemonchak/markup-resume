@@ -14,6 +14,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -83,6 +84,26 @@ class HostedMcpIT {
                 .redirectUri("https://claude.ai/api/mcp/auth_callback")
                 .build();
         registeredClientRepository.save(client);
+    }
+
+    @Test
+    void describesItselfAsTheNodeAppDid() throws Exception {
+        HttpResponse<String> response = HttpClient.newHttpClient()
+                .send(
+                        HttpRequest.newBuilder(URI.create(
+                                        "http://localhost:" + port + "/.well-known/oauth-protected-resource/mcp"))
+                                .build(),
+                        HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(JSON.readValue(response.body(), Map.class))
+                .isEqualTo(Map.of(
+                        "resource",
+                        MCP_URL,
+                        "authorization_servers",
+                        List.of("http://localhost:4200"),
+                        "resource_name",
+                        "Markup Résumé"));
     }
 
     @Test
