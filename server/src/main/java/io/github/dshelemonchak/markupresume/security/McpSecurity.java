@@ -3,6 +3,7 @@ package io.github.dshelemonchak.markupresume.security;
 import io.github.dshelemonchak.markupresume.user.UserService;
 import java.net.URI;
 import java.util.List;
+import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -12,6 +13,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService;
+import org.springframework.security.oauth2.server.resource.OAuth2ProtectedResourceMetadata;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
@@ -30,24 +32,28 @@ public class McpSecurity {
             UserService userService,
             OAuth2AuthorizationService authorizationService,
             @Value("${markup.mcp-url}") String mcpUrl,
+            @Value("${markup.app-origin}") String appOrigin,
             @Value("${markup.owner-github-id}") String ownerGitHubId)
             throws Exception {
-        http.securityMatcher("/mcp/**")
-                .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        http.sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(csrf -> csrf.disable())
                 .formLogin(login -> login.disable())
                 .httpBasic(basic -> basic.disable())
                 .logout(logout -> logout.disable());
         if (isLocal(mcpUrl)) {
-            http.authorizeHttpRequests(routes -> routes.anyRequest().authenticated())
+            http.securityMatcher("/mcp/**")
+                    .authorizeHttpRequests(routes -> routes.anyRequest().authenticated())
                     .addFilterBefore(new LocalMcpOwnerFilter(userService, ownerGitHubId), AuthorizationFilter.class);
         } else {
             // Without a valid token: 401 with the challenge that leads the client to sign-in.
             BearerTokenAuthenticationEntryPoint signInFirst = new BearerTokenAuthenticationEntryPoint();
             String metadataUrl = resourceMetadataUrl(mcpUrl);
             signInFirst.setResourceMetadataParameterResolver(request -> metadataUrl);
-            http.authorizeHttpRequests(routes -> routes.anyRequest().authenticated())
+            http.securityMatcher("/mcp/**", "/.well-known/oauth-protected-resource/**")
+                    .authorizeHttpRequests(routes -> routes.anyRequest().authenticated())
                     .oauth2ResourceServer(resource -> resource.authenticationEntryPoint(signInFirst)
+                            .protectedResourceMetadata(metadata -> metadata.protectedResourceMetadataCustomizer(
+                                    described -> describe(described, mcpUrl, appOrigin)))
                             .opaqueToken(tokens -> tokens.introspector(
                                             new McpAccessTokenIntrospector(authorizationService, userService, mcpUrl))
                                     .authenticationConverter(
@@ -57,6 +63,16 @@ public class McpSecurity {
                                                     List.of()))));
         }
         return http.build();
+    }
+
+    /**
+     * The resource's metadata as the Node app served it (RFC 9728), at any path under the well-known one: Spring's
+     * defaults take the resource from the request, which behind Caddy is not the site, and add claims Node had not.
+     */
+    private static void describe(OAuth2ProtectedResourceMetadata.Builder metadata, String mcpUrl, String appOrigin) {
+        metadata.resource(mcpUrl).authorizationServer(appOrigin).resourceName("Markup Résumé");
+        metadata.claims(
+                claims -> claims.keySet().retainAll(Set.of("resource", "authorization_servers", "resource_name")));
     }
 
     /**
