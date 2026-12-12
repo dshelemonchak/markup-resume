@@ -197,6 +197,12 @@ class AuthorizationServerIT {
         assertThat(rotated.get("access_token")).isNotEqualTo(tokens.get("access_token"));
 
         assertRefused(token(refresh), "invalid_grant");
+        assertThat(jdbc.queryForList("select authorization_code_value, access_token_value, refresh_token_value"
+                                + " from oauth2_authorization")
+                        .getFirst()
+                        .values())
+                .as("only hashes are stored")
+                .allSatisfy(stored -> assertThat((String) stored).matches("sha256:[0-9a-f]{64}"));
     }
 
     @Test

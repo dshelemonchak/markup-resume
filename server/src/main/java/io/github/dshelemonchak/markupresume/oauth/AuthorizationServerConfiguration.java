@@ -28,7 +28,7 @@ import org.springframework.security.oauth2.server.authorization.token.OAuth2Toke
 
 /**
  * What Spring Authorization Server keeps and issues (ADR-0028): clients, authorizations and consents in Postgres,
- * opaque tokens only. With no signing key there is nothing a deploy could rotate away, and MCP looks a token up in
+ * opaque tokens only, stored as hashes. With no signing key there is nothing a deploy could rotate away, and MCP looks a token up in
  * the database, so revoking one takes effect at once.
  */
 @Configuration
@@ -55,7 +55,8 @@ class AuthorizationServerConfiguration {
     @Bean
     OAuth2AuthorizationService authorizationService(
             JdbcOperations jdbc, RegisteredClientRepository registeredClientRepository) {
-        return new JdbcOAuth2AuthorizationService(jdbc, registeredClientRepository);
+        return new HashedTokenAuthorizationService(
+                new JdbcOAuth2AuthorizationService(jdbc, registeredClientRepository));
     }
 
     @Bean

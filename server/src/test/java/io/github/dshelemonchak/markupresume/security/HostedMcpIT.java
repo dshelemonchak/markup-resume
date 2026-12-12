@@ -130,6 +130,14 @@ class HostedMcpIT {
         }
     }
 
+    @Test
+    void refusesTheStoredHashOfAValidToken() throws Exception {
+        issued(alex, MCP_URL, Instant.now().plus(Duration.ofHours(1)));
+        String stored = jdbc.queryForObject("select access_token_value from oauth2_authorization", String.class);
+
+        assertThat(listResumes(stored).statusCode()).isEqualTo(401);
+    }
+
     /** An access token as the authorization server keeps it, for this user and audience, valid until then. */
     private String issued(UUID user, String audience, Instant expiresAt) {
         String value = UUID.randomUUID().toString();
