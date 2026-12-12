@@ -115,6 +115,8 @@ services:
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
       ALLOWED_GITHUB_IDS: ${ALLOWED_GITHUB_IDS:-}
+      # MCP acts for OWNER_GITHUB_ID.
+      OWNER_GITHUB_ID: ${OWNER_GITHUB_ID:-}
     # Chromium for PDF export, as in production (compose.prod.yaml).
     shm_size: 1gb
     init: true

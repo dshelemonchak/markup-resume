@@ -1,5 +1,6 @@
 package io.github.dshelemonchak.markupresume.user;
 
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -32,6 +33,11 @@ public class UserService {
                 return identities.findUserByGitHubId(account.id()).orElseThrow(() -> taken);
             }
         });
+    }
+
+    /** The user who signs in with this GitHub account, if they have signed in at least once. */
+    public Optional<CurrentUser> findByGitHubId(String gitHubId) {
+        return identities.findUserByGitHubId(gitHubId).map(CurrentUser::of);
     }
 
     private User create(GitHubAccount account) {
