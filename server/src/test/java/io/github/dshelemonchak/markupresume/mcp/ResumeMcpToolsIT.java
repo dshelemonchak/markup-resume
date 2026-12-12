@@ -26,7 +26,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** The MCP tools as Claude calls them in a local run: JSON-RPC over POST /mcp, for the owner of OWNER_GITHUB_ID. */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "markup.owner-github-id=4242")
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "markup.owner-github-id=1234")
 @Testcontainers
 class ResumeMcpToolsIT {
 
@@ -56,7 +56,7 @@ class ResumeMcpToolsIT {
         jdbc.update("delete from users");
         owner = jdbc.queryForObject("insert into users (name) values ('Alex') returning id", UUID.class);
         jdbc.update(
-                "insert into user_identities (user_id, provider, provider_user_id) values (?, 'github', '4242')",
+                "insert into user_identities (user_id, provider, provider_user_id) values (?, 'github', '1234')",
                 owner);
     }
 
