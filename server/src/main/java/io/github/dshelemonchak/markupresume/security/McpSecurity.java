@@ -14,6 +14,8 @@ import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal;
 import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService;
 import org.springframework.security.oauth2.server.resource.OAuth2ProtectedResourceMetadata;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
@@ -55,18 +57,23 @@ public class McpSecurity {
             signInFirst.setResourceMetadataParameterResolver(request -> metadataUrl);
             http.securityMatcher("/mcp/**", "/.well-known/oauth-protected-resource/**")
                     .authorizeHttpRequests(routes -> routes.anyRequest().authenticated())
+                    .addFilterAfter(new ClaudeActivityFilter(claudeSessions), AuthorizationFilter.class)
                     .oauth2ResourceServer(resource -> resource.authenticationEntryPoint(signInFirst)
                             .protectedResourceMetadata(metadata -> metadata.protectedResourceMetadataCustomizer(
                                     described -> describe(described, mcpUrl, appOrigin)))
                             .opaqueToken(tokens -> tokens.introspector(
                                             new McpAccessTokenIntrospector(authorizationService, userService, mcpUrl))
-                                    .authenticationConverter(
-                                            (token, principal) -> UsernamePasswordAuthenticationToken.authenticated(
-                                                    principal.getAttribute(McpAccessTokenIntrospector.USER),
-                                                    null,
-                                                    List.of()))));
+                                    .authenticationConverter(McpSecurity::asCaller)));
         }
         return http.build();
+    }
+
+    /** The token's user, as the tools read the caller, and its authorization, as the Claude status tells clients. */
+    private static Authentication asCaller(String token, OAuth2AuthenticatedPrincipal principal) {
+        UsernamePasswordAuthenticationToken caller = UsernamePasswordAuthenticationToken.authenticated(
+                principal.getAttribute(McpAccessTokenIntrospector.USER), null, List.of());
+        caller.setDetails(principal.getAttribute(McpAccessTokenIntrospector.AUTHORIZATION));
+        return caller;
     }
 
     /**
