@@ -44,7 +44,7 @@ class ResumeDocumentValidatorTest {
     private TemplateStyles templateStyles;
 
     @Mock
-    private TemplateLibrary templates;
+    private TemplateLibrary templateLibrary;
 
     @InjectMocks
     private ResumeDocumentValidator validator;
@@ -52,7 +52,7 @@ class ResumeDocumentValidatorTest {
     @Test
     void returnsTheStyledDocumentAsItWillBeStoredAndTheTemplateItNames() {
         given(templateStyles.styled(SENT, TemplateVariant.VISUAL)).willReturn(new TemplateStylesResult.Styled(STYLED));
-        given(templates.schema(REF)).willReturn(Optional.of(SCHEMA));
+        given(templateLibrary.schema(REF)).willReturn(Optional.of(SCHEMA));
 
         ResumeDocumentValidation result = validator.validate(SENT);
 
@@ -68,7 +68,7 @@ class ResumeDocumentValidatorTest {
                 STYLED.replace("<main class=\"resume-page\">", "<main class=\"resume-page\" onclick=\"x()\">");
         given(templateStyles.styled(SENT, TemplateVariant.VISUAL))
                 .willReturn(new TemplateStylesResult.Styled(withHandler));
-        given(templates.schema(REF)).willReturn(Optional.of(SCHEMA));
+        given(templateLibrary.schema(REF)).willReturn(Optional.of(SCHEMA));
 
         ResumeDocumentValidation result = validator.validate(SENT);
 
@@ -89,7 +89,7 @@ class ResumeDocumentValidatorTest {
                 .isEqualTo(new ResumeDocumentValidation.Invalid(List.of(
                         "The document must name its template in <meta name=\"resume:template\" " + "content=\"…\">.")));
         // Nothing to check the markup against, so no schema is read.
-        verify(templates, never()).schema(any());
+        verify(templateLibrary, never()).schema(any());
     }
 
     @Test
@@ -104,7 +104,7 @@ class ResumeDocumentValidatorTest {
         assertThat(result)
                 .isEqualTo(new ResumeDocumentValidation.Invalid(
                         List.of("Unknown template \"modern@1\" in resume:template; use one of: \"classic@0.0.3\".")));
-        verify(templates, never()).schema(any());
+        verify(templateLibrary, never()).schema(any());
     }
 
     @Test

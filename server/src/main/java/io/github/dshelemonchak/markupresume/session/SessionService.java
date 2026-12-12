@@ -13,11 +13,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class SessionService {
 
-    private final SessionRepository sessions;
+    private final SessionRepository sessionRepository;
     private final Clock clock;
 
-    SessionService(SessionRepository sessions, Clock clock) {
-        this.sessions = sessions;
+    SessionService(SessionRepository sessionRepository, Clock clock) {
+        this.sessionRepository = sessionRepository;
         this.clock = clock;
     }
 
@@ -33,7 +33,8 @@ public class SessionService {
         String token = SessionTokens.newToken();
         Instant now = clock.instant();
         Instant expiresAt = now.plus(SessionRules.LIFETIME);
-        sessions.save(new Session(UUID.randomUUID(), SessionTokens.hash(token).orElseThrow(), now, expiresAt, user));
+        sessionRepository.save(
+                new Session(UUID.randomUUID(), SessionTokens.hash(token).orElseThrow(), now, expiresAt, user));
         return new StartedSession(token, expiresAt);
     }
 
@@ -41,7 +42,7 @@ public class SessionService {
     @Transactional
     public void end(String sessionToken) {
         if (sessionToken != null) {
-            SessionTokens.hash(sessionToken).ifPresent(sessions::deleteByTokenHash);
+            SessionTokens.hash(sessionToken).ifPresent(sessionRepository::deleteByTokenHash);
         }
     }
 
@@ -56,7 +57,7 @@ public class SessionService {
             return Optional.empty();
         }
         Instant now = clock.instant();
-        Optional<Session> session = sessions.findActive(hash.get(), now, SessionRules.idleCutoff(now));
+        Optional<Session> session = sessionRepository.findActive(hash.get(), now, SessionRules.idleCutoff(now));
         session.filter(live -> SessionRules.needsTouch(live, now)).ifPresent(live -> live.touch(now));
         return session.map(Session::getUser).map(CurrentUser::of);
     }

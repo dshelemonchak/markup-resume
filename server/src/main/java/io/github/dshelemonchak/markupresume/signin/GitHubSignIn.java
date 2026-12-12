@@ -48,19 +48,19 @@ public class GitHubSignIn implements Customizer<OAuth2LoginConfigurer<HttpSecuri
     private static final String SIGN_IN_FAILED = "/?signIn=failed";
     private static final String SIGN_IN_NOT_ALLOWED = "/?signIn=not-allowed";
 
-    private final ClientRegistrationRepository registrations;
+    private final ClientRegistrationRepository clientRegistrationRepository;
     private final UserService userService;
     private final SessionService sessionService;
     /** The GitHub ids that may sign in; empty lets anyone in. Others are turned away before a user is created. */
     private final Set<String> allowedGitHubIds;
 
     GitHubSignIn(
-            ClientRegistrationRepository registrations,
+            ClientRegistrationRepository clientRegistrationRepository,
             UserService userService,
             SessionService sessionService,
             @Value("${markup.allowed-github-ids}") String allowedGitHubIds,
             @Value("${markup.app-origin}") String appOrigin) {
-        this.registrations = registrations;
+        this.clientRegistrationRepository = clientRegistrationRepository;
         this.userService = userService;
         this.sessionService = sessionService;
         this.allowedGitHubIds = Arrays.stream(allowedGitHubIds.split(","))
@@ -76,7 +76,8 @@ public class GitHubSignIn implements Customizer<OAuth2LoginConfigurer<HttpSecuri
     @Override
     public void customize(OAuth2LoginConfigurer<HttpSecurity> login) {
         login.authorizationEndpoint(start -> start.authorizationRequestResolver(startsOnlyAtStartPath())
-                        .authorizationRequestRepository(new CookieAuthorizationRequestRepository(registrations)))
+                        .authorizationRequestRepository(
+                                new CookieAuthorizationRequestRepository(clientRegistrationRepository)))
                 .redirectionEndpoint(callback -> callback.baseUri("/auth/*/callback"))
                 .authorizedClientRepository(new NoAuthorizedClients())
                 .successHandler(this::signedIn)
@@ -89,7 +90,7 @@ public class GitHubSignIn implements Customizer<OAuth2LoginConfigurer<HttpSecuri
      */
     private OAuth2AuthorizationRequestResolver startsOnlyAtStartPath() {
         DefaultOAuth2AuthorizationRequestResolver resolver =
-                new DefaultOAuth2AuthorizationRequestResolver(registrations, "/auth");
+                new DefaultOAuth2AuthorizationRequestResolver(clientRegistrationRepository, "/auth");
         return new OAuth2AuthorizationRequestResolver() {
             @Override
             public OAuth2AuthorizationRequest resolve(HttpServletRequest request) {
