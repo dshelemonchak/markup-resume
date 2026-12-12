@@ -61,5 +61,5 @@ them; ask if a check needs one.
 ## Safety
 
 - Never commit personal data: `/data/`, `/reference/` and `/docs/` are git-ignored on purpose.
-- `main` is protected: work on `feat/…`, `fix/…` or `chore/…` branches, open a PR, rebase-merge after CI passes.
+- `main` is protected: work on `feat/…`, `fix/…` or `chore/…` branches, open a PR, merge it with a merge commit after CI passes. Bring `main` into a branch by merging it, never by rebase.
   Conventional commit messages (`feat(app): …`).
