@@ -55,6 +55,13 @@ public class TemplateLibrary {
         return latest;
     }
 
+    /** The name of each template, e.g. "classic": what Claude asks read_template for. */
+    public List<String> names() {
+        return latest.stream()
+                .map(ref -> ref.substring(0, ref.lastIndexOf('@')))
+                .toList();
+    }
+
     /** The template's CSS for the variant, or none when there is no such template or variant. */
     public Optional<String> styles(String ref, TemplateVariant variant) {
         Optional<String> name = nameOf(ref);
@@ -66,6 +73,18 @@ public class TemplateLibrary {
             return css;
         }
         return read(atsDir.resolve(name.get() + ".css")).map(ats -> css.get() + "\n" + ats);
+    }
+
+    /**
+     * The rules for whoever writes the document (Claude) and an example built by them, for a template's name ("classic")
+     * or a reference as a document names it; none for no template.
+     */
+    public Optional<TemplateGuide> guide(String nameOrRef) {
+        Optional<String> name = names().contains(nameOrRef) ? Optional.of(nameOrRef) : nameOf(nameOrRef);
+        Optional<Path> dir = name.map(templatesDir::resolve);
+        Optional<String> rules = dir.flatMap(folder -> read(folder.resolve("rules.md")));
+        Optional<String> example = dir.flatMap(folder -> read(folder.resolve("example.html")));
+        return rules.flatMap(text -> example.map(html -> new TemplateGuide(text, html)));
     }
 
     /** The markup the template accepts, or none when there is no such template. */

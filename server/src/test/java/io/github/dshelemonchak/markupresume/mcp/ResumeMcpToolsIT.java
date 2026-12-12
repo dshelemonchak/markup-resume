@@ -1,0 +1,126 @@
+package io.github.dshelemonchak.markupresume.mcp;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.dshelemonchak.markupresume.resume.ResumeService;
+import io.github.dshelemonchak.markupresume.resume.RevisionAuthor;
+import io.github.dshelemonchak.markupresume.template.TemplateLibrary;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** The MCP tools as Claude calls them in a local run: JSON-RPC over POST /mcp, for the owner of OWNER_GITHUB_ID. */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "markup.owner-github-id=4242")
+@Testcontainers
+class ResumeMcpToolsIT {
+
+    @Container
+    @ServiceConnection
+    static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18-alpine");
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+
+    @LocalServerPort
+    int port;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    ResumeService resumeService;
+
+    @Autowired
+    TemplateLibrary templateLibrary;
+
+    private UUID owner;
+
+    @BeforeEach
+    void anOwnerSignedInWithGitHub() {
+        jdbc.update("delete from resumes");
+        jdbc.update("delete from users");
+        owner = jdbc.queryForObject("insert into users (name) values ('Alex') returning id", UUID.class);
+        jdbc.update(
+                "insert into user_identities (user_id, provider, provider_user_id) values (?, 'github', '4242')",
+                owner);
+    }
+
+    @Test
+    void listsTheOwnersCvsAsJsonText() throws Exception {
+        String example = Files.readString(Path.of("../packages/styles/templates/classic/example.html"));
+        resumeService.createDocument(owner, "senior-angular", example, RevisionAuthor.CLAUDE);
+
+        JsonNode result = callTool("list_resumes", "{}");
+
+        assertThat(result.path("isError").asBoolean()).isFalse();
+        JsonNode cv = JSON.readTree(result.path("content").get(0).path("text").asString())
+                .path("resumes")
+                .get(0);
+        assertThat(cv.path("slug").asString()).isEqualTo("senior-angular");
+        assertThat(cv.path("revision").asInt()).isEqualTo(1);
+        assertThat(cv.path("address").asString()).isEqualTo("senior-angular@1");
+        assertThat(cv.path("updatedAt").asString()).matches("\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z");
+    }
+
+    @Test
+    void namesTheTemplatesOfTheStyleLibraryInTheHandshake() throws Exception {
+        JsonNode result = call(
+                "initialize",
+                "{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"clientInfo\":{\"name\":\"test\",\"version\":\"0\"}}");
+
+        assertThat(result.path("instructions").asString())
+                .contains("; templates: " + String.join(", ", templateLibrary.names()) + ".\n");
+    }
+
+    @Test
+    void readsATemplateByItsName() throws Exception {
+        JsonNode result = callTool("read_template", "{\"template\":\"classic\"}");
+
+        assertThat(result.path("isError").asBoolean()).isFalse();
+        assertThat(result.path("content").get(0).path("text").asString()).startsWith("# Template \"classic\"");
+    }
+
+    @Test
+    void namesTheTemplatesWhenAskedForOneThatDoesNotExist() throws Exception {
+        JsonNode result = callTool("read_template", "{\"template\":\"modern\"}");
+
+        assertThat(result.path("isError").asBoolean()).isTrue();
+        assertThat(result.path("content").get(0).path("text").asString())
+                .isEqualTo("There is no template \"modern\". Templates: " + String.join(", ", templateLibrary.names())
+                        + ".");
+    }
+
+    private JsonNode callTool(String name, String arguments) throws Exception {
+        return call("tools/call", "{\"name\":\"" + name + "\",\"arguments\":" + arguments + "}");
+    }
+
+    /** The result of a JSON-RPC request to /mcp. */
+    private JsonNode call(String method, String params) throws Exception {
+        String body = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"" + method + "\",\"params\":" + params + "}";
+        HttpResponse<String> response = HttpClient.newHttpClient()
+                .send(
+                        HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/mcp"))
+                                .header("Content-Type", "application/json")
+                                .header("Accept", "application/json, text/event-stream")
+                                .POST(HttpRequest.BodyPublishers.ofString(body))
+                                .build(),
+                        HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+        return JSON.readTree(response.body()).path("result");
+    }
+}
