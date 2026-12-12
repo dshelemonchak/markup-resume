@@ -30,10 +30,10 @@ public class TemplateStyles {
     private static final Pattern SKILL_ITEM_END = Pattern.compile("</li>\\s*(?=<li>)");
     private static final String SECTION_CLOSE = "</section>";
 
-    private final TemplateLibrary templates;
+    private final TemplateLibrary templateLibrary;
 
-    public TemplateStyles(TemplateLibrary templates) {
-        this.templates = templates;
+    public TemplateStyles(TemplateLibrary templateLibrary) {
+        this.templateLibrary = templateLibrary;
     }
 
     /**
@@ -46,7 +46,7 @@ public class TemplateStyles {
         if (ref.isEmpty()) {
             return new TemplateStylesResult.Styled(html);
         }
-        Optional<String> css = templates.styles(ref.get(), variant);
+        Optional<String> css = templateLibrary.styles(ref.get(), variant);
         if (css.isEmpty()) {
             return new TemplateStylesResult.Problem(noStyles(ref.get(), variant));
         }
@@ -64,10 +64,11 @@ public class TemplateStyles {
 
     private String noStyles(String ref, TemplateVariant variant) {
         if (variant == TemplateVariant.ATS
-                && templates.styles(ref, TemplateVariant.VISUAL).isPresent()) {
+                && templateLibrary.styles(ref, TemplateVariant.VISUAL).isPresent()) {
             return "The template \"" + ref + "\" has no ATS version.";
         }
-        String known = templates.refs().stream().map(name -> "\"" + name + "\"").collect(Collectors.joining(", "));
+        String known =
+                templateLibrary.refs().stream().map(name -> "\"" + name + "\"").collect(Collectors.joining(", "));
         return "Unknown template \"" + ref + "\" in resume:template; use one of: " + known + ".";
     }
 

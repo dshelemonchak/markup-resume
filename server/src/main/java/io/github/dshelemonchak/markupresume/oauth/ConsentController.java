@@ -23,12 +23,13 @@ class ConsentController {
 
     private static final OAuth2TokenType STATE = new OAuth2TokenType(OAuth2ParameterNames.STATE);
 
-    private final RegisteredClientRepository clients;
-    private final OAuth2AuthorizationService authorizations;
+    private final RegisteredClientRepository registeredClientRepository;
+    private final OAuth2AuthorizationService authorizationService;
 
-    ConsentController(RegisteredClientRepository clients, OAuth2AuthorizationService authorizations) {
-        this.clients = clients;
-        this.authorizations = authorizations;
+    ConsentController(
+            RegisteredClientRepository registeredClientRepository, OAuth2AuthorizationService authorizationService) {
+        this.registeredClientRepository = registeredClientRepository;
+        this.authorizationService = authorizationService;
     }
 
     @GetMapping("/oauth/consent")
@@ -36,8 +37,8 @@ class ConsentController {
             @RequestParam(OAuth2ParameterNames.CLIENT_ID) String clientId,
             @RequestParam(OAuth2ParameterNames.STATE) String state,
             @AuthenticationPrincipal CurrentUser user) {
-        RegisteredClient client = clients.findByClientId(clientId);
-        OAuth2Authorization authorization = authorizations.findByToken(state, STATE);
+        RegisteredClient client = registeredClientRepository.findByClientId(clientId);
+        OAuth2Authorization authorization = authorizationService.findByToken(state, STATE);
         if (client == null
                 || authorization == null
                 || !authorization.getRegisteredClientId().equals(client.getId())

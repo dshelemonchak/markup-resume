@@ -28,11 +28,11 @@ public class ResumeDocumentValidator {
     private static final Pattern HTML_CLOSE_AT_END = Pattern.compile("</html>\\s*$", Pattern.CASE_INSENSITIVE);
 
     private final TemplateStyles templateStyles;
-    private final TemplateLibrary templates;
+    private final TemplateLibrary templateLibrary;
 
-    ResumeDocumentValidator(TemplateStyles templateStyles, TemplateLibrary templates) {
+    ResumeDocumentValidator(TemplateStyles templateStyles, TemplateLibrary templateLibrary) {
         this.templateStyles = templateStyles;
-        this.templates = templates;
+        this.templateLibrary = templateLibrary;
     }
 
     public ResumeDocumentValidation validate(String html) {
@@ -50,7 +50,7 @@ public class ResumeDocumentValidator {
         }
 
         Document parsed = parse(styledHtml);
-        Optional<MarkupSchema> schema = ref.flatMap(templates::schema);
+        Optional<MarkupSchema> schema = ref.flatMap(templateLibrary::schema);
         schema.ifPresent(markup -> problems.addAll(MarkupCheck.problemsAgainstSchema(parsed, markup)));
         if (!problems.isEmpty()) {
             return new ResumeDocumentValidation.Invalid(problems);

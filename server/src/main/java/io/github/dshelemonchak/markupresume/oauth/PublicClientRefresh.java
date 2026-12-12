@@ -22,10 +22,10 @@ final class PublicClientRefresh implements AuthenticationProvider {
 
     private static final String REFRESH_TOKEN = AuthorizationGrantType.REFRESH_TOKEN.getValue();
 
-    private final RegisteredClientRepository clients;
+    private final RegisteredClientRepository registeredClientRepository;
 
-    PublicClientRefresh(RegisteredClientRepository clients) {
-        this.clients = clients;
+    PublicClientRefresh(RegisteredClientRepository registeredClientRepository) {
+        this.registeredClientRepository = registeredClientRepository;
     }
 
     /** A refresh request with no client secret in any form; the other converters handle the rest. */
@@ -54,7 +54,7 @@ final class PublicClientRefresh implements AuthenticationProvider {
                 || !REFRESH_TOKEN.equals(request.getAdditionalParameters().get(OAuth2ParameterNames.GRANT_TYPE))) {
             return null;
         }
-        RegisteredClient client = clients.findByClientId((String) request.getPrincipal());
+        RegisteredClient client = registeredClientRepository.findByClientId((String) request.getPrincipal());
         if (client == null || !client.getClientAuthenticationMethods().contains(ClientAuthenticationMethod.NONE)) {
             throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_CLIENT);
         }

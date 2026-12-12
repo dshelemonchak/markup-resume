@@ -29,9 +29,9 @@ public class ResumeService {
     /** Upper bound for one document, in UTF-8 bytes. Real CVs are tens of kilobytes; this stops runaway output. */
     public static final int MAX_DOCUMENT_BYTES = 2 * 1024 * 1024;
 
-    private final ResumeRepository resumes;
-    private final ResumeRevisionRepository revisions;
-    private final UserRepository users;
+    private final ResumeRepository resumeRepository;
+    private final ResumeRevisionRepository resumeRevisionRepository;
+    private final UserRepository userRepository;
     private final TemplateStyles templateStyles;
     private final ResumeDocumentValidator validator;
     private final Clock clock;
@@ -42,17 +42,17 @@ public class ResumeService {
     private final ApplicationEventPublisher changes;
 
     ResumeService(
-            ResumeRepository resumes,
-            ResumeRevisionRepository revisions,
-            UserRepository users,
+            ResumeRepository resumeRepository,
+            ResumeRevisionRepository resumeRevisionRepository,
+            UserRepository userRepository,
             TemplateStyles templateStyles,
             ResumeDocumentValidator validator,
             Clock clock,
             EntityManager entityManager,
             ApplicationEventPublisher changes) {
-        this.resumes = resumes;
-        this.revisions = revisions;
-        this.users = users;
+        this.resumeRepository = resumeRepository;
+        this.resumeRevisionRepository = resumeRevisionRepository;
+        this.userRepository = userRepository;
         this.templateStyles = templateStyles;
         this.validator = validator;
         this.clock = clock;
@@ -62,7 +62,7 @@ public class ResumeService {
 
     /** The owner's CVs, most recently changed first. */
     public List<ResumeSummary> list(UUID ownerId) {
-        return resumes.findByOwnerIdAndDeletedAtIsNullOrderByUpdatedAtDesc(ownerId).stream()
+        return resumeRepository.findByOwnerIdAndDeletedAtIsNullOrderByUpdatedAtDesc(ownerId).stream()
                 .map(ResumeSummary::of)
                 .toList();
     }
@@ -118,7 +118,7 @@ public class ResumeService {
         if (!ResumeAddress.isSlug(slug)) {
             return new ResumePinResult.InvalidSlug();
         }
-        Optional<Resume> found = resumes.findAndLockByOwnerIdAndSlug(ownerId, slug);
+        Optional<Resume> found = resumeRepository.findAndLockByOwnerIdAndSlug(ownerId, slug);
         if (found.isEmpty()) {
             return new ResumePinResult.NotFound();
         }
@@ -129,7 +129,7 @@ public class ResumeService {
 
     private ResumeSaveResult writeNextRevision(
             UUID ownerId, ResumeAddress address, CheckedResumeDocument.Ready ready, RevisionAuthor author) {
-        Optional<Resume> found = resumes.findAndLockByOwnerIdAndSlug(ownerId, address.slug());
+        Optional<Resume> found = resumeRepository.findAndLockByOwnerIdAndSlug(ownerId, address.slug());
         if (found.isEmpty()) {
             return new ResumeSaveResult.NotFound();
         }
@@ -139,13 +139,13 @@ public class ResumeService {
             return new ResumeSaveResult.Unchanged();
         }
         Optional<ResumeRevision> base = address.number().isPresent()
-                ? revisions.findByResumeIdAndNumber(
+                ? resumeRevisionRepository.findByResumeIdAndNumber(
                         resume.getId(), address.number().getAsInt())
                 : Optional.of(current);
         if (base.isEmpty()) {
             return new ResumeSaveResult.UnknownRevision();
         }
-        int number = revisions.findLastNumber(resume.getId()) + 1;
+        int number = resumeRevisionRepository.findLastNumber(resume.getId()) + 1;
         ResumeRevision written = new ResumeRevision(resume, number, base.get(), author, ready.html(), ready.template());
         entityManager.persist(written);
         resume.takeAsCurrent(written, ready.title(), clock.instant());
@@ -156,11 +156,11 @@ public class ResumeService {
 
     private ResumeCreateResult createResume(
             UUID ownerId, String slug, CheckedResumeDocument.Ready ready, RevisionAuthor author) {
-        if (resumes.existsByOwnerIdAndSlug(ownerId, slug)) {
+        if (resumeRepository.existsByOwnerIdAndSlug(ownerId, slug)) {
             return new ResumeCreateResult.AlreadyExists();
         }
         Instant now = clock.instant();
-        Resume resume = new Resume(users.getReferenceById(ownerId), slug, ready.title(), now);
+        Resume resume = new Resume(userRepository.getReferenceById(ownerId), slug, ready.title(), now);
         ResumeRevision first = new ResumeRevision(resume, 1, null, author, ready.html(), ready.template());
         // The CV row is written first and points at a revision that is not there yet, which the foreign key
         // allows until the transaction commits (ADR-0025).
@@ -193,11 +193,12 @@ public class ResumeService {
     private Optional<String> storedDocument(UUID ownerId, ResumeAddress address) {
         OptionalInt number = address.number();
         if (number.isPresent()) {
-            return revisions
+            return resumeRevisionRepository
                     .findByAddress(ownerId, address.slug(), number.getAsInt())
                     .map(ResumeRevision::getHtml);
         }
-        return resumes.findByOwnerIdAndSlugAndDeletedAtIsNull(ownerId, address.slug())
+        return resumeRepository
+                .findByOwnerIdAndSlugAndDeletedAtIsNull(ownerId, address.slug())
                 .map(Resume::getCurrentRevision)
                 .map(ResumeRevision::getHtml);
     }

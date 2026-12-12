@@ -28,10 +28,10 @@ class ResumeServiceTest {
     private static final Instant CHANGED_AT = Instant.parse("2026-11-02T10:00:00.123Z");
 
     @Mock
-    private ResumeRepository resumes;
+    private ResumeRepository resumeRepository;
 
     @Mock
-    private ResumeRevisionRepository revisions;
+    private ResumeRevisionRepository resumeRevisionRepository;
 
     @Mock
     private TemplateStyles templateStyles;
@@ -41,7 +41,7 @@ class ResumeServiceTest {
 
     @Test
     void listsTheOwnersCvsWithTheNumberOfTheCurrentRevision() {
-        given(resumes.findByOwnerIdAndDeletedAtIsNullOrderByUpdatedAtDesc(ALEX))
+        given(resumeRepository.findByOwnerIdAndDeletedAtIsNullOrderByUpdatedAtDesc(ALEX))
                 .willReturn(List.of(seniorAngular(2, "<html>second</html>")));
 
         assertThat(resumeService.list(ALEX))
@@ -50,7 +50,7 @@ class ResumeServiceTest {
 
     @Test
     void readsTheCurrentRevisionForASlugAlone() {
-        given(resumes.findByOwnerIdAndSlugAndDeletedAtIsNull(ALEX, "senior-angular"))
+        given(resumeRepository.findByOwnerIdAndSlugAndDeletedAtIsNull(ALEX, "senior-angular"))
                 .willReturn(Optional.of(seniorAngular(2, "<html>second</html>")));
 
         assertThat(read("senior-angular")).isEqualTo(new ResumeDocumentResult.Found("<html>second</html>"));
@@ -58,7 +58,7 @@ class ResumeServiceTest {
 
     @Test
     void readsTheRevisionAnAddressNames() {
-        given(revisions.findByAddress(ALEX, "senior-angular", 1))
+        given(resumeRevisionRepository.findByAddress(ALEX, "senior-angular", 1))
                 .willReturn(Optional.of(revisionOf(seniorAngular(2, "<html>second</html>"), 1, "<html>first</html>")));
 
         assertThat(read("senior-angular@1")).isEqualTo(new ResumeDocumentResult.Found("<html>first</html>"));
@@ -66,8 +66,9 @@ class ResumeServiceTest {
 
     @Test
     void answersNotFoundForACvOrARevisionThatIsNotThere() {
-        given(resumes.findByOwnerIdAndSlugAndDeletedAtIsNull(ALEX, "missing")).willReturn(Optional.empty());
-        given(revisions.findByAddress(ALEX, "senior-angular", 3)).willReturn(Optional.empty());
+        given(resumeRepository.findByOwnerIdAndSlugAndDeletedAtIsNull(ALEX, "missing"))
+                .willReturn(Optional.empty());
+        given(resumeRevisionRepository.findByAddress(ALEX, "senior-angular", 3)).willReturn(Optional.empty());
 
         assertThat(read("missing")).isEqualTo(new ResumeDocumentResult.NotFound());
         assertThat(read("senior-angular@3")).isEqualTo(new ResumeDocumentResult.NotFound());
@@ -77,12 +78,12 @@ class ResumeServiceTest {
     void looksUpNothingForAnAddressThatIsNotOne() {
         assertThat(read("Senior Angular")).isEqualTo(new ResumeDocumentResult.InvalidSlug());
 
-        verifyNoInteractions(resumes, revisions);
+        verifyNoInteractions(resumeRepository, resumeRevisionRepository);
     }
 
     @Test
     void answersTheStoredDocumentUntouchedForTheVisualVersion() {
-        given(resumes.findByOwnerIdAndSlugAndDeletedAtIsNull(ALEX, "senior-angular"))
+        given(resumeRepository.findByOwnerIdAndSlugAndDeletedAtIsNull(ALEX, "senior-angular"))
                 .willReturn(Optional.of(seniorAngular(1, "<html>stored</html>")));
 
         assertThat(read("senior-angular")).isEqualTo(new ResumeDocumentResult.Found("<html>stored</html>"));
@@ -91,7 +92,7 @@ class ResumeServiceTest {
 
     @Test
     void restylesTheDocumentForTheAtsVersion() {
-        given(resumes.findByOwnerIdAndSlugAndDeletedAtIsNull(ALEX, "senior-angular"))
+        given(resumeRepository.findByOwnerIdAndSlugAndDeletedAtIsNull(ALEX, "senior-angular"))
                 .willReturn(Optional.of(seniorAngular(1, "<html>stored</html>")));
         given(templateStyles.styled("<html>stored</html>", TemplateVariant.ATS))
                 .willReturn(new TemplateStylesResult.Styled("<html>ats</html>"));
@@ -102,7 +103,7 @@ class ResumeServiceTest {
 
     @Test
     void answersNoVariantWhenTheTemplateHasNoStylesForTheVersionAsked() {
-        given(resumes.findByOwnerIdAndSlugAndDeletedAtIsNull(ALEX, "senior-angular"))
+        given(resumeRepository.findByOwnerIdAndSlugAndDeletedAtIsNull(ALEX, "senior-angular"))
                 .willReturn(Optional.of(seniorAngular(1, "<html>stored</html>")));
         given(templateStyles.styled(any(), any()))
                 .willReturn(new TemplateStylesResult.Problem("The template has no ATS version."));

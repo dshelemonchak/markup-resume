@@ -40,15 +40,15 @@ public class AuthorizationServer {
 
     private final String issuer;
     private final String mcpUrl;
-    private final RegisteredClientRepository clients;
+    private final RegisteredClientRepository registeredClientRepository;
 
     AuthorizationServer(
             @Value("${markup.app-origin}") String issuer,
             @Value("${markup.mcp-url}") String mcpUrl,
-            RegisteredClientRepository clients) {
+            RegisteredClientRepository registeredClientRepository) {
         this.issuer = issuer;
         this.mcpUrl = mcpUrl;
-        this.clients = clients;
+        this.registeredClientRepository = registeredClientRepository;
     }
 
     /**
@@ -85,7 +85,7 @@ public class AuthorizationServer {
                         converters -> converters.addFirst(this::refuseOtherResources)))
                 .clientAuthentication(clientAuthentication -> clientAuthentication
                         .authenticationConverter(PublicClientRefresh::convert)
-                        .authenticationProvider(new PublicClientRefresh(clients)));
+                        .authenticationProvider(new PublicClientRefresh(registeredClientRepository)));
     }
 
     /** The Node app's metadata, without the endpoints and methods of SAS that this server does not offer. */
