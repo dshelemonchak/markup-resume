@@ -1,12 +1,12 @@
 package io.github.dshelemonchak.markupresume.template;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -36,6 +36,7 @@ class TemplateLibraryTest {
     void knowsNoAtsVersionOfATemplateWithoutAnAtsStylesheet(@TempDir Path library) throws IOException {
         Files.createDirectories(library.resolve("templates/classic"));
         Files.writeString(library.resolve("templates/classic/template.css"), "body {}");
+        Files.writeString(library.resolve("templates/classic/rules.md"), "# Template \"classic\" (version 0.0.4)\n");
         Files.createDirectory(library.resolve("ats"));
         TemplateLibrary withoutAts = new TemplateLibrary(
                 library.resolve("templates").toString(), library.resolve("ats").toString());
@@ -79,29 +80,26 @@ class TemplateLibraryTest {
         assertThat(templates.styles("../classic@0.0.4", TemplateVariant.VISUAL)).isEmpty();
     }
 
-    /**
-     * The versions here and in packages/styles/src/index.ts must say the same thing, or a CV would get the styles of
-     * a version it does not name. A template's rules.md heading carries the version a release bumps.
-     */
     @Test
-    void namesEveryTemplateOfTheStyleLibraryAtItsCurrentVersion() throws IOException {
-        try (Stream<Path> folders = Files.list(TEMPLATES)) {
-            List<String> onDisk = folders.filter(Files::isDirectory)
-                    .map(TemplateLibraryTest::refOf)
-                    .sorted()
-                    .toList();
-            assertThat(templates.refs()).containsExactlyInAnyOrderElementsOf(onDisk);
-        }
+    void listsEveryFolderAtTheVersionItsRulesHeadingNames(@TempDir Path library) throws IOException {
+        writeRules(library, "dev-classic", "# Template \"dev-classic\" (version 0.0.2)");
+        writeRules(library, "classic", "# Template \"classic\" (version 1.2.3)");
+
+        assertThat(new TemplateLibrary(library.toString(), library.toString()).refs())
+                .containsExactly("classic@1.2.3", "dev-classic@0.0.2");
     }
 
-    /** "classic@0.0.4" from the heading of the template's rules.md: # Template "classic" (version 0.0.4). */
-    private static String refOf(Path folder) {
-        try {
-            String heading = Files.readAllLines(folder.resolve("rules.md")).getFirst();
-            assertThat(heading).matches("# Template \"" + folder.getFileName() + "\" \\(version \\d+\\.\\d+\\.\\d+\\)");
-            return folder.getFileName() + "@" + heading.replaceAll(".*\\(version (.*)\\)", "$1");
-        } catch (IOException unreadable) {
-            throw new AssertionError(unreadable);
-        }
+    @Test
+    void refusesToStartWithAFolderWhoseRulesHeadingNamesNoVersionOfIt(@TempDir Path library) throws IOException {
+        writeRules(library, "classic", "# Template \"modern\" (version 0.0.1)");
+
+        assertThatThrownBy(() -> new TemplateLibrary(library.toString(), library.toString()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("classic");
+    }
+
+    private static void writeRules(Path library, String template, String heading) throws IOException {
+        Files.createDirectories(library.resolve(template));
+        Files.writeString(library.resolve(template).resolve("rules.md"), heading + "\n\nRules.\n");
     }
 }
