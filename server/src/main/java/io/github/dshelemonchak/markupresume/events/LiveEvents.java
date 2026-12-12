@@ -12,7 +12,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
  * The open event streams of the signed-in users, as the Node app's /api/v1/events keeps them: a change to a CV
- * goes only to the streams of its owner (ADR-0027), and Claude's presence to every stream.
+ * goes only to the streams of its owner (ADR-0027), and so does a change to their Claude connections.
  */
 @Component
 public class LiveEvents {
@@ -36,9 +36,11 @@ public class LiveEvents {
         return stream.emitter();
     }
 
-    /** Claude came, went or acted, which every stream hears: the UI shows the connection, whoever is watching. */
-    public void claudeChanged() {
-        streams.forEach(stream -> send(stream, "claude-changed"));
+    /** A Claude of this user came, went or acted: only their streams hear it, as only they see their Claude. */
+    public void claudeChanged(UUID userId) {
+        streams.stream()
+                .filter(stream -> stream.userId().equals(userId))
+                .forEach(stream -> send(stream, "claude-changed"));
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)

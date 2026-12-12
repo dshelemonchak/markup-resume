@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.dshelemonchak.markupresume.resume.ResumeService;
 import io.github.dshelemonchak.markupresume.resume.RevisionAuthor;
+import io.github.dshelemonchak.markupresume.session.SessionAuthenticationFilter;
+import io.github.dshelemonchak.markupresume.session.SessionTokens;
 import io.github.dshelemonchak.markupresume.template.TemplateLibrary;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -188,6 +190,33 @@ class ResumeMcpToolsIT {
 
         assertThat(result.path("instructions").asString())
                 .contains("; templates: " + String.join(", ", templateLibrary.names()) + ".\n");
+    }
+
+    @Test
+    void showsTheClientAndItsLastToolCallInTheSidebarStatus() throws Exception {
+        call(
+                "initialize",
+                "{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"clientInfo\":{\"name\":\"claude-code\",\"version\":\"2.1.0\"}}");
+        callTool("list_resumes", "{}");
+        String token = "A".repeat(43);
+        jdbc.update(
+                "insert into sessions (user_id, token_hash, last_seen_at, expires_at) values (?, ?, now(), now() + interval '1 day')",
+                owner,
+                SessionTokens.hash(token).orElseThrow());
+
+        HttpResponse<String> response = HttpClient.newHttpClient()
+                .send(
+                        HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/claude/sessions"))
+                                .header("Cookie", SessionAuthenticationFilter.SESSION_COOKIE + "=" + token)
+                                .build(),
+                        HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        JsonNode session = JSON.readTree(response.body()).get(0);
+        assertThat(session.path("id").asString()).isEqualTo("local");
+        assertThat(session.path("client").asString()).isEqualTo("claude-code");
+        assertThat(session.path("version").asString()).isEqualTo("2.1.0");
+        assertThat(session.path("lastActivityAt").asString()).isNotBlank();
     }
 
     @Test

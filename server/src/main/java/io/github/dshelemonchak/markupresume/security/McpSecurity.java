@@ -1,5 +1,7 @@
 package io.github.dshelemonchak.markupresume.security;
 
+import io.github.dshelemonchak.markupresume.claude.ClaudeActivityFilter;
+import io.github.dshelemonchak.markupresume.claude.ClaudeSessions;
 import io.github.dshelemonchak.markupresume.user.UserService;
 import java.net.URI;
 import java.util.List;
@@ -30,6 +32,7 @@ public class McpSecurity {
     SecurityFilterChain mcpChain(
             HttpSecurity http,
             UserService userService,
+            ClaudeSessions claudeSessions,
             OAuth2AuthorizationService authorizationService,
             @Value("${markup.mcp-url}") String mcpUrl,
             @Value("${markup.app-origin}") String appOrigin,
@@ -43,7 +46,8 @@ public class McpSecurity {
         if (isLocal(mcpUrl)) {
             http.securityMatcher("/mcp/**")
                     .authorizeHttpRequests(routes -> routes.anyRequest().authenticated())
-                    .addFilterBefore(new LocalMcpOwnerFilter(userService, ownerGitHubId), AuthorizationFilter.class);
+                    .addFilterBefore(new LocalMcpOwnerFilter(userService, ownerGitHubId), AuthorizationFilter.class)
+                    .addFilterAfter(new ClaudeActivityFilter(claudeSessions), AuthorizationFilter.class);
         } else {
             // Without a valid token: 401 with the challenge that leads the client to sign-in.
             BearerTokenAuthenticationEntryPoint signInFirst = new BearerTokenAuthenticationEntryPoint();
