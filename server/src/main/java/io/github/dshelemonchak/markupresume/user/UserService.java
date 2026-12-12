@@ -43,6 +43,10 @@ public class UserService {
         return userIdentityRepository.findUserByGitHubId(gitHubId).map(CurrentUser::of);
     }
 
+    public Optional<CurrentUser> findById(UUID id) {
+        return userRepository.findById(id).map(CurrentUser::of);
+    }
+
     private User create(GitHubAccount account) {
         User user = userRepository.save(new User(UUID.randomUUID(), account.name(), account.email()));
         userIdentityRepository.saveAndFlush(

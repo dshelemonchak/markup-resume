@@ -2,13 +2,17 @@ package io.github.dshelemonchak.markupresume.security;
 
 import io.github.dshelemonchak.markupresume.user.UserService;
 import java.net.URI;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 
@@ -24,6 +28,7 @@ public class McpSecurity {
     SecurityFilterChain mcpChain(
             HttpSecurity http,
             UserService userService,
+            OAuth2AuthorizationService authorizationService,
             @Value("${markup.mcp-url}") String mcpUrl,
             @Value("${markup.owner-github-id}") String ownerGitHubId)
             throws Exception {
@@ -37,10 +42,31 @@ public class McpSecurity {
             http.authorizeHttpRequests(routes -> routes.anyRequest().authenticated())
                     .addFilterBefore(new LocalMcpOwnerFilter(userService, ownerGitHubId), AuthorizationFilter.class);
         } else {
-            // shortcut: hosted /mcp stays with the Node app until the Java one checks OAuth tokens.
-            http.authorizeHttpRequests(routes -> routes.anyRequest().denyAll());
+            // Without a valid token: 401 with the challenge that leads the client to sign-in.
+            BearerTokenAuthenticationEntryPoint signInFirst = new BearerTokenAuthenticationEntryPoint();
+            String metadataUrl = resourceMetadataUrl(mcpUrl);
+            signInFirst.setResourceMetadataParameterResolver(request -> metadataUrl);
+            http.authorizeHttpRequests(routes -> routes.anyRequest().authenticated())
+                    .oauth2ResourceServer(resource -> resource.authenticationEntryPoint(signInFirst)
+                            .opaqueToken(tokens -> tokens.introspector(
+                                            new McpAccessTokenIntrospector(authorizationService, userService, mcpUrl))
+                                    .authenticationConverter(
+                                            (token, principal) -> UsernamePasswordAuthenticationToken.authenticated(
+                                                    principal.getAttribute(McpAccessTokenIntrospector.USER),
+                                                    null,
+                                                    List.of()))));
         }
         return http.build();
+    }
+
+    /**
+     * Where the resource's metadata is (RFC 9728): the well-known path before the resource's own path, as the Node
+     * app's getOAuthProtectedResourceMetadataUrl builds it.
+     */
+    private static String resourceMetadataUrl(String mcpUrl) {
+        URI url = URI.create(mcpUrl);
+        return url.getScheme() + "://" + url.getRawAuthority() + "/.well-known/oauth-protected-resource"
+                + url.getRawPath();
     }
 
     /** Local for plain http on this machine, hosted for https; plain http anywhere else would send tokens in clear. */
