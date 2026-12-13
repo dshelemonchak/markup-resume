@@ -1,3 +1,5 @@
+@use '../../../styles/breakpoints' as *;
+
 // One row (DESIGN.md, CV editor): the view switch, the CV's status and file, Export PDF at the end.
 .toolbar {
   display: flex;
@@ -49,4 +51,47 @@
 
 .export {
   margin-left: auto;
+}
+
+.phone-title {
+  display: none;
+}
+
+@include media-breakpoint-down(md) {
+  .phone-title {
+    display: flex;
+    // Wide enough that the switch wraps under it, the status chip beside it (DESIGN.md, phone editor).
+    flex: 1 1 50%;
+    order: -2;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    margin-left: -8px;
+  }
+
+  .phone-title-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .phone-title-name,
+  .phone-title-slug {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .phone-title-slug {
+    color: var(--mr-text-muted);
+  }
+
+  .chip {
+    order: -1;
+  }
+
+  // The file is in the title row already.
+  .showing {
+    display: none;
+  }
 }

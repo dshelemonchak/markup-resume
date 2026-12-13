@@ -175,6 +175,7 @@
   },
   "header": {
     "noCv": "No CV selected",
+    "back": "All CVs",
     "showing": "Showing",
     "export": "Export PDF",
     "exporting": "Exporting…",

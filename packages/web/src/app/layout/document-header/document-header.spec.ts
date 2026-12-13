@@ -72,4 +72,12 @@ describe('DocumentHeader', () => {
     const { root } = await render(null);
     expect(root.querySelector<HTMLButtonElement>('.export button')!.disabled).toBe(true);
   });
+
+  it('goes back to the CV list', async () => {
+    const { fixture, root } = await render(CV);
+    let back = 0;
+    fixture.componentInstance.back.subscribe(() => back++);
+    root.querySelector<HTMLButtonElement>('.phone-title button[aria-label="All CVs"]')!.click();
+    expect(back).toBe(1);
+  });
 });

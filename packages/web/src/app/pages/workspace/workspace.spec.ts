@@ -147,6 +147,26 @@ describe('Workspace', () => {
     }
   });
 
+  it('shows one pane at a time on a phone: the list, then the CV opened from it, then the list again', async () => {
+    const { fixture, root } = await render();
+    const workspace = root.querySelector('.workspace')!;
+    expect(workspace.classList).not.toContain('document-shown');
+
+    root.querySelectorAll<HTMLButtonElement>('mr-sidebar-item .item-main button')[1]!.click();
+    await fixture.whenStable();
+    expect(workspace.classList).toContain('document-shown');
+    expect(root.querySelector('mr-document-header h1')!.textContent).toBe('Second');
+
+    root.querySelector<HTMLButtonElement>('mr-document-header .phone-title button')!.click();
+    await fixture.whenStable();
+    expect(workspace.classList).not.toContain('document-shown');
+  });
+
+  it('shows the document area on a phone while there is no CV to open', async () => {
+    const { root } = await render([]);
+    expect(root.querySelector('.workspace')!.classList).toContain('document-shown');
+  });
+
   it('offers to connect Claude while there are no CVs yet', async () => {
     const open = vi.spyOn(ConnectClaude.prototype, 'open').mockImplementation(() => undefined);
     const { root } = await render([]);
