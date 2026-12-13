@@ -1,31 +1,29 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 export type GlassPanelVariant = 'panel' | 'compact';
 
+/** The element the panel is drawn as, so a sidebar stays an <aside> and a toolbar a <header> for screen readers. */
+export type GlassPanelElement = 'div' | 'aside' | 'header' | 'footer' | 'section';
+
 /**
- * Frosted-glass surface. The single source of the glass look for every panel of the UI.
- *
- * An attribute selector was chosen instead of an element component (<mr-glass-panel>):
- * - accessibility: the host stays a semantic element (aside, header, footer), no wrapper node;
- * - ng-bootstrap: it can sit on elements that carry ng-bootstrap directives, e.g. ngbDropdownMenu.
- *
- * Limited to the block elements the UI uses:
- *   <aside mr-glass-panel>…</aside>                       sidebar
- *   <header mr-glass-panel>…</header>                     title bar and toolbar
- *   <footer mr-glass-panel>…</footer>                     status bar
- *   <section mr-glass-panel>…</section>                   card, report
- *   <div mr-glass-panel variant="compact">…</div>         floating control, menu
+ * Frosted-glass surface (DESIGN.md, Glass): the single source of the glass look for every panel of the UI.
+ * It only draws the surface; the content brings its own layout and padding in a wrapper of its own:
+ *   <mr-glass-panel element="aside" [label]="…"><div class="sidebar">…</div></mr-glass-panel>
+ * The surface fills the panel's element, so a parent sizes it through its own class on <mr-glass-panel>.
  */
 @Component({
-  selector:
-    'aside[mr-glass-panel], header[mr-glass-panel], footer[mr-glass-panel], section[mr-glass-panel], div[mr-glass-panel]',
-  template: '<ng-content />',
+  selector: 'mr-glass-panel',
+  imports: [NgTemplateOutlet],
+  templateUrl: './glass-panel.html',
   styleUrl: './glass-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {
-    '[class.compact]': "variant() === 'compact'",
-  },
 })
 export class GlassPanel {
   readonly variant = input<GlassPanelVariant>('panel');
+  readonly element = input<GlassPanelElement>('div');
+  /** The accessible name of the panel's element. */
+  readonly label = input<string | null>(null);
+  /** The id of the heading that names the panel's element. */
+  readonly labelledBy = input<string | null>(null);
 }

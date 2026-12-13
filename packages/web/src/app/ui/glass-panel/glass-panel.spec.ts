@@ -1,53 +1,46 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
-import { GlassPanel, type GlassPanelVariant } from './glass-panel';
+import { GlassPanel, type GlassPanelElement, type GlassPanelVariant } from './glass-panel';
 
 @Component({
   imports: [GlassPanel],
-  template: `
-    <aside mr-glass-panel id="bare">sidebar</aside>
-    <div mr-glass-panel [variant]="variant()" id="bound">control</div>
-    <span mr-glass-panel id="inline">not a block</span>
-  `,
+  template: `<mr-glass-panel [element]="element()" [variant]="variant()" label="CVs">
+    <p class="content">sidebar</p>
+  </mr-glass-panel>`,
 })
 class Host {
-  readonly variant = signal<GlassPanelVariant>('compact');
+  readonly element = signal<GlassPanelElement>('aside');
+  readonly variant = signal<GlassPanelVariant>('panel');
 }
 
 async function render() {
   const fixture = TestBed.createComponent(Host);
   await fixture.whenStable();
-  const root = fixture.nativeElement as HTMLElement;
-  return { fixture, bare: root.querySelector('#bare')!, bound: root.querySelector('#bound')! };
+  const surface = () => (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.glass-panel')!;
+  return { fixture, surface };
 }
 
 describe('GlassPanel', () => {
-  it('keeps the host element and its content', async () => {
-    const { bare } = await render();
-    expect(bare.tagName).toBe('ASIDE');
-    expect(bare.textContent).toBe('sidebar');
+  it('draws the surface as the element asked for, named, around the content', async () => {
+    const { surface } = await render();
+    expect(surface().tagName).toBe('ASIDE');
+    expect(surface().getAttribute('aria-label')).toBe('CVs');
+    expect(surface().querySelector('.content')?.textContent).toBe('sidebar');
   });
 
-  it('defaults to the panel variant', async () => {
-    const { bare } = await render();
-    expect(bare.classList.contains('compact')).toBe(false);
+  it('keeps the content when the element changes', async () => {
+    const { fixture, surface } = await render();
+    fixture.componentInstance.element.set('header');
+    await fixture.whenStable();
+    expect(surface().tagName).toBe('HEADER');
+    expect(surface().querySelector('.content')?.textContent).toBe('sidebar');
   });
 
   it('applies and removes the compact variant', async () => {
-    const { fixture, bound } = await render();
-    expect(bound.classList.contains('compact')).toBe(true);
-
-    fixture.componentInstance.variant.set('panel');
+    const { fixture, surface } = await render();
+    expect(surface().classList).not.toContain('compact');
+    fixture.componentInstance.variant.set('compact');
     await fixture.whenStable();
-    expect(bound.classList.contains('compact')).toBe(false);
-  });
-
-  it('only attaches to the supported block elements', async () => {
-    const { fixture } = await render();
-    const hosts = fixture.debugElement
-      .queryAll(By.directive(GlassPanel))
-      .map((d) => (d.nativeElement as HTMLElement).id);
-    expect(hosts).toEqual(['bare', 'bound']);
+    expect(surface().classList).toContain('compact');
   });
 });

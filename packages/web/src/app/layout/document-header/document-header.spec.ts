@@ -25,7 +25,7 @@ describe('DocumentHeader', () => {
     expect(root.querySelector('h1')?.textContent?.trim()).toBe('Senior Angular');
     expect(root.querySelector('.showing')?.textContent?.trim()).toBe('Showing senior-angular.html');
     expect(root.querySelector('.chip.warning')?.textContent?.trim()).toBe('Warnings');
-    expect(root.querySelector('header[mr-glass-panel]')).not.toBeNull();
+    expect(root.querySelector('mr-glass-panel header')).not.toBeNull();
   });
 
   it('shows a placeholder when no CV is selected', async () => {

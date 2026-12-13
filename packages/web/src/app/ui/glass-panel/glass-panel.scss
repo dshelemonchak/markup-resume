@@ -1,4 +1,6 @@
-:host {
+.glass-panel {
+  box-sizing: border-box;
+  height: 100%;
   background: var(--mr-glass-bg);
   backdrop-filter: var(--mr-glass-blur);
   -webkit-backdrop-filter: var(--mr-glass-blur);
@@ -7,6 +9,6 @@
   box-shadow: var(--mr-glass-shadow);
 }
 
-:host(.compact) {
+.compact {
   border-radius: var(--mr-glass-radius-compact);
 }

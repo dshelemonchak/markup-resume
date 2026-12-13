@@ -22,7 +22,7 @@ const titles = (root: HTMLElement, groupId: string) =>
 describe('Sidebar', () => {
   it('renders as a glass aside', async () => {
     const { root } = await render(ITEMS);
-    expect(root.querySelector('aside[mr-glass-panel]')).not.toBeNull();
+    expect(root.querySelector('mr-glass-panel aside')).not.toBeNull();
   });
 
   it('splits CVs into pinned and all others', async () => {
