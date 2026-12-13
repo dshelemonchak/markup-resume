@@ -5,19 +5,17 @@
     [listState]="listState()"
     [selectedSlug]="selectedSlug()"
     (selectResume)="selectedSlug.set($event)"
-    [claude]="claudeStatus()"
     [userName]="userName()"
     [signOutFailed]="signOutFailed()"
     (signOut)="signOut()"
     (togglePinResume)="togglePinResume($event)"
-    (connectClaude)="connectClaude.open()"
   />
   <mr-export-report
     [problems]="exportProblems()"
     [failure]="exportFailure()"
     (downloadAnyway)="exportPdf(true)"
   />
-  <mr-connect-claude #connectClaude [sessions]="claudeSessionLines()" />
+  <mr-connect-claude #connectClaude [sessions]="claude.sessionLines()" />
   <div
     class="document-column"
     mrPinchZoom

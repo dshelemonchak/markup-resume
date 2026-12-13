@@ -147,27 +147,6 @@ describe('Workspace', () => {
     }
   });
 
-  it('shows Claude as connected when the server reports a session', async () => {
-    const { fixture, http, root } = await render();
-    expect(root.querySelector('.connection button')!.textContent).toContain('Connect Claude');
-
-    FakeEventSource.last!.emit('claude-changed');
-    TestBed.tick();
-    http.expectOne('/api/v1/claude/sessions').flush([
-      {
-        id: 's1',
-        client: 'claude-ai',
-        version: '1.0',
-        connectedAt: '2026-10-28T10:00:00.000Z',
-        lastActivityAt: null,
-      },
-    ]);
-    await fixture.whenStable();
-    expect(root.querySelector('.connection button')!.getAttribute('aria-label')).toBe(
-      'Claude Desktop connected',
-    );
-  });
-
   it('offers to connect Claude while there are no CVs yet', async () => {
     const open = vi.spyOn(ConnectClaude.prototype, 'open').mockImplementation(() => undefined);
     const { root } = await render([]);

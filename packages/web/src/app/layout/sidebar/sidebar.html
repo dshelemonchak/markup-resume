@@ -65,23 +65,6 @@
       </section>
     </nav>
 
-    <mr-button
-      class="connection"
-      variant="plain"
-      [fullWidth]="true"
-      [label]="claude().description"
-      [title]="claude().description"
-      (click)="connectClaude.emit()"
-    >
-      <span class="connection-content mr-text-small">
-        <span class="dot" [class.on]="claude().connected" aria-hidden="true"></span>
-        <span class="label">{{ claude().label }}</span>
-        @if (claude().lastUsed; as lastUsed) {
-          <span class="last-used">· {{ lastUsed }}</span>
-        }
-      </span>
-    </mr-button>
-
     @if (userName(); as name) {
       <div class="account mr-text-small">
         <i class="bi bi-person-circle" aria-hidden="true"></i>

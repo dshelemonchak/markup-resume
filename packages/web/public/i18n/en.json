@@ -141,6 +141,7 @@
     "delete": "Delete"
   },
   "claude": {
+    "short": "Claude",
     "connect": "Connect Claude",
     "sessions": "{{ count }} Claude sessions",
     "connected": "{{ label }} connected",

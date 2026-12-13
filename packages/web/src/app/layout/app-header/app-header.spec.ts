@@ -54,4 +54,32 @@ describe('AppHeader', () => {
     await fixture.whenStable();
     expect(account.querySelector('.bi-person-circle')).not.toBeNull();
   });
+
+  it("shows Claude's connection and asks to show how to connect it", async () => {
+    const { fixture, root } = await render();
+    const button = () => root.querySelector<HTMLButtonElement>('.claude button')!;
+    expect(button().querySelector('.visually-hidden')!.textContent).toBe('Connect Claude');
+    expect(button().querySelector('.dot.on')).toBeNull();
+
+    fixture.componentRef.setInput('claude', {
+      connected: true,
+      label: 'Claude Desktop',
+      description: 'Claude Desktop connected, last used 2 min ago',
+      lastUsed: '2 min ago',
+    });
+    await fixture.whenStable();
+    expect(button().querySelector('.visually-hidden')!.textContent).toBe(
+      'Claude Desktop connected, last used 2 min ago',
+    );
+    expect(button().querySelector('.claude-short')!.textContent).toBe('Claude');
+    expect(button().querySelector('.claude-full')!.textContent.replace(/\s+/g, ' ').trim()).toBe(
+      'Claude Desktop · 2 min ago',
+    );
+    expect(button().querySelector('.dot.on')).not.toBeNull();
+
+    let asked = 0;
+    fixture.componentInstance.connectClaude.subscribe(() => asked++);
+    button().click();
+    expect(asked).toBe(1);
+  });
 });

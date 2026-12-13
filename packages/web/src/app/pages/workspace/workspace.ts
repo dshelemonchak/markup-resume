@@ -16,8 +16,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Button } from '../../ui/button/button';
 import { ResumeApi, type PdfProblemDto } from '../../api/resume-api';
 import { toResumeListItem } from '../../api/to-resume-list-item';
-import { injectLocale, injectTranslate } from '../../i18n/i18n';
-import { claudeSessionLines, claudeStatus } from '../../layout/claude-status';
+import { injectLocale } from '../../i18n/i18n';
+import { ClaudeConnection } from '../../layout/claude-connection';
 import { ConnectClaude } from '../../layout/connect-claude/connect-claude';
 import { DocumentCanvas } from '../../layout/document-canvas/document-canvas';
 import type { DocumentInfo } from '../../layout/document-info';
@@ -77,18 +77,8 @@ export class Workspace {
   /** The last sign-out did not reach the server: the session is still open. */
   protected readonly signOutFailed = signal(false);
 
-  /** Ticks so that "2 min ago" stays current. */
-  private readonly now = signal(new Date());
-  private readonly claudeSessions = computed(() =>
-    this.api.claudeSessions.hasValue() ? this.api.claudeSessions.value() : [],
-  );
-  private readonly translate = injectTranslate();
-  protected readonly claudeStatus = computed(() =>
-    claudeStatus(this.claudeSessions(), this.now(), this.translate),
-  );
-  protected readonly claudeSessionLines = computed(() =>
-    claudeSessionLines(this.claudeSessions(), this.now(), this.translate),
-  );
+  /** Connected Claude sessions, for the way to connect it while there are no CVs yet. */
+  protected readonly claude = inject(ClaudeConnection);
 
   /** Keeps the user's choice while it still exists after a reload; otherwise the first CV. */
   protected readonly selectedSlug = linkedSignal<readonly { slug: string }[], string | null>({
@@ -127,8 +117,6 @@ export class Workspace {
 
   constructor() {
     const destroyRef = inject(DestroyRef);
-    const clock = setInterval(() => this.now.set(new Date()), 30_000);
-    destroyRef.onDestroy(() => clearInterval(clock));
 
     afterNextRender(() => {
       const observer = new ResizeObserver(() => {
