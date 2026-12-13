@@ -1,3 +1,5 @@
+@use '../../../styles/breakpoints' as *;
+
 :host {
   display: block;
   position: relative;
@@ -94,5 +96,20 @@
   &:focus-visible {
     outline: 2px solid var(--mr-accent);
     outline-offset: 2px;
+  }
+}
+
+// Phone: the main navigation moves to the tab bar at the bottom; the header keeps the mark and the account.
+@include media-breakpoint-down(md) {
+  .app-header {
+    flex-wrap: nowrap;
+  }
+
+  .nav {
+    display: none;
+  }
+
+  .brand {
+    flex: 1 1 auto;
   }
 }

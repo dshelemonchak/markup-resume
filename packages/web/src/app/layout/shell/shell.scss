@@ -1,3 +1,5 @@
+@use '../../../styles/breakpoints' as *;
+
 :host {
   display: flex;
   flex-direction: column;
@@ -13,4 +15,15 @@
   flex: 1;
   min-height: 0;
   padding: var(--mr-gap);
+}
+
+// The tab bar takes over the main navigation on a phone only.
+.tab-bar {
+  display: none;
+}
+
+@include media-breakpoint-down(md) {
+  .tab-bar {
+    display: block;
+  }
 }

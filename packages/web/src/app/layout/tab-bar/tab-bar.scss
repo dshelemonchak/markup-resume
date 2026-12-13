@@ -1,0 +1,49 @@
+// A glass bar like the header (DESIGN.md: glass on the chrome), as tall as it, above the phone's home indicator.
+.tab-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0 4px env(safe-area-inset-bottom);
+  background: var(--mr-glass-bar-bg);
+  backdrop-filter: var(--mr-glass-blur);
+  -webkit-backdrop-filter: var(--mr-glass-blur);
+  border-top: 1px solid var(--mr-separator);
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  height: var(--mr-bar-height);
+  border-radius: 10px;
+  color: var(--bs-secondary-color);
+  font-size: 11px;
+  text-decoration: none;
+
+  .bi {
+    font-size: 20px;
+  }
+
+  &:active {
+    background: var(--mr-pressed-bg);
+  }
+
+  &.active {
+    color: var(--mr-accent);
+    font-weight: 600;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mr-accent);
+    outline-offset: -2px;
+  }
+}
+
+.label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
