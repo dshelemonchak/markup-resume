@@ -1,3 +1,5 @@
+@use '../../../styles/breakpoints' as *;
+
 // Status bar under the sheet (DESIGN.md): validation, pages and width, font, export time, report, version, zoom.
 // The same height and padding as the toolbar above the sheet. Always one line: when it is narrow, the least useful
 // items leave first; the version and the zoom stay, the zoom always at the right end.
@@ -69,5 +71,40 @@
 @container (max-width: 380px) {
   .pages {
     display: none;
+  }
+}
+
+// Phone (DESIGN.md): validation, pages and zoom stay, in their shortest form; the validation summary stays only
+// for screen readers, beside its icon. Font, export time, report and version leave.
+@include media-breakpoint-down(md) {
+  .footer {
+    gap: 12px;
+    padding-inline: 12px 6px;
+  }
+
+  .validation,
+  .pages {
+    display: flex;
+  }
+
+  .font,
+  .exported,
+  .report,
+  .version,
+  .page-size {
+    display: none;
+  }
+
+  .validation-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .zoom {
+    margin-left: auto;
   }
 }
