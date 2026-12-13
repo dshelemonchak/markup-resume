@@ -6,7 +6,7 @@ input {
   border-color: var(--mr-control-border);
   background-color: var(--mr-input-bg);
   box-shadow: var(--mr-shadow-input);
-  font-size: 14px;
+  font-size: var(--mr-font-size-body);
 
   &::placeholder {
     color: var(--mr-text-muted);
@@ -19,9 +19,8 @@ input {
   }
 }
 
-// Phone: below 16 px iOS zooms into the field on focus.
 @include media-breakpoint-down(md) {
   input {
-    font-size: 16px;
+    font-size: var(--mr-font-size-field-phone);
   }
 }

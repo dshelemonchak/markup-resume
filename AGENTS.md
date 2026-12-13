@@ -53,6 +53,11 @@ them; ask if a check needs one.
     `<button>`.
   - What the design shows will repeat, and every wrapper around it, is a component from the start: a sheet, filter
     chips, a search field, a table row, a card, a chip. A table row or list card is clickable as a whole.
+  - Text sizes come from the role classes of `styles/_typography.scss` (`mr-text-page-title`, `mr-text-body`,
+    `mr-text-label` …, see DESIGN.md) on the element; where a class cannot reach, the `--mr-font-size-*` and
+    `--mr-font-weight-*` tokens. No pixel font sizes or numeric weights in component styles.
+  - Exceptions: a directive (`mrDummy`, `mrPinchZoom`) has no template, so it uses host bindings; a toggle of a
+    third-party directive that puts ARIA on its host (`ngbDropdownToggle`) stays a bare `<button class="btn …">`.
   - Breakpoints come from Bootstrap's mixins (`@use '…/styles/breakpoints' as *`): `media-breakpoint-down(md)` for
     a phone, `media-breakpoint-down(xl)` up to a tablet, `media-breakpoint-up(xl)` for wide screens; no pixel
     values in media queries.

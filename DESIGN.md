@@ -73,7 +73,24 @@ dot. Dots are 8 px with an inset ring `rgb(15 23 42 / 0.18)`, so light colors st
   of the default AI-generated picks (Inter, Geist, Space Grotesk).
 - **Mono:** DM Mono 400/500, for `slug@number`, file names and template versions.
 - **CV sheet:** Inter, as the templates define. The UI font never reaches the CV.
-- Sizes: 24 page title, 18 section, 16 card title, 14 body and controls, 13 secondary, 12 captions and chips.
+- Sizes: 24 page title, 18 section, 16 card title, 14 body and controls, 13 secondary, 12 captions and chips;
+  11 only for the labels of the phone's tab bar. Weights: 400 text, 600 titles and labels.
+- In code: role classes in `packages/web/src/styles/_typography.scss` (size, weight and line height, no colour), backed
+  by `--mr-font-size-*` and `--mr-font-weight-*` tokens in the theme:
+
+  | Class                 | Size / weight     | For                                 |
+  | --------------------- | ----------------- | ----------------------------------- |
+  | `.mr-text-display`    | 34–54 / 700       | the landing page's headline         |
+  | `.mr-text-page-title` | 24 / 600          | a page title                        |
+  | `.mr-text-section`    | 18 / 600          | a dialog or section title           |
+  | `.mr-text-card-title` | 16 / 600          | a card or list item title           |
+  | `.mr-text-lead`       | 16 / 400          | an introduction under a title       |
+  | `.mr-text-body`       | 14 / 400          | body text                           |
+  | `.mr-text-small`      | 13 / 400          | secondary text                      |
+  | `.mr-text-caption`    | 12 / 400          | dates, hints                        |
+  | `.mr-text-label`      | 12 / 600          | field labels, column headers, chips |
+  | `.mr-text-mono`       | DM Mono, any size | `slug@number`, file names, versions |
+
 - No uppercase labels with wide tracking, no monospace headings.
 
 ## Surfaces

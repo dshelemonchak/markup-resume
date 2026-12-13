@@ -5,7 +5,6 @@
   flex-direction: column;
   gap: 18px;
   padding: 20px;
-  font-size: 14px;
 }
 
 .head {
@@ -21,8 +20,6 @@
 
 .title {
   margin: 0;
-  font-size: 18px;
-  font-weight: 650;
 }
 
 .position {
@@ -44,8 +41,6 @@
 
 .label {
   color: var(--mr-text-muted);
-  font-size: 12px;
-  font-weight: 600;
 }
 
 .vacancy {
@@ -56,18 +51,17 @@
   min-height: 44px;
   border-color: var(--mr-control-border);
   background-color: var(--mr-input-bg);
-  font-size: 14px;
+  font-size: var(--mr-font-size-body);
 }
 
 .letter {
-  line-height: 1.5;
+  line-height: var(--mr-line-height-base);
   resize: vertical;
 }
 
 .note {
   margin: 0;
   color: var(--mr-text-muted);
-  font-size: 13px;
   font-style: italic;
 }
 
@@ -90,15 +84,8 @@
   gap: 4px 12px;
 }
 
-.revision {
-  font-family: var(--bs-font-monospace);
-  font-size: 15px;
-  font-weight: 600;
-}
-
 .muted {
   color: var(--mr-text-muted);
-  font-size: 13px;
 }
 
 .actions {
@@ -110,6 +97,6 @@
 // Phone: 16 px text keeps iOS from zooming into a focused field.
 @include media-breakpoint-down(md) {
   .control {
-    font-size: 16px;
+    font-size: var(--mr-font-size-field-phone);
   }
 }

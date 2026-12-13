@@ -3,14 +3,11 @@
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
 }
 
 th {
   padding: 10px 12px;
   color: var(--mr-text-muted);
-  font-size: 12px;
-  font-weight: 600;
   text-align: left;
 
   &:first-child {
