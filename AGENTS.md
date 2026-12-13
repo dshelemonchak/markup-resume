@@ -39,9 +39,12 @@ them; ask if a check needs one.
   `problemsAgainstSchema` — never `basics`, `problems` or `visit`, which need the code to be understood.
   `resume` in all code and data identifiers (types, files, tables, routes, MCP tools); "CV" only in
   user-facing text. A resume is addressed by `slug` (never `id`); revisions as `slug@number`. Dependency bundles end
-  in `…Dependencies`; storage is a `…Repository`; ports are named by role (`HtmlParser`, `PdfRenderer`).
+  in `…Dependencies`; storage is a `…Repository`; ports are named by role (`HtmlParser`, `PdfRenderer`). A
+  dependency field or parameter is named after its type (`ResumeService resumeService`, not `resumes`).
 - **Style:** always brace `if`/`else` bodies on their own lines (older code still has one-line ifs). Prettier:
   single quotes, width 110.
+- **Comments:** none in new code, Javadoc and docblocks included, unless the developer asks. Say a constraint the
+  code cannot show in the report instead. Keep the developer's own comments and fix one the change makes wrong.
 - **Web:** one component per folder; helpers and nested components sit next to the folder, not inside it.
   Selector prefix `mr`. Mark unfinished UI with the `mrDummy` directive. Every UI string goes through Transloco
   (`public/i18n/en.json`); `pnpm i18n` fails on missing or unused keys.
@@ -62,6 +65,8 @@ them; ask if a check needs one.
   - Breakpoints come from Bootstrap's mixins (`@use '…/styles/breakpoints' as *`): `media-breakpoint-down(md)` for
     a phone, `media-breakpoint-down(xl)` up to a tablet, `media-breakpoint-up(xl)` for wide screens; no pixel
     values in media queries.
+  - A layout holds across a whole range, not at one width: phone 320–767, tablet 768–1199, wide 1200+. Name what
+    shrinks, wraps or hides at the edges of each range.
 - **Templates:** a template is `template.css`, `schema.json` (allowed classes and nesting), `rules.md` (the same
   rules for Claude) and `example.html`; a test keeps them consistent. CV documents use the `resume-` class and
   `resume:*` meta namespace. Any change to a template's files bumps its version (`TEMPLATES` in
@@ -73,6 +78,39 @@ them; ask if a check needs one.
   (`V<n>__description.sql`); the Kysely migrations of `packages/app` are frozen. Never edit an applied one.
 - **Validation:** every CV write goes through `validateResumeDocument` (domain); storage accepts only its
   `CanonicalResumeHtml` output.
+
+## Working with the developer
+
+- Reply in Russian; code, commits, PRs and docs stay English. Verdict first in 1–5 lines
+  ("X — да/нет, потому что …"); details only when asked.
+- Decisions are the developer's: give options with trade-offs and no recommendation unless asked.
+- Commit: one line with a conventional prefix, no body, no AI credit. PR description: at most two sentences.
+
+## Agent workflow
+
+The main session plans and chains the subagents in `.claude/agents/`; a subagent cannot start another one.
+
+1. Once at the start: the main session writes the plan, `architect` reviews it.
+2. Per subtask: `web-implementer` or `java-implementer`, then `verifier` (local only, never starts services). The
+   developer reviews in the IDE; `git-ops` commits on the developer's word.
+3. Once before the PR: `git-ops` merges `origin/main` into the branch and reports any conflicts it resolved, then
+   `verifier` runs if it did; `reviewer` and `architect` on the whole diff against the plan; the implementer fixes;
+   a second pass only on blocking findings. `git-ops` opens the PR on the developer's word.
+
+- Helpers on demand: `file-finder` searches the code, `media-reader` turns screenshots and media into text,
+  `docs-researcher` answers technology questions from official docs, `designer` edits designs and
+  `design-critic` judges them from `media-reader`'s text, `infra-runbook` gives prod and infrastructure commands
+  from the repository's runbooks for the developer to run.
+- Only when the developer works on security (sign-up, sign-in, OAuth, MCP tokens, sessions, secrets, prod access):
+  `security-architect` threat-models the plan next to `architect`, and `security-reviewer` reviews the diff next to
+  `reviewer` before the PR. Hooks do not require them.
+- Opus inside the loop only on a signal: `verifier` fails twice on the same thing, an implementer reports a fork,
+  or the change touches security or OAuth.
+- Hooks in `.claude/settings.json` enforce the order: only `git-ops` commits, pushes and opens PRs, each after the
+  developer confirms; while the diff touches `packages/` or `server/`, a turn ends only after `verifier` passed on
+  the current diff;
+  `gh pr create` needs `reviewer` and `architect` passes on the current diff; only `docs-researcher` uses the web,
+  only `media-reader` and `verifier` open images, only `designer` edits the design canvas.
 
 ## Safety
 
