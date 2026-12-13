@@ -1,21 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-
-/** One entry of the main navigation. */
-interface NavLink {
-  readonly path: string;
-  /** Transloco key of the label. */
-  readonly label: string;
-}
-
-/** t(nav.applications, nav.cvs, nav.masterFile, nav.templates) */
-const LINKS: readonly NavLink[] = [
-  { path: '/applications', label: 'nav.applications' },
-  { path: '/cvs', label: 'nav.cvs' },
-  { path: '/master-file', label: 'nav.masterFile' },
-  { path: '/templates', label: 'nav.templates' },
-];
+import { MAIN_NAV } from '../main-nav';
 
 /**
  * Global header of the signed-in pages: the mark and the app name, the main navigation and the account link.
@@ -32,7 +18,7 @@ export class AppHeader {
   /** The signed-in user's name; null while unknown or signed out. */
   readonly userName = input<string | null>(null);
 
-  protected readonly links = LINKS;
+  protected readonly links = MAIN_NAV;
 
   /** Up to two initials of the user's name for the account link, or null to show an icon instead. */
   protected readonly initials = computed(() => {

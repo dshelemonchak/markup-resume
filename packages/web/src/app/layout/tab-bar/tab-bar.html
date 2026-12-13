@@ -1,0 +1,8 @@
+<nav class="tab-bar" [attr.aria-label]="'nav.label' | transloco">
+  @for (link of links; track link.path) {
+    <a class="tab" [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <i class="bi" [class]="'bi-' + link.icon" aria-hidden="true"></i>
+      <span class="label">{{ link.label | transloco }}</span>
+    </a>
+  }
+</nav>

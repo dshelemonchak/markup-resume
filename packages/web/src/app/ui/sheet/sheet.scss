@@ -44,8 +44,10 @@
     margin: 0;
     border-radius: 16px 16px 0 0;
 
+    // The bar sits right above the phone's tab bar, which is as tall and takes the home indicator's space.
     &.collapsed {
-      height: calc(var(--mr-bar-height) + env(safe-area-inset-bottom));
+      bottom: calc(var(--mr-bar-height) + env(safe-area-inset-bottom));
+      height: var(--mr-bar-height);
       box-shadow: var(--mr-shadow-menu);
 
       .content {

@@ -2,14 +2,16 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterOutlet } from '@angular/router';
 import { ResumeApi } from '../../api/resume-api';
 import { AppHeader } from '../app-header/app-header';
+import { TabBar } from '../tab-bar/tab-bar';
 
 /**
- * Frame of the signed-in pages: the flat app background, the global header, and the page under it.
+ * Frame of the signed-in pages: the flat app background, the global header, the page under it, and on a phone
+ * the tab bar of the main navigation at the bottom.
  * The landing page has its own layout and does not use it.
  */
 @Component({
   selector: 'mr-shell',
-  imports: [AppHeader, RouterOutlet],
+  imports: [AppHeader, RouterOutlet, TabBar],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
