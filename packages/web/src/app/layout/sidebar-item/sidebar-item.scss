@@ -1,7 +1,3 @@
-:host {
-  display: block;
-}
-
 .item {
   position: relative;
   border: 1px solid transparent;
@@ -18,7 +14,7 @@
     box-shadow: var(--mr-shadow-raised);
 
     .title {
-      font-weight: 600;
+      font-weight: var(--mr-font-weight-semibold);
     }
   }
 
@@ -33,22 +29,13 @@
 }
 
 // Selects the CV: the whole row, under the menu.
-.item-main {
+.item-main-content {
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
+  min-width: 0;
   padding: 8px 10px;
-  border: 0;
-  border-radius: inherit;
-  background: none;
-  color: inherit;
-  text-align: left;
-
-  &:focus-visible {
-    outline: 2px solid var(--mr-accent);
-    outline-offset: 2px;
-  }
 }
 
 // A sibling of the main button, laid over its right end on a glass backing that covers the text under it: a click
@@ -122,7 +109,7 @@
   --bs-dropdown-item-padding-x: 10px;
   --bs-dropdown-item-padding-y: 0;
   --bs-dropdown-item-border-radius: 6px;
-  --bs-dropdown-font-size: 14px;
+  --bs-dropdown-font-size: var(--mr-font-size-body);
   --bs-dropdown-link-color: var(--bs-body-color);
   --bs-dropdown-link-hover-color: var(--bs-body-color);
   --bs-dropdown-link-hover-bg: var(--mr-item-hover-bg);
@@ -181,18 +168,15 @@
 }
 
 .title {
-  font-size: 14px;
-  font-weight: 500;
+  font-weight: var(--mr-font-weight-medium);
 }
 
 .subtitle {
-  font-family: var(--bs-font-monospace);
-  font-size: 12px;
   color: var(--mr-text-muted);
 }
 
 .pin {
   flex: none;
-  font-size: 14px;
+  font-size: var(--mr-font-size-body);
   color: var(--mr-text-muted);
 }

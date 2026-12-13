@@ -18,7 +18,7 @@ async function render(selected: boolean, pinned = ITEM.pinned) {
   const root = fixture.nativeElement as HTMLElement;
   return {
     fixture,
-    button: root.querySelector<HTMLButtonElement>('.item-main')!,
+    button: root.querySelector<HTMLButtonElement>('.item-main button')!,
     menu: root.querySelector<HTMLButtonElement>('.item-menu-btn')!,
   };
 }

@@ -56,7 +56,7 @@ describe('Sidebar', () => {
 
     const emitted: string[] = [];
     fixture.componentInstance.selectResume.subscribe((id) => emitted.push(id));
-    root.querySelectorAll<HTMLButtonElement>('mr-sidebar-item .item-main')[2]!.click();
+    root.querySelectorAll<HTMLButtonElement>('mr-sidebar-item .item-main button')[2]!.click();
     expect(emitted).toEqual(['c']);
   });
 
@@ -83,13 +83,13 @@ describe('Sidebar', () => {
     const { fixture, root } = await render(ITEMS);
     let asked = 0;
     fixture.componentInstance.connectClaude.subscribe(() => asked++);
-    root.querySelector<HTMLButtonElement>('.connection')!.click();
+    root.querySelector<HTMLButtonElement>('.connection button')!.click();
     expect(asked).toBe(1);
   });
 
   it("shows Claude's connection status", async () => {
     const { fixture, root } = await render(ITEMS);
-    const button = () => root.querySelector('.connection')!;
+    const button = () => root.querySelector('.connection button')!;
     expect(button().textContent).toContain('Connect Claude');
     expect(button().querySelector('.dot.on')).toBeNull();
 

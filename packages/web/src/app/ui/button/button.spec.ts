@@ -21,6 +21,7 @@ describe('Button', () => {
   it.each<[ButtonVariant, string]>([
     ['primary', 'btn btn-primary'],
     ['ghost', 'btn btn-ghost'],
+    ['link', 'btn btn-link'],
     ['chip', 'chip'],
     ['plain', 'plain'],
   ])('looks like its variant: %s', async (variant, className) => {

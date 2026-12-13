@@ -1,19 +1,22 @@
 <div class="item" [class.selected]="selected()">
-  <button
-    type="button"
+  <mr-button
     class="item-main"
-    [attr.aria-current]="selected() ? 'true' : null"
+    variant="plain"
+    [fullWidth]="true"
+    [current]="selected() ? true : null"
     (click)="selectResume.emit(item().slug)"
   >
-    <span class="status" [class]="item().status" aria-hidden="true"></span>
-    <span class="text">
-      <span class="title">{{ item().title }}</span>
-      <span class="subtitle">{{ item().subtitle }}</span>
+    <span class="item-main-content">
+      <span class="status" [class]="item().status" aria-hidden="true"></span>
+      <span class="text">
+        <span class="title mr-text-body">{{ item().title }}</span>
+        <span class="subtitle mr-text-caption mr-text-mono">{{ item().subtitle }}</span>
+      </span>
+      @if (item().pinned) {
+        <i class="bi bi-pin-angle pin" role="img" [attr.aria-label]="'sidebarItem.pinned' | transloco"></i>
+      }
     </span>
-    @if (item().pinned) {
-      <i class="bi bi-pin-angle pin" role="img" [attr.aria-label]="'sidebarItem.pinned' | transloco"></i>
-    }
-  </button>
+  </mr-button>
 
   <!-- The menu goes to <body>: the CV list scrolls and would clip it. -->
   <div
@@ -26,7 +29,7 @@
   >
     <mr-glass-panel class="item-menu-glass" variant="compact">
       <div class="item-menu-body">
-        <!-- A bare button: ngbDropdownToggle puts aria-expanded on its own element (AGENTS.md, exceptions). -->
+        <!-- Bare buttons here and in the menu: ng-bootstrap's directives need the native button (AGENTS.md). -->
         <button
           type="button"
           class="item-menu-btn"
