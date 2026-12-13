@@ -1,81 +1,83 @@
-<mr-sidebar
-  class="sidebar"
-  [items]="resumes()"
-  [listState]="listState()"
-  [selectedSlug]="selectedSlug()"
-  (selectResume)="selectedSlug.set($event)"
-  [claude]="claudeStatus()"
-  [userName]="userName()"
-  [signOutFailed]="signOutFailed()"
-  (signOut)="signOut()"
-  (togglePinResume)="togglePinResume($event)"
-  (connectClaude)="connectClaude.open()"
-/>
-<mr-export-report
-  [problems]="exportProblems()"
-  [failure]="exportFailure()"
-  (downloadAnyway)="exportPdf(true)"
-/>
-<mr-connect-claude #connectClaude [sessions]="claudeSessionLines()" />
-<div
-  class="document-column"
-  mrPinchZoom
-  [(zoom)]="zoom"
-  [scale]="documentInfo()?.scale ?? 1"
-  [style.--mr-header-height.px]="headerHeight()"
-  [style.--mr-footer-height.px]="footerHeight()"
->
-  <mr-document-header
-    class="header"
-    [resume]="selectedResume()"
-    [(mode)]="mode"
-    [exporting]="exporting()"
-    (exportPdf)="exportPdf()"
+<div class="workspace">
+  <mr-sidebar
+    class="sidebar"
+    [items]="resumes()"
+    [listState]="listState()"
+    [selectedSlug]="selectedSlug()"
+    (selectResume)="selectedSlug.set($event)"
+    [claude]="claudeStatus()"
+    [userName]="userName()"
+    [signOutFailed]="signOutFailed()"
+    (signOut)="signOut()"
+    (togglePinResume)="togglePinResume($event)"
+    (connectClaude)="connectClaude.open()"
   />
-  <main class="document-area">
-    @if (documentSrc(); as src) {
-      <mr-document-canvas
-        [src]="src"
-        [mode]="mode()"
-        [(zoom)]="zoom"
-        (documentInfo)="documentInfo.set($event)"
-      />
-    } @else if (listState() === 'signed-out') {
-      <div class="empty sign-in">
-        <p>{{ 'workspace.signIn.prompt' | transloco }}</p>
-        <!-- A full navigation, not a request: the server redirects the browser to GitHub. -->
-        <a class="btn btn-primary" href="/auth/github">
-          <i class="bi bi-github" aria-hidden="true"></i>
-          {{ 'workspace.signIn.button' | transloco }}
-        </a>
-      </div>
-    } @else if (listState() === 'loading') {
-      <p class="empty">{{ 'workspace.loading' | transloco }}</p>
-    } @else if (listState() === 'unreachable') {
-      <p class="empty" [innerHTML]="'workspace.unreachable' | transloco"></p>
-    } @else if (listState() === 'failed') {
-      <p class="empty" [innerHTML]="'workspace.failed' | transloco"></p>
-    } @else {
-      <div class="empty first-cv">
-        <span class="first-cv-icon" aria-hidden="true"><i class="bi bi-plug"></i></span>
-        <h2 class="first-cv-title">{{ 'workspace.empty.title' | transloco }}</h2>
-        <p class="first-cv-text">{{ 'workspace.empty.text' | transloco }}</p>
-        <button type="button" class="btn btn-primary first-cv-connect" (click)="connectClaude.open()">
-          <i class="bi bi-plug" aria-hidden="true"></i>
-          {{ 'workspace.empty.connect' | transloco }}
-        </button>
-        <p class="first-cv-clients">{{ 'workspace.empty.clients' | transloco }}</p>
-        <div class="first-cv-ask">
-          <p>{{ 'workspace.empty.ask' | transloco }}</p>
-          <p class="prompt">{{ 'connectClaude.prompt' | transloco }}</p>
-        </div>
-      </div>
-    }
-  </main>
-  <mr-document-footer
-    class="footer"
-    [info]="documentSrc() ? documentInfo() : null"
-    [mode]="mode()"
+  <mr-export-report
+    [problems]="exportProblems()"
+    [failure]="exportFailure()"
+    (downloadAnyway)="exportPdf(true)"
+  />
+  <mr-connect-claude #connectClaude [sessions]="claudeSessionLines()" />
+  <div
+    class="document-column"
+    mrPinchZoom
     [(zoom)]="zoom"
-  />
+    [scale]="documentInfo()?.scale ?? 1"
+    [style.--mr-header-height.px]="headerHeight()"
+    [style.--mr-footer-height.px]="footerHeight()"
+  >
+    <mr-document-header
+      class="header"
+      [resume]="selectedResume()"
+      [(mode)]="mode"
+      [exporting]="exporting()"
+      (exportPdf)="exportPdf()"
+    />
+    <main class="document-area">
+      @if (documentSrc(); as src) {
+        <mr-document-canvas
+          [src]="src"
+          [mode]="mode()"
+          [(zoom)]="zoom"
+          (documentInfo)="documentInfo.set($event)"
+        />
+      } @else if (listState() === 'signed-out') {
+        <div class="empty sign-in">
+          <p>{{ 'workspace.signIn.prompt' | transloco }}</p>
+          <!-- A full navigation, not a request: the server redirects the browser to GitHub. -->
+          <a class="btn btn-primary" href="/auth/github">
+            <i class="bi bi-github" aria-hidden="true"></i>
+            {{ 'workspace.signIn.button' | transloco }}
+          </a>
+        </div>
+      } @else if (listState() === 'loading') {
+        <p class="empty">{{ 'workspace.loading' | transloco }}</p>
+      } @else if (listState() === 'unreachable') {
+        <p class="empty" [innerHTML]="'workspace.unreachable' | transloco"></p>
+      } @else if (listState() === 'failed') {
+        <p class="empty" [innerHTML]="'workspace.failed' | transloco"></p>
+      } @else {
+        <div class="empty first-cv">
+          <span class="first-cv-icon" aria-hidden="true"><i class="bi bi-plug"></i></span>
+          <h2 class="first-cv-title mr-text-page-title">{{ 'workspace.empty.title' | transloco }}</h2>
+          <p class="first-cv-text mr-text-lead">{{ 'workspace.empty.text' | transloco }}</p>
+          <mr-button variant="primary" (click)="connectClaude.open()">
+            <i class="bi bi-plug" aria-hidden="true"></i>
+            {{ 'workspace.empty.connect' | transloco }}
+          </mr-button>
+          <p class="first-cv-clients mr-text-small">{{ 'workspace.empty.clients' | transloco }}</p>
+          <div class="first-cv-ask mr-text-small">
+            <p>{{ 'workspace.empty.ask' | transloco }}</p>
+            <p class="prompt mr-text-body">{{ 'connectClaude.prompt' | transloco }}</p>
+          </div>
+        </div>
+      }
+    </main>
+    <mr-document-footer
+      class="footer"
+      [info]="documentSrc() ? documentInfo() : null"
+      [mode]="mode()"
+      [(zoom)]="zoom"
+    />
+  </div>
 </div>

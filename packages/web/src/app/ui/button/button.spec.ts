@@ -23,6 +23,7 @@ describe('Button', () => {
     ['ghost', 'btn btn-ghost'],
     ['link', 'btn btn-link'],
     ['chip', 'chip'],
+    ['segment', 'segment'],
     ['plain', 'plain'],
   ])('looks like its variant: %s', async (variant, className) => {
     expect((await render({ variant })).className).toBe(className);

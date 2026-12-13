@@ -200,7 +200,7 @@
     "label": "Zoom",
     "out": "Zoom out",
     "in": "Zoom in",
-    "level": "Zoom level, reset to 100%",
+    "level": "reset to 100%",
     "fit": "Fit"
   },
   "copyBlock": {

@@ -5,10 +5,11 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
  * - secondary: a raised light button, for every other action;
  * - ghost: no surface until hovered, for icon buttons in bars and dialogs;
  * - chip: a toggle in a row of filters;
+ * - segment: a part of `<mr-segmented>`, raised while it is pressed;
  * - link: looks like a link, for a minor action inside text or a footer line;
  * - plain: no look of its own, for a whole row or card that opens something.
  */
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'link' | 'chip' | 'plain';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'link' | 'chip' | 'segment' | 'plain';
 
 const VARIANT_CLASSES: Readonly<Record<ButtonVariant, string>> = {
   primary: 'btn btn-primary',
@@ -16,6 +17,7 @@ const VARIANT_CLASSES: Readonly<Record<ButtonVariant, string>> = {
   ghost: 'btn btn-ghost',
   link: 'btn btn-link',
   chip: 'chip',
+  segment: 'segment',
   plain: 'plain',
 };
 

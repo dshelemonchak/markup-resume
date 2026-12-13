@@ -1,4 +1,4 @@
-:host {
+.playground {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -20,12 +20,6 @@
   align-items: center;
   gap: 2px;
   padding: 4px;
-
-  .btn {
-    width: 36px;
-    height: 36px;
-    padding: 0;
-  }
 }
 
 .zoom-level {
@@ -36,8 +30,6 @@
 
 .card-title {
   margin-bottom: 8px;
-  font-size: 1.25rem;
-  font-weight: 500;
 }
 
 .description {

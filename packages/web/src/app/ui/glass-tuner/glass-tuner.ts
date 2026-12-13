@@ -8,6 +8,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { Button } from '../button/button';
 import { GlassPanel } from '../glass-panel/glass-panel';
 
 interface TunerParam {
@@ -35,7 +36,7 @@ const PARAMS: readonly TunerParam[] = [
  */
 @Component({
   selector: 'mr-glass-tuner',
-  imports: [GlassPanel],
+  imports: [Button, GlassPanel],
   templateUrl: './glass-tuner.html',
   styleUrl: './glass-tuner.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -7,13 +7,15 @@ describe('ZoomControl', () => {
     fixture.componentRef.setInput('scale', scale);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
-    const button = (selector: string) => root.querySelector<HTMLButtonElement>(selector)!;
+    const button = (selector: string) =>
+      root.querySelector<HTMLButtonElement>(`${selector} button, button${selector}`)!;
     return { fixture, root, button };
   }
 
   it('shows the scale as a percentage and marks Fit as active', async () => {
     const { root, button } = await render(0.8);
-    expect(root.querySelector('.level')!.textContent?.trim()).toBe('80%');
+    expect(root.querySelector('.level .percent')!.textContent?.trim()).toBe('80%');
+    expect(root.querySelector('[role="group"]')?.getAttribute('aria-label')).toBe('Zoom');
     expect(button('.fit').getAttribute('aria-pressed')).toBe('true');
   });
 

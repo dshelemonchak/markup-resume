@@ -1,5 +1,4 @@
-:host {
-  display: block;
+.landing {
   min-height: 100dvh;
   background: var(--mr-surface-base);
 }
@@ -17,10 +16,6 @@
 
 .muted {
   color: var(--mr-text-muted);
-}
-
-.small {
-  font-size: 13px;
 }
 
 .plain-link {
@@ -62,7 +57,6 @@
   gap: 10px;
   min-height: 44px;
   color: var(--bs-body-color);
-  font-weight: 650;
   text-decoration: none;
 }
 
@@ -70,7 +64,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  font-weight: 600;
+  font-weight: var(--mr-font-weight-semibold);
 }
 
 .hero {
@@ -88,9 +82,6 @@
   h1 {
     max-width: 15ch;
     margin: 0;
-    font-size: clamp(34px, 4.6vw, 54px);
-    font-weight: 700;
-    line-height: 1.08;
     letter-spacing: -0.02em;
   }
 }
@@ -103,7 +94,7 @@
   max-width: 52ch;
   margin: 20px 0 32px;
   color: var(--bs-secondary-color);
-  font-size: 18px;
+  font-size: var(--mr-font-size-section);
   line-height: 1.55;
 }
 
@@ -126,8 +117,8 @@
   border-radius: 8px;
   background: var(--mr-github-bg);
   color: var(--mr-github-text);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--mr-font-size-card-title);
+  font-weight: var(--mr-font-weight-semibold);
   text-decoration: none;
   box-shadow: var(--mr-github-shadow);
 
@@ -189,7 +180,7 @@
   border-radius: 12px 12px 4px;
   background: var(--mr-bubble-bg);
   color: var(--mr-bubble-text);
-  font-size: 15px;
+  font-size: var(--mr-font-size-card-title);
   line-height: 1.5;
 }
 
@@ -211,7 +202,7 @@
   justify-content: space-between;
   gap: 8px;
   color: var(--mr-text-muted);
-  font-size: 13px;
+  font-size: var(--mr-font-size-small);
 }
 
 .revision {
@@ -222,7 +213,7 @@
   border: 1px solid transparent;
   border-radius: 8px;
   color: var(--bs-secondary-color);
-  font-size: 14px;
+  font-size: var(--mr-font-size-body);
 
   &.current {
     border-color: var(--mr-selected-border);
@@ -231,8 +222,8 @@
   }
 
   .rev {
-    font-size: 15px;
-    font-weight: 600;
+    font-size: var(--mr-font-size-card-title);
+    font-weight: var(--mr-font-weight-semibold);
   }
 
   .what {
@@ -245,14 +236,14 @@
   border-radius: 6px;
   background: var(--mr-success-bg);
   color: var(--mr-success-text);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--mr-font-size-caption);
+  font-weight: var(--mr-font-weight-semibold);
 }
 
 h2 {
   margin: 0 0 12px;
-  font-size: 28px;
-  font-weight: 700;
+  font-size: var(--mr-font-size-landing-heading);
+  font-weight: var(--mr-font-weight-bold);
   letter-spacing: -0.01em;
 }
 
@@ -280,7 +271,7 @@ p {
 .tools-title,
 .checks-title {
   margin: 0 0 12px;
-  font-weight: 600;
+  font-weight: var(--mr-font-weight-semibold);
 }
 
 .tools dl {
@@ -296,7 +287,7 @@ p {
 
   dt {
     flex: 0 0 140px;
-    font-weight: 500;
+    font-weight: var(--mr-font-weight-medium);
   }
 
   dd {
@@ -340,5 +331,5 @@ p {
   padding-block: 24px;
   border-top: 1px solid var(--mr-separator);
   color: var(--mr-text-muted);
-  font-size: 14px;
+  font-size: var(--mr-font-size-body);
 }

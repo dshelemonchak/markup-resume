@@ -19,6 +19,12 @@ async function render(resume: ResumeListItem | null, mode: PreviewMode = 'visual
   return { fixture, root: fixture.nativeElement as HTMLElement };
 }
 
+function segment(root: HTMLElement, label: string): HTMLButtonElement {
+  return [...root.querySelectorAll<HTMLButtonElement>('mr-segmented button')].find(
+    (button) => button.textContent?.trim() === label,
+  )!;
+}
+
 describe('DocumentHeader', () => {
   it('names the selected CV, and shows its file and status', async () => {
     const { root } = await render(CV);
@@ -36,7 +42,7 @@ describe('DocumentHeader', () => {
 
   it('switches the preview mode', async () => {
     const { fixture, root } = await render(CV);
-    root.querySelector<HTMLInputElement>('#preview-mode-ats')!.click();
+    segment(root, 'ATS').click();
     await fixture.whenStable();
     expect(fixture.componentInstance.mode()).toBe('ats');
   });
@@ -44,8 +50,8 @@ describe('DocumentHeader', () => {
   it('marks the current mode in the View group', async () => {
     const { root } = await render(CV, 'ats');
     expect(root.querySelector('[role="group"][aria-label="View"]')).not.toBeNull();
-    expect(root.querySelector<HTMLInputElement>('#preview-mode-ats')!.checked).toBe(true);
-    expect(root.querySelector<HTMLInputElement>('#preview-mode-visual')!.checked).toBe(false);
+    expect(segment(root, 'ATS').getAttribute('aria-pressed')).toBe('true');
+    expect(segment(root, 'Visual').getAttribute('aria-pressed')).toBe('false');
   });
 
   it('asks for an export, and waits while one runs', async () => {

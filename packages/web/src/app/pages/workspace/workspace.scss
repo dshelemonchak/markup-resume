@@ -1,4 +1,4 @@
-:host {
+.workspace {
   display: flex;
   gap: var(--mr-gap);
   height: 100%;
@@ -72,32 +72,12 @@
   border-radius: 16px;
   background: var(--mr-selected-bg);
   color: var(--mr-accent);
-  font-size: 26px;
+  font-size: var(--mr-font-size-page-title);
 }
 
 .first-cv-title {
   margin: 0;
   color: var(--bs-body-color);
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.first-cv-text {
-  font-size: 15px;
-  line-height: 1.55;
-}
-
-.first-cv-connect {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding-inline: 20px;
-}
-
-.first-cv-clients {
-  font-size: 13px;
 }
 
 .first-cv-ask {
@@ -109,7 +89,6 @@
   margin-top: 16px;
   padding-top: 20px;
   border-top: 1px solid var(--mr-separator);
-  font-size: 13px;
 }
 
 .prompt {
@@ -117,6 +96,4 @@
   border-radius: 14px 14px 4px;
   background: var(--mr-bubble-bg);
   color: var(--mr-bubble-text);
-  font-size: 14px;
-  line-height: 1.45;
 }
