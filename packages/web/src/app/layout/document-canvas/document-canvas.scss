@@ -9,7 +9,8 @@
   position: absolute;
   inset: 0;
   overflow: auto;
-  padding: 24px;
+  // No room at the sides: a zoomed-in sheet starts at the left edge and runs out at the right one alike.
+  padding: 24px 0;
   // A parent with floating panels over the canvas reserves room for them here.
   padding-top: var(--mr-canvas-inset-top, 24px);
   padding-bottom: var(--mr-canvas-inset-bottom, 24px);
