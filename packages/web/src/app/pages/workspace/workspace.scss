@@ -1,3 +1,5 @@
+@use '../../../styles/breakpoints' as *;
+
 .workspace {
   display: flex;
   gap: var(--mr-gap);
@@ -96,4 +98,26 @@
   border-radius: 14px 14px 4px;
   background: var(--mr-bubble-bg);
   color: var(--mr-bubble-text);
+}
+
+// Phone: one pane at a time, the CV list or the document.
+@include media-breakpoint-down(md) {
+  .sidebar {
+    flex: 1;
+    width: auto;
+  }
+
+  .document-column {
+    display: none;
+  }
+
+  .document-shown {
+    .sidebar {
+      display: none;
+    }
+
+    .document-column {
+      display: block;
+    }
+  }
 }

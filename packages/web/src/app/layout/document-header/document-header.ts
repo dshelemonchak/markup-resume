@@ -18,6 +18,7 @@ const STATUS_BADGE: Record<ResumeListItemStatus, { readonly key: string; readonl
 
 /**
  * Toolbar of the CV editor, one row: the Visual / ATS switch, the selected CV's status and file, and Export PDF.
+ * On a phone a row above it goes back to the CV list and names the CV.
  */
 @Component({
   selector: 'mr-document-header',
@@ -32,6 +33,8 @@ export class DocumentHeader {
   /** An export is running: the button waits. */
   readonly exporting = input(false);
   readonly exportPdf = output();
+  /** Back to the CV list, which is a screen of its own on a phone. */
+  readonly back = output();
 
   protected readonly badge = computed(() => {
     const resume = this.resume();

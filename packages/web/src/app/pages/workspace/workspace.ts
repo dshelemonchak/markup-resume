@@ -96,6 +96,13 @@ export class Workspace {
     return slug ? this.api.documentUrl(slug, this.api.revision(), this.mode()) : null;
   });
 
+  /**
+   * The one pane a phone shows: the CV list, or the selected CV. Without a CV to show, the document area takes
+   * the screen, as it holds the way to sign in or to connect Claude. Wider screens show both.
+   */
+  protected readonly phonePane = signal<'list' | 'document'>('list');
+  protected readonly documentShown = computed(() => this.phonePane() === 'document' || !this.documentSrc());
+
   protected readonly exporting = signal(false);
   protected readonly exportProblems = signal<readonly PdfProblemDto[]>([]);
   protected readonly exportFailure = signal<string | null>(null);
@@ -146,6 +153,11 @@ export class Workspace {
     } finally {
       this.exporting.set(false);
     }
+  }
+
+  protected openResume(slug: string): void {
+    this.selectedSlug.set(slug);
+    this.phonePane.set('document');
   }
 
   protected async signOut(): Promise<void> {

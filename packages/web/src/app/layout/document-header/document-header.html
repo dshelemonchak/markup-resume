@@ -10,6 +10,16 @@
     </mr-segmented>
 
     @if (resume(); as resume) {
+      <!-- On a phone the list is a screen of its own: the way back to it and the CV's name head the toolbar. -->
+      <div class="phone-title">
+        <mr-button variant="ghost" [label]="'header.back' | transloco" (click)="back.emit()">
+          <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        </mr-button>
+        <span class="phone-title-text" aria-hidden="true">
+          <span class="phone-title-name mr-text-card-title">{{ resume.title }}</span>
+          <span class="phone-title-slug mr-text-caption mr-text-mono">{{ resume.slug }}</span>
+        </span>
+      </div>
       <!-- The title is the selected row in the CV list; here it names the page for assistive technology. -->
       <h1 class="visually-hidden">{{ resume.title }}</h1>
       @if (badge(); as badge) {
