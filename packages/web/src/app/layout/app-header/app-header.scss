@@ -79,6 +79,58 @@
   }
 }
 
+// Claude's connection, a pill next to the account (DESIGN.md: a dot with a label).
+.claude {
+  flex: none;
+}
+
+.claude-content {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--mr-item-selected-border);
+  border-radius: 22px;
+  background: var(--mr-item-selected-bg);
+  color: var(--bs-secondary-color);
+  white-space: nowrap;
+
+  &:hover {
+    color: var(--bs-body-color);
+  }
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  // Not connected: an empty ring; connected: a green dot.
+  box-sizing: border-box;
+  border: 2px solid var(--bs-gray-500);
+  border-radius: 50%;
+
+  &.on {
+    border: 0;
+    background: var(--mr-connected);
+  }
+}
+
+// Up to a tablet the pill shrinks to the dot and "Claude"; the full status stays in its accessible name.
+.claude-full {
+  display: none;
+}
+
+@include media-breakpoint-up(xl) {
+  .claude-short {
+    display: none;
+  }
+
+  .claude-full {
+    display: inline;
+  }
+}
+
 .brand,
 .nav-link,
 .account {
@@ -92,6 +144,8 @@
 @include media-breakpoint-down(md) {
   .app-header {
     flex-wrap: nowrap;
+    gap: 8px;
+    padding-inline: 12px;
   }
 
   .nav {
@@ -100,5 +154,13 @@
 
   .brand {
     flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  // The name gives way to Claude's status and the account.
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }

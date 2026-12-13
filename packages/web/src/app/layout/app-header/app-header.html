@@ -17,6 +17,26 @@
     }
   </nav>
 
+  <mr-button
+    class="claude"
+    variant="plain"
+    [title]="claude().description"
+    haspopup="dialog"
+    (click)="connectClaude.emit()"
+  >
+    <span class="visually-hidden">{{ claude().description }}</span>
+    <span class="claude-content mr-text-small" aria-hidden="true">
+      <span class="dot" [class.on]="claude().connected"></span>
+      <span class="claude-short">{{ 'claude.short' | transloco }}</span>
+      <span class="claude-full">
+        {{ claude().label }}
+        @if (claude().lastUsed; as lastUsed) {
+          · {{ lastUsed }}
+        }
+      </span>
+    </span>
+  </mr-button>
+
   <a
     class="account mr-text-small"
     routerLink="/account"

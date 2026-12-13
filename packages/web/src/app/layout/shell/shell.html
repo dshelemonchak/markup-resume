@@ -1,7 +1,8 @@
 <div class="shell">
-  <mr-app-header [userName]="userName()" />
+  <mr-app-header [userName]="userName()" [claude]="claude.status()" (connectClaude)="connectClaude.open()" />
   <div class="content">
     <router-outlet />
   </div>
   <mr-tab-bar class="tab-bar" />
 </div>
+<mr-connect-claude #connectClaude [sessions]="claude.sessionLines()" />
