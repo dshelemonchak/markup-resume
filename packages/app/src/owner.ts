@@ -1,5 +1,4 @@
-// For the composition roots: the user that tools without a sign-in of their own act for (pnpm seed,
-// pnpm import:files, pnpm claim:local-resumes, and MCP in a local run), named by OWNER_GITHUB_ID (ADR-0027, ADR-0028).
+// For the composition root: the user MCP acts for in a local run, named by OWNER_GITHUB_ID (ADR-0027, ADR-0028).
 import type { Kysely } from 'kysely';
 import type { Database } from './adapters/postgres-storage/database.ts';
 import { PostgresUserRepository } from './adapters/postgres-storage/postgres-user-repository.ts';
@@ -30,13 +29,4 @@ export async function findOwner(
     };
   }
   return { kind: 'found', user };
-}
-
-/** The owner; a tool that cannot work without one stops with what to do. */
-export async function requireOwner(db: Kysely<Database>): Promise<User> {
-  const owner = await findOwner(db);
-  if (owner.kind === 'missing') {
-    throw new Error(owner.reason);
-  }
-  return owner.user;
 }

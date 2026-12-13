@@ -1,10 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { type Kysely, sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { CanonicalResumeHtml, ExternalIdentity } from '../../domain/index.ts';
-import { claimLocalResumes } from './claim-local-resumes.ts';
+import type { ExternalIdentity } from '../../domain/index.ts';
 import { createDatabase, type Database } from './database.ts';
-import { PostgresResumeRepository } from './postgres-resume-repository.ts';
 import { PostgresSessionRepository } from './postgres-session-repository.ts';
 import { PostgresUserRepository } from './postgres-user-repository.ts';
 import { migrateToLatest } from './run-migrations.ts';
@@ -169,52 +167,5 @@ describe('PostgresSessionRepository', () => {
       }),
     ).toBe(2);
     expect(await sessions.findActive(hash('active'), { now, idleSince: new Date(0) })).not.toBeNull();
-  });
-});
-
-describe('claimLocalResumes', () => {
-  const html = '<!doctype html><html><body>CV</body></html>' as CanonicalResumeHtml;
-  const resume = (slug: string) => ({
-    slug,
-    title: slug,
-    html,
-    template: { name: 'classic', version: '0.0.3' },
-    author: 'system' as const,
-  });
-
-  async function localOwnerWith(...slugs: string[]) {
-    const local = await db
-      .insertInto('users')
-      .values({ name: 'Local user' })
-      .returning('id')
-      .executeTakeFirstOrThrow();
-    for (const slug of slugs) {
-      await new PostgresResumeRepository(db, local.id).create(resume(slug));
-    }
-    return local.id;
-  }
-
-  it('moves the local owner’s CVs to the signed-in user and removes the local owner', async () => {
-    const alex = await createAlex();
-    await localOwnerWith('first', 'second');
-
-    expect(await claimLocalResumes(db, alex.id)).toEqual({ kind: 'claimed', resumes: 2 });
-    const mine = await new PostgresResumeRepository(db, alex.id).list();
-    expect(mine.map((item) => item.slug).sort()).toEqual(['first', 'second']);
-    expect(await db.selectFrom('users').select('name').execute()).toEqual([{ name: 'Alex' }]);
-  });
-
-  it('moves nothing when the user already has one of the slugs, and says which', async () => {
-    const alex = await createAlex();
-    await new PostgresResumeRepository(db, alex.id).create(resume('first'));
-    const local = await localOwnerWith('first', 'second');
-
-    expect(await claimLocalResumes(db, alex.id)).toEqual({ kind: 'slug-conflicts', slugs: ['first'] });
-    expect(await new PostgresResumeRepository(db, local).list()).toHaveLength(2);
-  });
-
-  it('has nothing to claim without a local owner', async () => {
-    const alex = await createAlex();
-    expect(await claimLocalResumes(db, alex.id)).toEqual({ kind: 'nothing-to-claim' });
   });
 });
