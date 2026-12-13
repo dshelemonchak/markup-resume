@@ -9,12 +9,6 @@ CV in Chromium and checks the PDF with poppler, both installed in the image. `GE
 UI listens on. Signing in with GitHub is here too (`/auth/github`, its callback and `POST /auth/logout`); the Node
 app reads the sessions it starts.
 
-While MCP still answers Claude from the Node app, that app does not write CVs itself: it calls
-`POST /internal/resumes` and `POST /internal/resumes/{address}/document` here, naming the user it has already
-authenticated. So every write goes through this server's validation, revisions and event stream. The routes are
-reachable only from the Docker network — Caddy routes no `/internal` path — and they go away with the Node MCP
-server (`packages/app/src/adapters/java-server-writer`).
-
 ## Commands
 
 From the repository root:
