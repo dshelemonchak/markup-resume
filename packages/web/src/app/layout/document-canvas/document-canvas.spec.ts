@@ -42,6 +42,32 @@ describe('DocumentCanvas', () => {
     expect(reported.at(-1)).toEqual({ pages: 1, font: null, scale: 1.5 });
   });
 
+  it('keeps the pinched point of the sheet in place as the zoom changes', async () => {
+    const { fixture, root } = await render();
+    const viewport = root.querySelector<HTMLElement>('.viewport')!;
+    const sheet = root.querySelector<HTMLElement>('.sheet')!;
+    // jsdom has no layout: the sheet starts at (100, 50) in the app window and moves as the canvas scrolls.
+    let scroll = { left: 0, top: 0 };
+    Object.defineProperties(viewport, {
+      scrollLeft: { get: () => scroll.left, set: (left: number) => (scroll = { ...scroll, left }) },
+      scrollTop: { get: () => scroll.top, set: (top: number) => (scroll = { ...scroll, top }) },
+    });
+    sheet.getBoundingClientRect = () =>
+      ({
+        left: 100 - scroll.left,
+        top: 50 - scroll.top,
+        width: Number.parseFloat(sheet.style.width),
+      }) as DOMRect;
+
+    // At 100% the point (400, 250) of the window is the document's (300, 200).
+    fixture.componentInstance.holdPoint({ x: 400, y: 250 });
+    fixture.componentRef.setInput('zoom', 2);
+    await fixture.whenStable();
+
+    // At 200% that point of the document is 600, 400 px into the sheet: scrolled to stay at (400, 250).
+    expect(scroll).toEqual({ left: 300, top: 200 });
+  });
+
   it('makes the frame as tall as the document, rounding a fractional height up so it never scrolls inside', async () => {
     const { fixture, root } = await render();
     const frame = root.querySelector('iframe')!;

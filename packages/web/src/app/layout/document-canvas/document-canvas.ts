@@ -4,6 +4,7 @@ import {
   DestroyRef,
   type ElementRef,
   afterNextRender,
+  afterRenderEffect,
   computed,
   effect,
   inject,
@@ -15,6 +16,7 @@ import {
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { DomSanitizer } from '@angular/platform-browser';
+import type { ZoomFocus } from '../../ui/pinch-zoom/pinch-zoom';
 import { type ZoomSetting, fitScale } from '../../ui/zoom';
 import type { PreviewMode } from '../preview-mode';
 import { type DocumentInfo, pageCount, primaryFontFamily } from '../document-info';
@@ -28,6 +30,10 @@ const PAGE = { width: 794, height: 1123 } as const;
  * second page. The ATS version is one column and runs longer by design, so it is not held to this.
  */
 const MAX_PAGES = 1;
+
+/** Zoom steps closer than this in time and space are one pinch, which keeps the point it began at. */
+const PINCH_PAUSE_MS = 400;
+const PINCH_MOVE_PX = 4;
 
 /**
  * Preview of one CV document. The CV is a standalone HTML file rendered in a sandboxed iframe,
@@ -55,6 +61,7 @@ export class DocumentCanvas {
 
   private readonly sanitizer = inject(DomSanitizer);
   private readonly viewport = viewChild.required<ElementRef<HTMLElement>>('viewport');
+  private readonly sheet = viewChild.required<ElementRef<HTMLElement>>('sheet');
   private readonly frame = viewChild.required<ElementRef<HTMLIFrameElement>>('frame');
 
   protected readonly pageWidth = PAGE.width;
@@ -65,6 +72,9 @@ export class DocumentCanvas {
   protected readonly contentHeight = signal<number>(PAGE.height);
   private readonly font = signal<string | null>(null);
   private stopWatchingSize: (() => void) | undefined;
+  /** A point of the document (in its own px) kept at a point of the app window while a pinch goes on. */
+  private held: { readonly document: ZoomFocus; readonly window: ZoomFocus; readonly at: number } | null =
+    null;
 
   protected readonly scale = computed(() => {
     const zoom = this.zoom();
@@ -96,7 +106,49 @@ export class DocumentCanvas {
     });
 
     effect(() => this.documentInfo.emit(this.info()));
+
+    // Once the sheet has its new size, scroll so the held point is back where it was.
+    afterRenderEffect(() => {
+      const scale = this.scale();
+      const held = this.held;
+      if (!held || performance.now() - held.at > PINCH_PAUSE_MS) {
+        return;
+      }
+      const sheet = this.sheet().nativeElement.getBoundingClientRect();
+      const viewport = this.viewport().nativeElement;
+      viewport.scrollLeft += sheet.left + held.document.x * scale - held.window.x;
+      viewport.scrollTop += sheet.top + held.document.y * scale - held.window.y;
+    });
     destroyRef.onDestroy(() => this.stopWatchingSize?.());
+  }
+
+  /**
+   * Keeps the document point now under `point` (in the app window) there as the scale changes: a pinch zooms into
+   * the place it is made at, and the sheet's other parts move out of view. A sheet narrower than the canvas stays
+   * centred and cannot be scrolled sideways, so the point may drift; a pinch keeps the point it began at, and the
+   * scroll brings it back once the sheet is wide enough.
+   */
+  holdPoint(point: ZoomFocus): void {
+    const now = performance.now();
+    const held = this.held;
+    const samePinch =
+      held !== null &&
+      now - held.at <= PINCH_PAUSE_MS &&
+      Math.hypot(point.x - held.window.x, point.y - held.window.y) <= PINCH_MOVE_PX;
+    if (samePinch) {
+      this.held = { ...held, window: point, at: now };
+      return;
+    }
+    const sheet = this.sheet().nativeElement.getBoundingClientRect();
+    const scale = sheet.width / PAGE.width;
+    if (!scale) {
+      return;
+    }
+    this.held = {
+      document: { x: (point.x - sheet.left) / scale, y: (point.y - sheet.top) / scale },
+      window: point,
+      at: now,
+    };
   }
 
   protected onLoad(): void {

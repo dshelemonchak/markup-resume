@@ -1,6 +1,11 @@
 <div class="canvas">
   <div #viewport class="viewport">
-    <div class="sheet" [style.width.px]="pageWidth * scale()" [style.height.px]="contentHeight() * scale()">
+    <div
+      #sheet
+      class="sheet"
+      [style.width.px]="pageWidth * scale()"
+      [style.height.px]="contentHeight() * scale()"
+    >
       <iframe
         #frame
         class="frame"
