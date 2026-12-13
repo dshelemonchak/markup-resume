@@ -1,67 +1,55 @@
-<dialog #dialog class="dialog" closedby="any" aria-labelledby="connect-claude-title">
-  <div class="content">
-    <div class="head">
-      <h2 id="connect-claude-title" class="title">{{ 'connectClaude.title' | transloco }}</h2>
-      <button
-        type="button"
-        class="btn btn-ghost close"
-        [attr.aria-label]="'dialog.close' | transloco"
-        (click)="close()"
-      >
-        <i class="bi bi-x-lg" aria-hidden="true"></i>
-      </button>
-    </div>
+<mr-dialog [heading]="'connectClaude.title' | transloco">
+  <p class="intro">{{ 'connectClaude.intro' | transloco }}</p>
 
-    <p class="intro">{{ 'connectClaude.intro' | transloco }}</p>
-
-    @if (sessions().length) {
-      <section class="section" aria-labelledby="connect-claude-connected">
-        <h3 id="connect-claude-connected" class="section-title">
-          {{ 'connectClaude.connectedNow' | transloco }}
-        </h3>
-        <ul class="sessions">
-          @for (session of sessions(); track session.id) {
-            <li>
-              <span class="dot" aria-hidden="true"></span>
-              {{ session.name }}
-              <span class="last-used">
-                ·
-                @if (session.lastUsed; as time) {
-                  {{ 'connectClaude.lastUsed' | transloco: { time } }}
-                } @else {
-                  {{ 'connectClaude.noToolCalls' | transloco }}
-                }
-              </span>
-            </li>
-          }
-        </ul>
-      </section>
-    }
-
-    <section class="section" aria-labelledby="connect-claude-desktop">
-      <h3 id="connect-claude-desktop" class="section-title">
-        {{ 'connectClaude.desktop.title' | transloco }}
+  @if (sessions().length) {
+    <section class="section" aria-labelledby="connect-claude-connected">
+      <h3 id="connect-claude-connected" class="section-title mr-text-body">
+        {{ 'connectClaude.connectedNow' | transloco }}
       </h3>
-      <ol class="steps">
-        <li [innerHTML]="'connectClaude.desktop.open' | transloco"></li>
-        <li>
-          {{ 'connectClaude.desktop.paste' | transloco }}
-          <mr-copy-block class="copy" [text]="mcpUrl" />
-        </li>
-        <li>{{ 'connectClaude.desktop.signIn' | transloco }}</li>
-      </ol>
+      <ul class="sessions">
+        @for (session of sessions(); track session.id) {
+          <li>
+            <span class="dot" aria-hidden="true"></span>
+            {{ session.name }}
+            <span class="last-used">
+              ·
+              @if (session.lastUsed; as time) {
+                {{ 'connectClaude.lastUsed' | transloco: { time } }}
+              } @else {
+                {{ 'connectClaude.noToolCalls' | transloco }}
+              }
+            </span>
+          </li>
+        }
+      </ul>
     </section>
+  }
 
-    <section class="section" aria-labelledby="connect-claude-code">
-      <h3 id="connect-claude-code" class="section-title">{{ 'connectClaude.code.title' | transloco }}</h3>
-      <p>{{ 'connectClaude.code.run' | transloco }}</p>
-      <mr-copy-block class="copy" [text]="claudeCodeCommand" />
-      <p class="sign-in" [innerHTML]="'connectClaude.code.signIn' | transloco"></p>
-    </section>
+  <section class="section" aria-labelledby="connect-claude-desktop">
+    <h3 id="connect-claude-desktop" class="section-title mr-text-body">
+      {{ 'connectClaude.desktop.title' | transloco }}
+    </h3>
+    <ol class="steps">
+      <li [innerHTML]="'connectClaude.desktop.open' | transloco"></li>
+      <li>
+        {{ 'connectClaude.desktop.paste' | transloco }}
+        <mr-copy-block class="copy" [text]="mcpUrl" />
+      </li>
+      <li>{{ 'connectClaude.desktop.signIn' | transloco }}</li>
+    </ol>
+  </section>
 
-    <div class="ask">
-      <p>{{ 'connectClaude.ask' | transloco }}</p>
-      <p class="prompt">{{ 'connectClaude.prompt' | transloco }}</p>
-    </div>
+  <section class="section" aria-labelledby="connect-claude-code">
+    <h3 id="connect-claude-code" class="section-title mr-text-body">
+      {{ 'connectClaude.code.title' | transloco }}
+    </h3>
+    <p>{{ 'connectClaude.code.run' | transloco }}</p>
+    <mr-copy-block class="copy" [text]="claudeCodeCommand" />
+    <p class="sign-in" [innerHTML]="'connectClaude.code.signIn' | transloco"></p>
+  </section>
+
+  <div class="ask mr-text-small">
+    <p>{{ 'connectClaude.ask' | transloco }}</p>
+    <p class="prompt mr-text-body">{{ 'connectClaude.prompt' | transloco }}</p>
   </div>
-</dialog>
+</mr-dialog>

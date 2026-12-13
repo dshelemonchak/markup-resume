@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Button } from '../../ui/button/button';
 import { DummyMark } from '../../ui/dummy-mark/dummy-mark';
 import { GlassPanel } from '../../ui/glass-panel/glass-panel';
 import { ZoomControl } from '../../ui/zoom-control/zoom-control';
@@ -16,7 +17,7 @@ import { RELEASE_VERSION } from '../../version';
  */
 @Component({
   selector: 'mr-document-footer',
-  imports: [DummyMark, GlassPanel, TranslocoPipe, ZoomControl],
+  imports: [Button, DummyMark, GlassPanel, TranslocoPipe, ZoomControl],
   templateUrl: './document-footer.html',
   styleUrl: './document-footer.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,0 +1,11 @@
+<dialog #dialog class="dialog mr-text-body" closedby="any" [attr.aria-labelledby]="headingId">
+  <div class="content">
+    <div class="head">
+      <h2 class="title mr-text-section" [id]="headingId">{{ heading() }}</h2>
+      <mr-button class="close" variant="ghost" [label]="'dialog.close' | transloco" (click)="close()">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </mr-button>
+    </div>
+    <ng-content />
+  </div>
+</dialog>

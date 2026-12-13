@@ -52,7 +52,7 @@ describe('DocumentHeader', () => {
     const { fixture, root } = await render(CV);
     let asked = 0;
     fixture.componentInstance.exportPdf.subscribe(() => asked++);
-    const button = () => root.querySelector<HTMLButtonElement>('.export')!;
+    const button = () => root.querySelector<HTMLButtonElement>('.export button')!;
     button().click();
     expect(asked).toBe(1);
 
@@ -64,6 +64,6 @@ describe('DocumentHeader', () => {
 
   it('cannot export without a selected CV', async () => {
     const { root } = await render(null);
-    expect(root.querySelector<HTMLButtonElement>('.export')!.disabled).toBe(true);
+    expect(root.querySelector<HTMLButtonElement>('.export button')!.disabled).toBe(true);
   });
 });

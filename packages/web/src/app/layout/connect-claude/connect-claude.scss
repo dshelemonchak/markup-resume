@@ -1,37 +1,3 @@
-.dialog {
-  width: min(560px, calc(100vw - 32px));
-  max-height: calc(100vh - 32px);
-  padding: 0;
-  border: 0;
-  border-radius: 12px;
-  background: var(--bs-body-bg);
-  color: var(--bs-body-color);
-  box-shadow: var(--mr-shadow-dialog);
-
-  &::backdrop {
-    background: var(--mr-backdrop);
-    backdrop-filter: blur(2px);
-  }
-}
-
-.content {
-  padding: 20px 24px 24px;
-  font-size: 14px;
-}
-
-.head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-
-.title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-}
-
 .intro {
   color: var(--bs-secondary-color);
 }
@@ -46,8 +12,7 @@
 
 .section-title {
   margin: 0 0 6px;
-  font-size: 14px;
-  font-weight: 600;
+  font-weight: var(--mr-font-weight-semibold);
 }
 
 .steps {
@@ -78,7 +43,6 @@
 
   p {
     margin: 0;
-    font-size: 13px;
     color: var(--bs-secondary-color);
   }
 
@@ -87,7 +51,6 @@
     border-radius: 14px 14px 14px 4px;
     background: var(--mr-bubble-bg);
     color: var(--mr-bubble-text);
-    font-size: 14px;
   }
 }
 
@@ -115,11 +78,4 @@
   .last-used {
     color: var(--bs-secondary-color);
   }
-}
-
-.close {
-  flex: none;
-  width: 36px;
-  height: 36px;
-  padding: 0;
 }
