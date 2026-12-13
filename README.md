@@ -63,11 +63,10 @@ credentials and your GitHub user id.
 ```bash
 docker compose up --build --wait dev db
 docker compose exec dev pnpm install --frozen-lockfile
-docker compose up -d app web
-docker compose exec dev pnpm seed   # a fictional sample CV
+docker compose up -d app-java web
 ```
 
-The UI is at http://localhost:4200, MCP at http://localhost:3000/mcp. Claude Code picks up the MCP server from
+The UI is at http://localhost:4200, MCP at http://localhost:3001/mcp. Claude Code picks up the MCP server from
 [.mcp.json](.mcp.json); locally it needs no sign-in and works on the CVs of the user in `OWNER_GITHUB_ID`.
 
 Checks: `docker compose exec dev pnpm check` (lint, types, unit tests) and `pnpm test:db` (PostgreSQL tests).

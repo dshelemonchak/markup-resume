@@ -99,8 +99,6 @@ services:
       - caddy-data:/data
       - caddy-config:/config
     depends_on:
-      app:
-        condition: service_healthy
       server:
         condition: service_healthy
     restart: unless-stopped

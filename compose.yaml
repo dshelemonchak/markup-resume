@@ -1,7 +1,6 @@
 # Development environment. Usage:
 #   docker compose up -d dev                     start the toolbox container
 #   docker compose exec dev pnpm install         install dependencies
-#   docker compose exec dev pnpm seed            put the template's example CV into ./data
 #   docker compose exec dev pnpm check           lint, format, typecheck, tests
 #   docker compose up -d app                     API on http://localhost:3000/api/v1, MCP for Claude on /mcp
 #   docker compose up web                        Angular dev server on http://localhost:4200 (proxies /api to app,
@@ -19,14 +18,9 @@ x-workspace: &workspace
   working_dir: /workspace
   volumes:
     - .:/workspace
-    - ./data:/data
   environment:
-    # Where pnpm import:files reads CVs that an earlier version kept as files.
-    LEGACY_RESUME_DIR: /data
     # The dev toolbox reaches the database too, e.g. to generate table types (pnpm db:types).
     DATABASE_URL: postgres://markup:markup@db:5432/markup
-    # Whose CVs pnpm seed, import:files and claim:local-resumes act for (ADR-0027), from .env.
-    OWNER_GITHUB_ID: ${OWNER_GITHUB_ID:-}
   # Chromium needs more shared memory than Docker's 64 MB default.
   shm_size: 1gb
 
@@ -80,7 +74,6 @@ services:
     <<: *workspace
     command: pnpm --filter @markup-resume/web start --host 0.0.0.0 --port 4200
     depends_on:
-      - app
       - app-java
     ports:
       - '4200:4200'
@@ -100,8 +93,8 @@ services:
     extra_hosts:
       - host.docker.internal:host-gateway
 
-  # The Java server on the same database as app, on http://localhost:3001/api/health. The web dev server proxies the
-  # routes it has taken over to it, so it runs next to app.
+  # The Java server on the same database as app, on http://localhost:3001/api/health: the API, sign-in, OAuth and MCP
+  # (http://localhost:3001/mcp). The web dev server proxies all of them to it.
   app-java:
     build:
       context: .

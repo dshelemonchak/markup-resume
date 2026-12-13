@@ -6,6 +6,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,5 +61,16 @@ public class SessionService {
         Optional<Session> session = sessionRepository.findActive(hash.get(), now, SessionRules.idleCutoff(now));
         session.filter(live -> SessionRules.needsTouch(live, now)).ifPresent(live -> live.touch(now));
         return session.map(Session::getUser).map(CurrentUser::of);
+    }
+
+    /** Deletes the sessions that ended, by expiry or idleness, more than {@link SessionRules#ENDED_RETENTION} ago. */
+    // On the hour rather than at start: a starting context, tests with mocked repositories included, runs nothing.
+    @Scheduled(cron = "0 0 * * * *")
+    @Transactional
+    public void deleteEnded() {
+        Instant now = clock.instant();
+        sessionRepository.deleteEnded(
+                now.minus(SessionRules.ENDED_RETENTION),
+                SessionRules.idleCutoff(now).minus(SessionRules.ENDED_RETENTION));
     }
 }

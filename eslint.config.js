@@ -14,6 +14,7 @@ export default defineConfig(
       '**/.angular/',
       '**/coverage/',
       '.pnpm-store/',
+      '**/.claude/',
       'data/',
       'reference/',
       'docs/',

@@ -32,4 +32,12 @@ class NodeSchemaBaselineIT {
                         "select count(*) from flyway_schema_history where type = 'BASELINE'", Integer.class))
                 .isEqualTo(1);
     }
+
+    @Test
+    void dropsTheOAuthTablesOfTheNodeApp() {
+        assertThat(jdbc.queryForList(
+                        "select table_name from information_schema.tables where table_name like 'oauth\\_%'",
+                        String.class))
+                .isEmpty();
+    }
 }
