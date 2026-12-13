@@ -107,6 +107,8 @@ export class Workspace {
   protected readonly exportProblems = signal<readonly PdfProblemDto[]>([]);
   protected readonly exportFailure = signal<string | null>(null);
   private readonly exportReport = viewChild.required(ExportReport);
+  /** The preview, while a CV is shown: a pinch over the document column zooms into its place on the sheet. */
+  protected readonly canvas = viewChild(DocumentCanvas);
 
   protected readonly mode = signal<PreviewMode>('visual');
   protected readonly zoom = signal<ZoomSetting>('fit');

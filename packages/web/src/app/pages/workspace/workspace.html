@@ -14,6 +14,7 @@
     class="document-column"
     mrPinchZoom
     [(zoom)]="zoom"
+    (zoomFocus)="canvas()?.holdPoint($event)"
     [scale]="documentInfo()?.scale ?? 1"
     [style.--mr-header-height.px]="headerHeight()"
     [style.--mr-footer-height.px]="footerHeight()"
