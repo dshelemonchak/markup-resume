@@ -1,0 +1,51 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+}
+
+.top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+
+  time {
+    flex: none;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.company,
+.position {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.company {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.position {
+  color: var(--bs-secondary-color);
+  font-size: 14px;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.muted {
+  color: var(--mr-text-muted);
+}

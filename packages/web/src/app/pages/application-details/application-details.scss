@@ -1,0 +1,115 @@
+@use '../../../styles/breakpoints' as *;
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px;
+  font-size: 14px;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.heading {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.position {
+  margin: 4px 0 0;
+  color: var(--bs-secondary-color);
+}
+
+.close {
+  flex: none;
+  margin: -10px -10px 0 0;
+}
+
+.field,
+.sent {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  color: var(--mr-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.vacancy {
+  overflow-wrap: anywhere;
+}
+
+.control {
+  min-height: 44px;
+  border-color: var(--mr-control-border);
+  background-color: var(--mr-input-bg);
+  font-size: 14px;
+}
+
+.letter {
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.note {
+  margin: 0;
+  color: var(--mr-text-muted);
+  font-size: 13px;
+  font-style: italic;
+}
+
+.sent {
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--mr-item-selected-border);
+  border-radius: 10px;
+  background: var(--mr-item-selected-bg);
+
+  p {
+    margin: 0;
+  }
+}
+
+.revision-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.revision {
+  font-family: var(--bs-font-monospace);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--mr-text-muted);
+  font-size: 13px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+// Phone: 16 px text keeps iOS from zooming into a focused field.
+@include media-breakpoint-down(md) {
+  .control {
+    font-size: 16px;
+  }
+}

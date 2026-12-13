@@ -1,0 +1,10 @@
+<label class="visually-hidden" [for]="id">{{ label() }}</label>
+<input
+  #field
+  type="search"
+  class="form-control"
+  [id]="id"
+  [placeholder]="placeholder() ?? label()"
+  [value]="value()"
+  (input)="value.set(field.value)"
+/>

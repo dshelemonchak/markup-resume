@@ -45,6 +45,17 @@ them; ask if a check needs one.
 - **Web:** one component per folder; helpers and nested components sit next to the folder, not inside it.
   Selector prefix `mr`. Mark unfinished UI with the `mrDummy` directive. Every UI string goes through Transloco
   (`public/i18n/en.json`); `pnpm i18n` fails on missing or unused keys.
+  - A component's template is its own `.html` file (`templateUrl`), never an inline `template:`.
+  - No `:host` styles and no `host: {…}` bindings. Style classes on elements of the component's own template (give
+    it a root element with a class when it needs one); a parent sizes or hides a child with its own class on the
+    child's tag.
+  - Buttons are `<mr-button>` (`ui/button`, variants `primary`, `secondary`, `ghost`, `chip`, `plain`), never a bare
+    `<button>`.
+  - What the design shows will repeat, and every wrapper around it, is a component from the start: a sheet, filter
+    chips, a search field, a table row, a card, a chip. A table row or list card is clickable as a whole.
+  - Breakpoints come from Bootstrap's mixins (`@use '…/styles/breakpoints' as *`): `media-breakpoint-down(md)` for
+    a phone, `media-breakpoint-down(xl)` up to a tablet, `media-breakpoint-up(xl)` for wide screens; no pixel
+    values in media queries.
 - **Templates:** a template is `template.css`, `schema.json` (allowed classes and nesting), `rules.md` (the same
   rules for Claude) and `example.html`; a test keeps them consistent. CV documents use the `resume-` class and
   `resume:*` meta namespace. Any change to a template's files bumps its version (`TEMPLATES` in

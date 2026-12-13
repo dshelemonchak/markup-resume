@@ -1,0 +1,84 @@
+<div class="details">
+  <div class="head">
+    <div class="heading">
+      <h2 [id]="id + '-title'" class="title">{{ application().company }}</h2>
+      <p class="position">{{ application().position }}</p>
+    </div>
+    <mr-application-status-chip [status]="application().status" />
+    @if (closable()) {
+      <mr-button
+        class="close"
+        variant="ghost"
+        [label]="'applications.details.close' | transloco"
+        (click)="closeDetails.emit()"
+      >
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </mr-button>
+    }
+  </div>
+
+  <div class="field">
+    <span class="label">{{ 'applications.details.vacancy' | transloco }}</span>
+    <a class="vacancy" [href]="application().vacancyUrl" target="_blank" rel="noopener">{{
+      application().vacancyUrl
+    }}</a>
+  </div>
+
+  <!-- Placeholder: changing the status needs the applications API. -->
+  <div class="field" mrDummy>
+    <label class="label" [for]="id + '-status'">{{ 'applications.details.status' | transloco }}</label>
+    <select class="form-select control" [id]="id + '-status'">
+      @for (status of statuses; track status) {
+        <option [value]="status" [selected]="status === application().status">
+          {{ 'applications.status.' + status | transloco }}
+        </option>
+      }
+    </select>
+  </div>
+
+  <div class="sent">
+    <span class="label">{{ 'applications.details.cvSent' | transloco }}</span>
+    @if (application().sentRevision; as revision) {
+      <p class="revision-line">
+        <span class="revision">{{ revision }}</span>
+        <span class="muted">{{ 'applications.details.frozen' | transloco }}</span>
+      </p>
+      <div class="actions">
+        <mr-button mrDummy>
+          {{ 'applications.details.openRevision' | transloco }}
+        </mr-button>
+        <mr-button mrDummy>
+          {{ 'applications.details.downloadPdf' | transloco }}
+        </mr-button>
+      </div>
+    } @else {
+      <p class="nothing-sent">{{ 'applications.details.nothingSent' | transloco }}</p>
+      <div class="actions">
+        <mr-button mrDummy>
+          {{ 'applications.details.attach' | transloco }}
+        </mr-button>
+      </div>
+    }
+  </div>
+
+  <!-- Placeholder: the letter is not saved until the applications API exists. -->
+  <div class="field" mrDummy>
+    <label class="label" [for]="id + '-letter'">{{ 'applications.details.letter' | transloco }}</label>
+    <textarea
+      class="form-control control letter"
+      rows="7"
+      [id]="id + '-letter'"
+      [placeholder]="'applications.details.letterPlaceholder' | transloco"
+    ></textarea>
+    <p class="note">{{ 'applications.details.letterNote' | transloco }}</p>
+  </div>
+
+  <div class="actions">
+    <mr-button mrDummy>
+      {{ 'applications.details.exportLetter' | transloco }}
+    </mr-button>
+    <mr-button mrDummy>
+      {{ 'applications.details.copyLetter' | transloco }}
+    </mr-button>
+  </div>
+</div>

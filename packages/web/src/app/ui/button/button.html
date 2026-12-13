@@ -1,0 +1,13 @@
+<button
+  [type]="type()"
+  [class]="classes()"
+  [class.full-width]="fullWidth()"
+  [class.icon-only]="label() !== null && !fullWidth()"
+  [disabled]="disabled()"
+  [attr.aria-label]="label()"
+  [attr.aria-pressed]="pressed()"
+  [attr.aria-current]="current()"
+  [attr.aria-haspopup]="haspopup()"
+>
+  <ng-content />
+</button>

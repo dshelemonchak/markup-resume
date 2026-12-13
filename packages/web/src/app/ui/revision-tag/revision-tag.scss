@@ -1,0 +1,10 @@
+.revision-tag {
+  display: inline-block;
+  padding: 2px 7px;
+  border: 1px solid var(--mr-chip-border);
+  border-radius: 6px;
+  background: var(--mr-chip-bg);
+  font-family: var(--bs-font-monospace);
+  font-size: 12px;
+  white-space: nowrap;
+}

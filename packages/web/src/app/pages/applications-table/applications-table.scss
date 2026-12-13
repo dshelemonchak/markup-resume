@@ -1,0 +1,53 @@
+@use '../../../styles/breakpoints' as *;
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+th {
+  padding: 10px 12px;
+  color: var(--mr-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+
+  &:first-child {
+    padding-left: 20px;
+  }
+
+  &:last-child {
+    padding-right: 20px;
+  }
+}
+
+.updated {
+  text-align: right;
+}
+
+// The whole row opens its application.
+.row {
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mr-item-hover-bg);
+  }
+}
+
+@include media-breakpoint-up(xl) {
+  .tablet-only {
+    display: none;
+  }
+
+  .row.selected {
+    background: var(--mr-selected-bg);
+  }
+}
+
+// Tablet: Company and Position share a column, the Letter column goes (see the row).
+@include media-breakpoint-down(xl) {
+  .wide-only {
+    display: none;
+  }
+}

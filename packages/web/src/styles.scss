@@ -9,3 +9,18 @@ html,
 body {
   height: 100%;
 }
+
+// A phone's bottom sheet raised to full height (ui/sheet): the app behind it recedes, as behind an iOS page
+// sheet. The modal dialog sits in the top layer, so the transform does not move it.
+html.mr-sheet-raised {
+  &,
+  body {
+    background: #000;
+  }
+
+  mr-shell {
+    transform: translateY(12px) scale(0.92);
+    transform-origin: 50% 0;
+    border-radius: 12px;
+  }
+}

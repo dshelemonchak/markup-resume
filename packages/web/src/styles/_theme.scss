@@ -146,6 +146,8 @@
 
   // Layout rhythm.
   --mr-gap: 12px;
+  // Height of a bar: the app header, the collapsed sheet on a phone.
+  --mr-bar-height: 56px;
 }
 
 // Dark theme: neutral graphite greys, close to macOS, without a blue cast. Bootstrap's own dark greys are

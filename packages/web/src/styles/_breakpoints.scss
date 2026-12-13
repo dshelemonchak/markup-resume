@@ -1,0 +1,9 @@
+// Bootstrap's breakpoint mixins for component styles; nothing here reaches the CSS.
+// The signed-in screens: a phone below md (768 px), a tablet below xl (1200 px), wide from xl.
+//   @use '<path>/styles/breakpoints' as *;
+//   @include media-breakpoint-down(md) { … }   phone
+//   @include media-breakpoint-down(xl) { … }   phone and tablet
+//   @include media-breakpoint-up(xl) { … }     wide
+@import 'bootstrap/scss/functions';
+@import 'bootstrap/scss/variables';
+@import 'bootstrap/scss/mixins/breakpoints';
