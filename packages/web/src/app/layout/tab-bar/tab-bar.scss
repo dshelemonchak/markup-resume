@@ -19,11 +19,11 @@
   height: var(--mr-bar-height);
   border-radius: 10px;
   color: var(--bs-secondary-color);
-  font-size: 11px;
+  font-size: var(--mr-font-size-xs);
   text-decoration: none;
 
   .bi {
-    font-size: 20px;
+    font-size: var(--mr-icon-size);
   }
 
   &:active {
@@ -32,7 +32,7 @@
 
   &.active {
     color: var(--mr-accent);
-    font-weight: 600;
+    font-weight: var(--mr-font-weight-semibold);
   }
 
   &:focus-visible {

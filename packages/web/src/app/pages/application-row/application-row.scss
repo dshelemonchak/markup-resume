@@ -20,13 +20,12 @@ td {
 }
 
 .company {
-  font-weight: 600;
+  font-weight: var(--mr-font-weight-semibold);
 }
 
 .position {
   display: block;
   color: var(--bs-secondary-color);
-  font-size: 13px;
 }
 
 .muted,

@@ -1,7 +1,7 @@
-<div class="details">
+<div class="details mr-text-body">
   <div class="head">
     <div class="heading">
-      <h2 [id]="id + '-title'" class="title">{{ application().company }}</h2>
+      <h2 [id]="id + '-title'" class="title mr-text-section">{{ application().company }}</h2>
       <p class="position">{{ application().position }}</p>
     </div>
     <mr-application-status-chip [status]="application().status" />
@@ -18,7 +18,7 @@
   </div>
 
   <div class="field">
-    <span class="label">{{ 'applications.details.vacancy' | transloco }}</span>
+    <span class="label mr-text-label">{{ 'applications.details.vacancy' | transloco }}</span>
     <a class="vacancy" [href]="application().vacancyUrl" target="_blank" rel="noopener">{{
       application().vacancyUrl
     }}</a>
@@ -26,7 +26,9 @@
 
   <!-- Placeholder: changing the status needs the applications API. -->
   <div class="field" mrDummy>
-    <label class="label" [for]="id + '-status'">{{ 'applications.details.status' | transloco }}</label>
+    <label class="label mr-text-label" [for]="id + '-status'">{{
+      'applications.details.status' | transloco
+    }}</label>
     <select class="form-select control" [id]="id + '-status'">
       @for (status of statuses; track status) {
         <option [value]="status" [selected]="status === application().status">
@@ -37,11 +39,11 @@
   </div>
 
   <div class="sent">
-    <span class="label">{{ 'applications.details.cvSent' | transloco }}</span>
+    <span class="label mr-text-label">{{ 'applications.details.cvSent' | transloco }}</span>
     @if (application().sentRevision; as revision) {
       <p class="revision-line">
-        <span class="revision">{{ revision }}</span>
-        <span class="muted">{{ 'applications.details.frozen' | transloco }}</span>
+        <span class="revision mr-text-card-title mr-text-mono">{{ revision }}</span>
+        <span class="muted mr-text-small">{{ 'applications.details.frozen' | transloco }}</span>
       </p>
       <div class="actions">
         <mr-button mrDummy>
@@ -63,14 +65,16 @@
 
   <!-- Placeholder: the letter is not saved until the applications API exists. -->
   <div class="field" mrDummy>
-    <label class="label" [for]="id + '-letter'">{{ 'applications.details.letter' | transloco }}</label>
+    <label class="label mr-text-label" [for]="id + '-letter'">{{
+      'applications.details.letter' | transloco
+    }}</label>
     <textarea
       class="form-control control letter"
       rows="7"
       [id]="id + '-letter'"
       [placeholder]="'applications.details.letterPlaceholder' | transloco"
     ></textarea>
-    <p class="note">{{ 'applications.details.letterNote' | transloco }}</p>
+    <p class="note mr-text-small">{{ 'applications.details.letterNote' | transloco }}</p>
   </div>
 
   <div class="actions">

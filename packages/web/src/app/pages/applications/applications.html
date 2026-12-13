@@ -1,7 +1,7 @@
 <main class="page" aria-labelledby="applications-title" [class.with-sheet]="sheetOpen()">
   <section class="panel">
     <div class="head">
-      <h1 id="applications-title" class="title">{{ 'nav.applications' | transloco }}</h1>
+      <h1 id="applications-title" class="title mr-text-page-title">{{ 'nav.applications' | transloco }}</h1>
       <!-- Placeholder: adding an application needs the applications API. -->
       <mr-button class="add" variant="primary" mrDummy>
         <i class="bi bi-plus-lg" aria-hidden="true"></i>
@@ -40,8 +40,8 @@
         }
       </ul>
     } @else {
-      <div class="empty">
-        <p class="empty-title">{{ 'applications.empty.title' | transloco }}</p>
+      <div class="empty mr-text-body">
+        <p class="empty-title mr-text-card-title">{{ 'applications.empty.title' | transloco }}</p>
         <p>{{ 'applications.empty.text' | transloco }}</p>
       </div>
     }

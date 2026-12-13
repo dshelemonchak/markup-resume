@@ -7,7 +7,7 @@ button {
   gap: 6px;
   min-width: 44px;
   min-height: 44px;
-  font-size: 14px;
+  font-size: var(--mr-font-size-body);
 
   &:focus-visible {
     outline: 2px solid var(--mr-accent);
@@ -31,8 +31,8 @@ button {
   border-radius: 8px;
   background: transparent;
   color: var(--bs-body-color);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--mr-font-size-small);
+  font-weight: var(--mr-font-weight-medium);
   white-space: nowrap;
 
   &:hover {
@@ -42,7 +42,7 @@ button {
   &[aria-pressed='true'] {
     border-color: var(--bs-body-color);
     background: var(--bs-body-bg);
-    font-weight: 600;
+    font-weight: var(--mr-font-weight-semibold);
   }
 }
 
@@ -71,6 +71,6 @@ button {
     border-color: var(--mr-chip-border);
     border-radius: 22px;
     background: var(--bs-body-bg);
-    font-size: 14px;
+    font-size: var(--mr-font-size-body);
   }
 }
