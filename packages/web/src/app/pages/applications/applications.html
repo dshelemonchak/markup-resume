@@ -48,9 +48,9 @@
   </section>
 
   @if (selected(); as application) {
-    <aside mr-glass-panel class="details-aside" [attr.aria-label]="'applications.details.label' | transloco">
+    <mr-glass-panel class="details-aside" element="aside" [label]="'applications.details.label' | transloco">
       <mr-application-details [application]="application" />
-    </aside>
+    </mr-glass-panel>
   }
 </main>
 

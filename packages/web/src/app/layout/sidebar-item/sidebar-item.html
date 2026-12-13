@@ -19,29 +19,36 @@
   <div
     class="item-menu"
     [class.open]="menuOpen()"
-    mr-glass-panel
-    variant="compact"
     ngbDropdown
     container="body"
     placement="bottom-end"
     (openChange)="menuOpen.set($event)"
   >
-    <button
-      type="button"
-      class="item-menu-btn"
-      ngbDropdownToggle
-      [attr.aria-label]="'sidebarItem.actions' | transloco: { title: item().title }"
-    >
-      <i class="bi bi-three-dots" aria-hidden="true"></i>
-    </button>
-    <div ngbDropdownMenu mr-glass-panel variant="compact" class="menu">
-      <button type="button" (click)="onTogglePinResume()" ngbDropdownItem>
-        {{ (item().pinned ? 'sidebarItem.unpin' : 'sidebarItem.pin') | transloco }}
-      </button>
-      <button mrDummy type="button" ngbDropdownItem>{{ 'sidebarItem.rename' | transloco }}</button>
-      <button mrDummy type="button" ngbDropdownItem class="danger">
-        {{ 'sidebarItem.delete' | transloco }}
-      </button>
+    <mr-glass-panel class="item-menu-glass" variant="compact">
+      <div class="item-menu-body">
+        <!-- A bare button: ngbDropdownToggle puts aria-expanded on its own element (AGENTS.md, exceptions). -->
+        <button
+          type="button"
+          class="item-menu-btn"
+          ngbDropdownToggle
+          [attr.aria-label]="'sidebarItem.actions' | transloco: { title: item().title }"
+        >
+          <i class="bi bi-three-dots" aria-hidden="true"></i>
+        </button>
+      </div>
+    </mr-glass-panel>
+    <div ngbDropdownMenu class="menu">
+      <mr-glass-panel variant="compact">
+        <div class="menu-items">
+          <button type="button" (click)="onTogglePinResume()" ngbDropdownItem>
+            {{ (item().pinned ? 'sidebarItem.unpin' : 'sidebarItem.pin') | transloco }}
+          </button>
+          <button mrDummy type="button" ngbDropdownItem>{{ 'sidebarItem.rename' | transloco }}</button>
+          <button mrDummy type="button" ngbDropdownItem class="danger">
+            {{ 'sidebarItem.delete' | transloco }}
+          </button>
+        </div>
+      </mr-glass-panel>
     </div>
   </div>
 </div>

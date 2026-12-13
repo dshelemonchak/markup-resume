@@ -69,6 +69,19 @@
   }
 }
 
+// The glass backing behind the menu button fills the menu area.
+.item-menu-glass {
+  width: 100%;
+  height: 100%;
+}
+
+.item-menu-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
 .item-menu-btn {
   display: flex;
   align-items: center;
@@ -99,9 +112,13 @@
 
 // The row's actions, on glass (DESIGN.md: menus are glass).
 .menu {
+  // The glass inside draws the surface; Bootstrap's menu only places it.
+  --bs-dropdown-bg: transparent;
+  --bs-dropdown-border-width: 0;
+  --bs-dropdown-border-radius: var(--mr-glass-radius-compact);
   --bs-dropdown-min-width: 168px;
-  --bs-dropdown-padding-x: 4px;
-  --bs-dropdown-padding-y: 4px;
+  --bs-dropdown-padding-x: 0;
+  --bs-dropdown-padding-y: 0;
   --bs-dropdown-item-padding-x: 10px;
   --bs-dropdown-item-padding-y: 0;
   --bs-dropdown-item-border-radius: 6px;
@@ -112,12 +129,14 @@
   --bs-dropdown-link-active-color: var(--bs-body-color);
   --bs-dropdown-link-active-bg: var(--mr-raised-pressed);
 
-  box-shadow: var(--mr-shadow-menu);
-
   button {
     display: flex;
     align-items: center;
     min-height: 36px;
+  }
+
+  .menu-items {
+    padding: 4px;
   }
 
   .danger {

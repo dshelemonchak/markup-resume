@@ -1,9 +1,11 @@
 <main class="page" aria-labelledby="in-development-title">
   <img class="screen" [src]="picture() + '-screen.svg'" alt="" />
-  <section mr-glass-panel class="teaser">
-    <img class="art" [src]="picture() + '.svg'" alt="" width="160" height="96" />
-    <h1 id="in-development-title" class="title">{{ titleKey() | transloco }}</h1>
-    <p class="text">{{ teaserKey() | transloco }}</p>
-    <span class="status">{{ 'inDevelopment.status' | transloco }}</span>
-  </section>
+  <mr-glass-panel class="teaser" element="section">
+    <div class="teaser-content">
+      <img class="art" [src]="picture() + '.svg'" alt="" width="160" height="96" />
+      <h1 id="in-development-title" class="title">{{ titleKey() | transloco }}</h1>
+      <p class="text">{{ teaserKey() | transloco }}</p>
+      <span class="status">{{ 'inDevelopment.status' | transloco }}</span>
+    </div>
+  </mr-glass-panel>
 </main>

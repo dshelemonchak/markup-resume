@@ -1,0 +1,55 @@
+<!-- One <ng-content> in a template: content cannot be projected into several branches of a @switch. -->
+<ng-template #content><ng-content /></ng-template>
+
+@switch (element()) {
+  @case ('aside') {
+    <aside
+      class="glass-panel"
+      [class.compact]="variant() === 'compact'"
+      [attr.aria-label]="label()"
+      [attr.aria-labelledby]="labelledBy()"
+    >
+      <ng-container [ngTemplateOutlet]="content" />
+    </aside>
+  }
+  @case ('header') {
+    <header
+      class="glass-panel"
+      [class.compact]="variant() === 'compact'"
+      [attr.aria-label]="label()"
+      [attr.aria-labelledby]="labelledBy()"
+    >
+      <ng-container [ngTemplateOutlet]="content" />
+    </header>
+  }
+  @case ('footer') {
+    <footer
+      class="glass-panel"
+      [class.compact]="variant() === 'compact'"
+      [attr.aria-label]="label()"
+      [attr.aria-labelledby]="labelledBy()"
+    >
+      <ng-container [ngTemplateOutlet]="content" />
+    </footer>
+  }
+  @case ('section') {
+    <section
+      class="glass-panel"
+      [class.compact]="variant() === 'compact'"
+      [attr.aria-label]="label()"
+      [attr.aria-labelledby]="labelledBy()"
+    >
+      <ng-container [ngTemplateOutlet]="content" />
+    </section>
+  }
+  @default {
+    <div
+      class="glass-panel"
+      [class.compact]="variant() === 'compact'"
+      [attr.aria-label]="label()"
+      [attr.aria-labelledby]="labelledBy()"
+    >
+      <ng-container [ngTemplateOutlet]="content" />
+    </div>
+  }
+}

@@ -1,27 +1,45 @@
-<aside mr-glass-panel class="sidebar" [attr.aria-label]="'sidebar.label' | transloco">
-  <!-- Placeholder: import is not implemented yet. -->
-  <button type="button" class="btn btn-outline-secondary btn-sm import" mrDummy>
-    <i class="bi bi-plus-lg" aria-hidden="true"></i>
-    {{ 'sidebar.importHtml' | transloco }}
-  </button>
+<mr-glass-panel element="aside" [label]="'sidebar.label' | transloco">
+  <div class="sidebar">
+    <!-- Placeholder: import is not implemented yet. -->
+    <button type="button" class="btn btn-outline-secondary btn-sm import" mrDummy>
+      <i class="bi bi-plus-lg" aria-hidden="true"></i>
+      {{ 'sidebar.importHtml' | transloco }}
+    </button>
 
-  <!-- Placeholder: search is not implemented yet. -->
-  <div mrDummy>
-    <label for="resume-search" class="visually-hidden">{{ 'sidebar.search' | transloco }}</label>
-    <input
-      id="resume-search"
-      type="search"
-      class="form-control form-control-sm search"
-      [placeholder]="'sidebar.search' | transloco"
-    />
-  </div>
+    <!-- Placeholder: search is not implemented yet. -->
+    <div mrDummy>
+      <label for="resume-search" class="visually-hidden">{{ 'sidebar.search' | transloco }}</label>
+      <input
+        id="resume-search"
+        type="search"
+        class="form-control form-control-sm search"
+        [placeholder]="'sidebar.search' | transloco"
+      />
+    </div>
 
-  <nav class="lists" [attr.aria-label]="'sidebar.listLabel' | transloco">
-    @if (pinned().length) {
-      <section class="group" aria-labelledby="sidebar-pinned">
-        <h2 id="sidebar-pinned" class="group-title">{{ 'sidebar.pinned' | transloco }}</h2>
+    <nav class="lists" [attr.aria-label]="'sidebar.listLabel' | transloco">
+      @if (pinned().length) {
+        <section class="group" aria-labelledby="sidebar-pinned">
+          <h2 id="sidebar-pinned" class="group-title">{{ 'sidebar.pinned' | transloco }}</h2>
+          <ul class="items">
+            @for (item of pinned(); track item.slug) {
+              <li>
+                <mr-sidebar-item
+                  [item]="item"
+                  (togglePinResume)="onTogglePinResume(item.slug)"
+                  [selected]="item.slug === selectedSlug()"
+                  (selectResume)="selectResume.emit($event)"
+                />
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section class="group" aria-labelledby="sidebar-all">
+        <h2 id="sidebar-all" class="group-title">{{ 'sidebar.allCvs' | transloco }}</h2>
         <ul class="items">
-          @for (item of pinned(); track item.slug) {
+          @for (item of others(); track item.slug) {
             <li>
               <mr-sidebar-item
                 [item]="item"
@@ -30,70 +48,54 @@
                 (selectResume)="selectResume.emit($event)"
               />
             </li>
+          } @empty {
+            @switch (listState()) {
+              @case ('loading') {
+                <li class="empty">{{ 'sidebar.empty.loading' | transloco }}</li>
+              }
+              @case ('signed-out') {
+                <li class="empty">{{ 'sidebar.empty.signedOut' | transloco }}</li>
+              }
+              @case ('unreachable') {
+                <li class="empty error">{{ 'sidebar.empty.unreachable' | transloco }}</li>
+              }
+              @case ('failed') {
+                <li class="empty error">{{ 'sidebar.empty.failed' | transloco }}</li>
+              }
+              @default {
+                <li class="empty">{{ 'sidebar.empty.none' | transloco }}</li>
+              }
+            }
           }
         </ul>
       </section>
-    }
+    </nav>
 
-    <section class="group" aria-labelledby="sidebar-all">
-      <h2 id="sidebar-all" class="group-title">{{ 'sidebar.allCvs' | transloco }}</h2>
-      <ul class="items">
-        @for (item of others(); track item.slug) {
-          <li>
-            <mr-sidebar-item
-              [item]="item"
-              (togglePinResume)="onTogglePinResume(item.slug)"
-              [selected]="item.slug === selectedSlug()"
-              (selectResume)="selectResume.emit($event)"
-            />
-          </li>
-        } @empty {
-          @switch (listState()) {
-            @case ('loading') {
-              <li class="empty">{{ 'sidebar.empty.loading' | transloco }}</li>
-            }
-            @case ('signed-out') {
-              <li class="empty">{{ 'sidebar.empty.signedOut' | transloco }}</li>
-            }
-            @case ('unreachable') {
-              <li class="empty error">{{ 'sidebar.empty.unreachable' | transloco }}</li>
-            }
-            @case ('failed') {
-              <li class="empty error">{{ 'sidebar.empty.failed' | transloco }}</li>
-            }
-            @default {
-              <li class="empty">{{ 'sidebar.empty.none' | transloco }}</li>
-            }
-          }
-        }
-      </ul>
-    </section>
-  </nav>
+    <button
+      type="button"
+      class="btn btn-sm connection"
+      [attr.aria-label]="claude().description"
+      [title]="claude().description"
+      (click)="connectClaude.emit()"
+    >
+      <span class="dot" [class.on]="claude().connected" aria-hidden="true"></span>
+      <span class="label">{{ claude().label }}</span>
+      @if (claude().lastUsed; as lastUsed) {
+        <span class="last-used">· {{ lastUsed }}</span>
+      }
+    </button>
 
-  <button
-    type="button"
-    class="btn btn-sm connection"
-    [attr.aria-label]="claude().description"
-    [title]="claude().description"
-    (click)="connectClaude.emit()"
-  >
-    <span class="dot" [class.on]="claude().connected" aria-hidden="true"></span>
-    <span class="label">{{ claude().label }}</span>
-    @if (claude().lastUsed; as lastUsed) {
-      <span class="last-used">· {{ lastUsed }}</span>
+    @if (userName(); as name) {
+      <div class="account">
+        <i class="bi bi-person-circle" aria-hidden="true"></i>
+        <span class="name">{{ name }}</span>
+        <button type="button" class="btn btn-link btn-sm sign-out" (click)="signOut.emit()">
+          {{ 'sidebar.signOut' | transloco }}
+        </button>
+      </div>
+      @if (signOutFailed()) {
+        <p class="sign-out-failed" role="alert">{{ 'sidebar.signOutFailed' | transloco }}</p>
+      }
     }
-  </button>
-
-  @if (userName(); as name) {
-    <div class="account">
-      <i class="bi bi-person-circle" aria-hidden="true"></i>
-      <span class="name">{{ name }}</span>
-      <button type="button" class="btn btn-link btn-sm sign-out" (click)="signOut.emit()">
-        {{ 'sidebar.signOut' | transloco }}
-      </button>
-    </div>
-    @if (signOutFailed()) {
-      <p class="sign-out-failed" role="alert">{{ 'sidebar.signOutFailed' | transloco }}</p>
-    }
-  }
-</aside>
+  </div>
+</mr-glass-panel>
