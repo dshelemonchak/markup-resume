@@ -56,8 +56,9 @@ them; ask if a check needs one.
   - Text sizes come from the role classes of `styles/_typography.scss` (`mr-text-page-title`, `mr-text-body`,
     `mr-text-label` …, see DESIGN.md) on the element; where a class cannot reach, the `--mr-font-size-*` and
     `--mr-font-weight-*` tokens. No pixel font sizes or numeric weights in component styles.
-  - Exceptions: a directive (`mrDummy`, `mrPinchZoom`) has no template, so it uses host bindings; a toggle of a
-    third-party directive that puts ARIA on its host (`ngbDropdownToggle`) stays a bare `<button class="btn …">`.
+  - Exceptions: a directive (`mrDummy`, `mrPinchZoom`) has no template, so it uses host bindings; a button that
+    carries an ng-bootstrap directive needing the native element (`ngbDropdownToggle`, `ngbDropdownItem`) stays a
+    bare `<button>`.
   - Breakpoints come from Bootstrap's mixins (`@use '…/styles/breakpoints' as *`): `media-breakpoint-down(md)` for
     a phone, `media-breakpoint-down(xl)` up to a tablet, `media-breakpoint-up(xl)` for wide screens; no pixel
     values in media queries.

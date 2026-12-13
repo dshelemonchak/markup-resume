@@ -79,7 +79,7 @@ describe('Workspace', () => {
 
   it('keeps the selection and reloads list and preview when the server reports a change', async () => {
     const { fixture, http, root, frameSrc } = await render();
-    root.querySelectorAll<HTMLButtonElement>('mr-sidebar-item .item-main')[1]!.click();
+    root.querySelectorAll<HTMLButtonElement>('mr-sidebar-item .item-main button')[1]!.click();
     await fixture.whenStable();
     expect(frameSrc()).toBe('/api/v1/resumes/second/document?v=0');
 
@@ -149,7 +149,7 @@ describe('Workspace', () => {
 
   it('shows Claude as connected when the server reports a session', async () => {
     const { fixture, http, root } = await render();
-    expect(root.querySelector('.connection')!.textContent).toContain('Connect Claude');
+    expect(root.querySelector('.connection button')!.textContent).toContain('Connect Claude');
 
     FakeEventSource.last!.emit('claude-changed');
     TestBed.tick();
@@ -163,7 +163,9 @@ describe('Workspace', () => {
       },
     ]);
     await fixture.whenStable();
-    expect(root.querySelector('.connection')!.getAttribute('aria-label')).toBe('Claude Desktop connected');
+    expect(root.querySelector('.connection button')!.getAttribute('aria-label')).toBe(
+      'Claude Desktop connected',
+    );
   });
 
   it('offers to connect Claude while there are no CVs yet', async () => {

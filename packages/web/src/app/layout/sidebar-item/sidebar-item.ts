@@ -3,19 +3,21 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import type { ResumeListItem } from '../resume-list-item';
 import { GlassPanel } from '../../ui/glass-panel/glass-panel';
 import { NgbDropdown, NgbDropdownItem, NgbDropdownMenu, NgbDropdownToggle } from '@ng-bootstrap/ng-bootstrap';
+import { Button } from '../../ui/button/button';
 import { DummyMark } from '../../ui/dummy-mark/dummy-mark';
 
 /** One CV row in the sidebar. Display only for now; hover actions and rename come later. */
 @Component({
   selector: 'mr-sidebar-item',
   imports: [
-    TranslocoPipe,
+    Button,
+    DummyMark,
     GlassPanel,
     NgbDropdown,
-    NgbDropdownToggle,
-    NgbDropdownMenu,
     NgbDropdownItem,
-    DummyMark,
+    NgbDropdownMenu,
+    NgbDropdownToggle,
+    TranslocoPipe,
   ],
   templateUrl: './sidebar-item.html',
   styleUrl: './sidebar-item.scss',
