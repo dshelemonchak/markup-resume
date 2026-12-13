@@ -13,6 +13,8 @@ describe('DocumentFooter', () => {
   it('shows pages, page size by mode, and the font', async () => {
     const { fixture, root } = await render({ info: { pages: 2, font: 'Inter', scale: 0.8 } });
     expect(root.querySelector('.pages')!.textContent).toBe('2 pages · 210 mm');
+    // A phone hides the size, so it is a part of its own.
+    expect(root.querySelector('.pages .page-size')!.textContent).toBe(' · 210 mm');
     expect(root.querySelector('.font')!.textContent).toBe('Inter');
 
     fixture.componentRef.setInput('mode', 'ats');

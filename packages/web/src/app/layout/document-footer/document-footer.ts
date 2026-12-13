@@ -31,8 +31,8 @@ export class DocumentFooter {
   private readonly translate = injectTranslate();
 
   /**
-   * "2 pages · 210 mm" in visual mode, "2 pages · A4" in ATS (ATS output is always A4).
-   * t(footer.page, footer.pages, footer.pageSize, footer.widthMm)
+   * "2 pages" and "210 mm" in visual mode, "A4" in ATS (ATS output is always A4); a phone shows the pages only.
+   * t(footer.page, footer.pages, footer.widthMm)
    */
   protected readonly pageInfo = computed(() => {
     const info = this.info();
@@ -40,7 +40,7 @@ export class DocumentFooter {
     const t = this.translate;
     const pages = info.pages === 1 ? t('footer.page') : t('footer.pages', { count: info.pages });
     const size = this.mode() === 'ats' ? 'A4' : t('footer.widthMm', { width: 210 });
-    return t('footer.pageSize', { pages, size });
+    return { pages, size };
   });
   protected readonly scale = computed(() => this.info()?.scale ?? 1);
 }

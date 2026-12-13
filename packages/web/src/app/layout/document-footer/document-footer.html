@@ -3,11 +3,13 @@
     <!-- Placeholder: the PDF check runs on export (ADR-0019); a live count here comes later. -->
     <span class="validation" mrDummy>
       <i class="bi bi-check-circle" aria-hidden="true"></i>
-      {{ 'footer.validation' | transloco }}
+      <span class="validation-text">{{ 'footer.validation' | transloco }}</span>
     </span>
 
     @if (pageInfo(); as pageInfo) {
-      <span class="pages">{{ pageInfo }}</span>
+      <span class="pages"
+        >{{ pageInfo.pages }}<span class="page-size"> · {{ pageInfo.size }}</span></span
+      >
     }
     @if (info()?.font; as font) {
       <span class="font">{{ font }}</span>
@@ -24,6 +26,6 @@
     <span class="version mr-text-caption mr-text-mono" [title]="'footer.version' | transloco">{{
       version
     }}</span>
-    <mr-zoom-control [(zoom)]="zoom" [scale]="scale()" />
+    <mr-zoom-control class="zoom" [(zoom)]="zoom" [scale]="scale()" />
   </div>
 </mr-glass-panel>
