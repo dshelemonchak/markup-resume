@@ -74,7 +74,6 @@ services:
     <<: *workspace
     command: pnpm --filter @markup-resume/web start --host 0.0.0.0 --port 4200
     depends_on:
-      - app
       - app-java
     ports:
       - '4200:4200'
