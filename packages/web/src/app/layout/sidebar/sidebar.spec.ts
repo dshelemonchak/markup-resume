@@ -20,9 +20,10 @@ const titles = (root: HTMLElement, groupId: string) =>
   [...root.querySelectorAll(`[aria-labelledby="${groupId}"] .title`)].map((el) => el.textContent);
 
 describe('Sidebar', () => {
-  it('renders as a glass aside', async () => {
+  it('renders as a named aside on glass', async () => {
     const { root } = await render(ITEMS);
-    expect(root.querySelector('mr-glass-panel aside')).not.toBeNull();
+    expect(root.querySelector('aside')!.getAttribute('aria-label')).toBe('CVs');
+    expect(root.querySelector('aside > mr-glass-panel.sidebar-glass')).not.toBeNull();
   });
 
   it('splits CVs into pinned and all others', async () => {

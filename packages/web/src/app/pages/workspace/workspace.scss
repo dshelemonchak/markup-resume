@@ -102,9 +102,11 @@
 
 // Phone: one pane at a time, the CV list or the document.
 @include media-breakpoint-down(md) {
+  // min-width: 0, or the longest CV title, which does not wrap, sets the list's width.
   .sidebar {
     flex: 1;
     width: auto;
+    min-width: 0;
   }
 
   .document-column {

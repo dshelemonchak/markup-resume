@@ -1,5 +1,7 @@
-<mr-glass-panel element="aside" [label]="'sidebar.label' | transloco">
-  <div class="sidebar">
+<aside class="sidebar" [attr.aria-label]="'sidebar.label' | transloco">
+  <!-- The glass is a layer behind the list, so a phone can leave it out: there the list is the screen. -->
+  <mr-glass-panel class="sidebar-glass" />
+  <div class="sidebar-body">
     <!-- Placeholder: import is not implemented yet. -->
     <mr-button class="import" [fullWidth]="true" mrDummy>
       <i class="bi bi-plus-lg" aria-hidden="true"></i>
@@ -78,4 +80,4 @@
       }
     }
   </div>
-</mr-glass-panel>
+</aside>

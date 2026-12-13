@@ -10,12 +10,6 @@
     (signOut)="signOut()"
     (togglePinResume)="togglePinResume($event)"
   />
-  <mr-export-report
-    [problems]="exportProblems()"
-    [failure]="exportFailure()"
-    (downloadAnyway)="exportPdf(true)"
-  />
-  <mr-connect-claude #connectClaude [sessions]="claude.sessionLines()" />
   <div
     class="document-column"
     mrPinchZoom
@@ -80,3 +74,10 @@
     />
   </div>
 </div>
+<!-- Dialogs, outside the row of panes, which would put a gap beside each. -->
+<mr-export-report
+  [problems]="exportProblems()"
+  [failure]="exportFailure()"
+  (downloadAnyway)="exportPdf(true)"
+/>
+<mr-connect-claude #connectClaude [sessions]="claude.sessionLines()" />
