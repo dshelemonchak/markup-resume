@@ -19,7 +19,7 @@ describe('Shell', () => {
       .flush({ error: 'unauthenticated' }, { status: 401, statusText: 'Unauthorized' });
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
-    expect(root.firstElementChild?.tagName).toBe('MR-APP-HEADER');
+    expect(root.querySelector('.shell')?.firstElementChild?.tagName).toBe('MR-APP-HEADER');
     expect(root.querySelector('.content router-outlet')).not.toBeNull();
   });
 });
