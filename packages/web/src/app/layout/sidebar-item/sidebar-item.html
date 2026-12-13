@@ -27,19 +27,16 @@
     placement="bottom-end"
     (openChange)="menuOpen.set($event)"
   >
-    <mr-glass-panel class="item-menu-glass" variant="compact">
-      <div class="item-menu-body">
-        <!-- Bare buttons here and in the menu: ng-bootstrap's directives need the native button (AGENTS.md). -->
-        <button
-          type="button"
-          class="item-menu-btn"
-          ngbDropdownToggle
-          [attr.aria-label]="'sidebarItem.actions' | transloco: { title: item().title }"
-        >
-          <i class="bi bi-three-dots" aria-hidden="true"></i>
-        </button>
-      </div>
-    </mr-glass-panel>
+    <mr-glass-panel class="item-menu-glass" variant="compact" />
+    <!-- Bare buttons here and in the menu: ng-bootstrap's directives need the native button (AGENTS.md). -->
+    <button
+      type="button"
+      class="item-menu-btn"
+      ngbDropdownToggle
+      [attr.aria-label]="'sidebarItem.actions' | transloco: { title: item().title }"
+    >
+      <i class="bi bi-three-dots" aria-hidden="true"></i>
+    </button>
     <div ngbDropdownMenu class="menu">
       <mr-glass-panel variant="compact">
         <div class="menu-items">

@@ -1,3 +1,5 @@
+@use '../../../styles/breakpoints' as *;
+
 .item {
   position: relative;
   border: 1px solid transparent;
@@ -58,18 +60,12 @@
 
 // The glass backing behind the menu button fills the menu area.
 .item-menu-glass {
-  width: 100%;
-  height: 100%;
-}
-
-.item-menu-body {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
+  position: absolute;
+  inset: 0;
 }
 
 .item-menu-btn {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -179,4 +175,26 @@
   flex: none;
   font-size: var(--mr-font-size-body);
   color: var(--mr-text-muted);
+}
+
+// Touch up to a tablet: no hover, so the menu button always shows, at a full 44 px, and the text ends before it;
+// nothing lies under the button, so it needs no glass backing.
+@include media-breakpoint-down(xl) {
+  .item .item-menu {
+    display: flex;
+  }
+
+  .item-menu-glass {
+    display: none;
+  }
+
+  .item-main-content {
+    min-height: 52px;
+    padding-right: 50px;
+  }
+
+  .item-menu-btn {
+    width: 44px;
+    height: 44px;
+  }
 }
