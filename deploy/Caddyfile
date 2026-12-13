@@ -4,7 +4,6 @@
 	encode zstd gzip
 
 	# The Java server (server/README.md): the API, sign-in, the OAuth server, its discovery documents and MCP.
-	# /internal is reachable from no path here.
 	@server path /api/* /auth/* /oauth/* /.well-known/* /mcp /mcp/*
 	handle @server {
 		reverse_proxy server:8080
