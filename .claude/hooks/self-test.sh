@@ -105,6 +105,7 @@ pr='{"tool_name":"Bash","tool_input":{"command":"gh pr create"}}'
 expect 'Stop passes on an empty diff' none require-verifier.sh "$stop"
 echo change >"$repo/AGENTS.md"
 expect 'Stop passes a diff outside packages and server' none require-verifier.sh "$stop"
+expect 'PR without code changes needs no review' none require-reviews.sh "$pr"
 mkdir "$repo/packages"
 echo change >"$repo/packages/new.txt"
 expect 'Stop blocks an unverified diff' block require-verifier.sh "$stop"
@@ -126,11 +127,11 @@ expect 'committing keeps the diff stamp valid' none require-verifier.sh "$stop"
 
 expect 'a loop without gh pr create skips the PR check' none require-reviews.sh \
   "$(bash_call '' 'for f in a b; do git status; done')"
-expect 'PR is denied without review stamps' deny require-reviews.sh "$pr"
-stamp reviewer 'VERDICT: PASS'
-expect 'PR is denied without the architect stamp' deny require-reviews.sh "$pr"
+expect 'PR is denied without a reviewer stamp' deny require-reviews.sh "$pr"
 stamp architect 'VERDICT: PASS'
-expect 'PR passes with both stamps' none require-reviews.sh "$pr"
+expect 'an architect PASS does not open the PR' deny require-reviews.sh "$pr"
+stamp reviewer 'VERDICT: PASS'
+expect 'PR passes with the reviewer stamp' none require-reviews.sh "$pr"
 echo edit >"$repo/other.txt"
 expect 'PR is denied after the diff changes' deny require-reviews.sh "$pr"
 

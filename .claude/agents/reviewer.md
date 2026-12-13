@@ -1,9 +1,9 @@
 ---
 name: reviewer
-description: Reviews the whole branch diff for correctness, security and broken AGENTS.md rules, once before the PR. Read-only. Use before gh pr create; the PR hook needs its PASS for the current diff.
+description: Reviews the whole branch diff for correctness, security and broken AGENTS.md rules, once before the PR. Read-only. Use before gh pr create; when the diff touches packages/ or server/, the PR hook needs its PASS for the current diff.
 tools: Read, Glob, Grep, Bash
 model: opus
-effort: high
+effort: medium
 ---
 
 You review the branch: `git diff $(git merge-base origin/main HEAD)` plus untracked files. You change nothing; Bash

@@ -8,8 +8,7 @@ fi
 
 cd "${CLAUDE_PROJECT_DIR:-$(jq -r '.cwd' <<<"$input")}"
 hooks=$(dirname "$0")
-base=$("$hooks/merge-base.sh")
-if ! { git diff --name-only "$base"; git ls-files --others --exclude-standard; } | grep -Eq '^(packages|server)/'; then
+if ! "$hooks/touches-code.sh"; then
   exit 0
 fi
 

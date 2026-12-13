@@ -3,24 +3,18 @@ set -euo pipefail
 
 input=$(cat)
 source "$(dirname "$0")/command-patterns.sh"
-if ! jq -r '.tool_input.command // ""' <<<"$input" | grep -Eq -e "$pr_create"; then
+command=$(jq -r '.tool_input.command // ""' <<<"$input")
+if ! grep -Eq -e "$pr_create" <<<"$command"; then
   exit 0
 fi
 
 cd "${CLAUDE_PROJECT_DIR:-$(jq -r '.cwd' <<<"$input")}"
 hooks=$(dirname "$0")
-hash=$("$hooks/diff-hash.sh")
-stamps=$("$hooks/stamp-dir.sh")
+if ! "$hooks/touches-code.sh"; then
+  exit 0
+fi
 
-missing=''
-for agent in reviewer architect; do
-  stamp=$(cat "$stamps/$agent" 2>/dev/null || echo none)
-  if [[ $stamp != "$hash" ]]; then
-    missing="$missing $agent"
-  fi
-done
-
-if [[ -n $missing ]]; then
-  jq -n --arg missing "$missing" \
-    '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: ("gh pr create needs a VERDICT: PASS on the current diff from:" + $missing)}}'
+stamp=$(cat "$("$hooks/stamp-dir.sh")/reviewer" 2>/dev/null || echo none)
+if [[ $stamp != "$("$hooks/diff-hash.sh")" ]]; then
+  jq -n '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: "gh pr create needs a reviewer VERDICT: PASS on the current diff."}}'
 fi

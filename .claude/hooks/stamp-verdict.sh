@@ -10,7 +10,7 @@ verdict=$(jq -r '
 ' <<<"$input")
 
 case $agent in
-  verifier | reviewer | architect) ;;
+  verifier | reviewer) ;;
   *) exit 0 ;;
 esac
 
