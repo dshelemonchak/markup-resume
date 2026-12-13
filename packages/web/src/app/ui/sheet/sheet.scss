@@ -1,0 +1,89 @@
+@use '../../../styles/breakpoints' as *;
+
+// A drawer from the right up to the tablet width; a sheet at the bottom on a phone.
+.sheet {
+  width: min(400px, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  box-shadow: var(--mr-shadow-dialog);
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &::backdrop {
+    background: var(--mr-backdrop);
+  }
+}
+
+.content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.grabber {
+  display: none;
+}
+
+@include media-breakpoint-down(md) {
+  // Fixed, also as the collapsed bar, which is not modal and so not in the top layer.
+  .sheet {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 1050;
+    width: 100%;
+    height: calc(100dvh - 28px);
+    margin: 0;
+    border-radius: 16px 16px 0 0;
+
+    &.collapsed {
+      height: calc(var(--mr-bar-height) + env(safe-area-inset-bottom));
+      box-shadow: var(--mr-shadow-menu);
+
+      .content {
+        visibility: hidden;
+      }
+    }
+  }
+
+  .grabber {
+    display: block;
+    flex: none;
+    touch-action: none; // the swipe moves the sheet, not the page
+  }
+
+  .grabber-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+    padding: 6px 16px;
+    user-select: none; // a swipe is not a text selection
+  }
+
+  .grabber-bar {
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--mr-control-border);
+  }
+
+  .grabber-title {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

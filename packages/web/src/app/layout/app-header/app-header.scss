@@ -10,6 +10,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 24px;
+  min-height: var(--mr-bar-height);
   padding: 6px 20px;
   background: var(--mr-glass-bar-bg);
   backdrop-filter: var(--mr-glass-blur);

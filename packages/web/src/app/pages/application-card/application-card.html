@@ -1,0 +1,19 @@
+<mr-button variant="plain" haspopup="dialog" [fullWidth]="true">
+  <span class="body">
+    <span class="top">
+      <span class="company">{{ application().company }}</span>
+      <time class="muted" [attr.datetime]="application().updatedAt">
+        {{ application().updatedAt | date: 'd MMM' }}
+      </time>
+    </span>
+    <span class="position">{{ application().position }}</span>
+    <span class="meta">
+      <mr-application-status-chip [status]="application().status" />
+      @if (application().sentRevision; as revision) {
+        <mr-revision-tag [revision]="revision" />
+      } @else {
+        <span class="muted">{{ 'applications.notSent' | transloco }}</span>
+      }
+    </span>
+  </span>
+</mr-button>

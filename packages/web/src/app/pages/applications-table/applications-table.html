@@ -1,0 +1,27 @@
+<table>
+  <thead>
+    <tr>
+      <th scope="col">
+        <span class="wide-only">{{ 'applications.column.company' | transloco }}</span>
+        <span class="tablet-only">{{ 'applications.column.companyPosition' | transloco }}</span>
+      </th>
+      <th scope="col" class="wide-only">{{ 'applications.column.position' | transloco }}</th>
+      <th scope="col">{{ 'applications.column.status' | transloco }}</th>
+      <th scope="col">{{ 'applications.column.cvSent' | transloco }}</th>
+      <th scope="col" class="wide-only">{{ 'applications.column.letter' | transloco }}</th>
+      <th scope="col" class="updated">{{ 'applications.column.updated' | transloco }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (application of applications(); track application.id) {
+      <tr
+        mr-application-row
+        class="row"
+        [class.selected]="application.id === selectedId()"
+        [application]="application"
+        [selected]="application.id === selectedId()"
+        (click)="openApplication.emit(application)"
+      ></tr>
+    }
+  </tbody>
+</table>

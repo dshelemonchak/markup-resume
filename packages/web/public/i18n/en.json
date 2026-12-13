@@ -40,6 +40,23 @@
     "empty": {
       "title": "No applications match",
       "text": "Change the search or pick another status."
+    },
+    "details": {
+      "label": "Application details",
+      "close": "Close details",
+      "vacancy": "Vacancy",
+      "status": "Status",
+      "cvSent": "CV sent with this application",
+      "frozen": "frozen at the moment you applied",
+      "openRevision": "Open this revision",
+      "downloadPdf": "Download its PDF",
+      "nothingSent": "Nothing sent yet. When you apply, the current revision of the CV you pick is recorded here.",
+      "attach": "Attach a CV revision",
+      "letter": "Cover letter or message",
+      "letterPlaceholder": "Write the letter you sent, or the message to the recruiter.",
+      "letterNote": "No MCP for this one. Write it from the heart.",
+      "exportLetter": "Export letter as PDF",
+      "copyLetter": "Copy text"
     }
   },
   "inDevelopment": {
@@ -240,5 +257,9 @@
     },
     "ask": "Then ask Claude:",
     "prompt": "Create a CV for me on the classic template."
+  },
+  "sheet": {
+    "expand": "Expand to full screen",
+    "collapse": "Collapse"
   }
 }

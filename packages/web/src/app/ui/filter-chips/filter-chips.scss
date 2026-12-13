@@ -1,0 +1,16 @@
+@use '../../../styles/breakpoints' as *;
+
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+@include media-breakpoint-down(md) {
+  .filter-chips {
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}

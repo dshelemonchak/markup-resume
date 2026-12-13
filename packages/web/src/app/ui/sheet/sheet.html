@@ -1,0 +1,31 @@
+<dialog
+  #dialog
+  class="sheet"
+  [class.collapsed]="position() === 'collapsed'"
+  [attr.closedby]="isBar() ? 'none' : 'any'"
+  [attr.aria-label]="label()"
+  (close)="onClose()"
+>
+  <mr-button
+    class="grabber"
+    variant="plain"
+    [fullWidth]="true"
+    (pointerdown)="startSwipe($event)"
+    (pointerup)="endSwipe($event)"
+    (pointercancel)="cancelSwipe()"
+    (click)="toggle()"
+  >
+    <span class="grabber-content">
+      <span class="grabber-bar" aria-hidden="true"></span>
+      @if (position() === 'collapsed') {
+        <span class="grabber-title">{{ label() }}</span>
+      }
+      <span class="visually-hidden">{{
+        (position() === 'expanded' ? 'sheet.collapse' : 'sheet.expand') | transloco
+      }}</span>
+    </span>
+  </mr-button>
+  <div class="content">
+    <ng-content />
+  </div>
+</dialog>

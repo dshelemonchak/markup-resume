@@ -1,110 +1,41 @@
-<main class="page" aria-labelledby="applications-title">
+<main class="page" aria-labelledby="applications-title" [class.with-sheet]="sheetOpen()">
   <section class="panel">
     <div class="head">
       <h1 id="applications-title" class="title">{{ 'nav.applications' | transloco }}</h1>
       <!-- Placeholder: adding an application needs the applications API. -->
-      <button type="button" class="btn btn-primary add" mrDummy>
+      <mr-button class="add" variant="primary" mrDummy>
         <i class="bi bi-plus-lg" aria-hidden="true"></i>
         <span class="add-text">{{ 'applications.add' | transloco }}</span>
-      </button>
+      </mr-button>
     </div>
 
     <div class="toolbar">
-      <label for="applications-search" class="visually-hidden">{{ 'applications.search' | transloco }}</label>
-      <input
-        #search
-        id="applications-search"
-        type="search"
-        class="form-control search"
-        [placeholder]="'applications.search' | transloco"
-        (input)="query.set(search.value)"
-      />
-      <div class="filters" role="group" [attr.aria-label]="'applications.filterLabel' | transloco">
+      <mr-search-field class="search" [label]="'applications.search' | transloco" [(value)]="query" />
+      <mr-filter-chips [label]="'applications.filterLabel' | transloco">
         @for (filter of filters(); track filter.key) {
-          <button
-            type="button"
-            class="filter"
-            [attr.aria-pressed]="filter.key === statusFilter()"
+          <mr-button
+            variant="chip"
+            [pressed]="filter.key === statusFilter()"
             (click)="statusFilter.set(filter.key)"
           >
             {{ 'applications.status.' + filter.key | transloco }}
             <span class="count">{{ filter.count }}</span>
-          </button>
+          </mr-button>
         }
-      </div>
+      </mr-filter-chips>
     </div>
 
     @if (visible().length) {
-      <table class="table-view">
-        <thead>
-          <tr>
-            <th scope="col">
-              <span class="wide-only">{{ 'applications.column.company' | transloco }}</span>
-              <span class="tablet-only">{{ 'applications.column.companyPosition' | transloco }}</span>
-            </th>
-            <th scope="col" class="wide-only">{{ 'applications.column.position' | transloco }}</th>
-            <th scope="col">{{ 'applications.column.status' | transloco }}</th>
-            <th scope="col">{{ 'applications.column.cvSent' | transloco }}</th>
-            <th scope="col" class="wide-only">{{ 'applications.column.letter' | transloco }}</th>
-            <th scope="col" class="updated">{{ 'applications.column.updated' | transloco }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (application of visible(); track application.id) {
-            <tr>
-              <td>
-                <span class="company">{{ application.company }}</span>
-                <span class="position tablet-only">{{ application.position }}</span>
-              </td>
-              <td class="wide-only">{{ application.position }}</td>
-              <td>
-                <span class="status" [attr.data-status]="application.status">
-                  {{ 'applications.status.' + application.status | transloco }}
-                </span>
-              </td>
-              <td>
-                @if (application.sentRevision; as revision) {
-                  <span class="revision">{{ revision }}</span>
-                } @else {
-                  <span class="muted">{{ 'applications.notSent' | transloco }}</span>
-                }
-              </td>
-              <td class="wide-only">
-                {{
-                  (application.hasLetter ? 'applications.letter.written' : 'applications.letter.none')
-                    | transloco
-                }}
-              </td>
-              <td class="updated">
-                <time [attr.datetime]="application.updatedAt">{{
-                  application.updatedAt | date: 'd MMM'
-                }}</time>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-
+      <mr-applications-table
+        class="table-view"
+        [applications]="visible()"
+        [selectedId]="selected()?.id ?? null"
+        (openApplication)="openDetails($event)"
+      />
       <ul class="cards">
         @for (application of visible(); track application.id) {
-          <li class="card">
-            <div class="card-top">
-              <span class="company">{{ application.company }}</span>
-              <time class="muted" [attr.datetime]="application.updatedAt">
-                {{ application.updatedAt | date: 'd MMM' }}
-              </time>
-            </div>
-            <span class="position">{{ application.position }}</span>
-            <div class="card-meta">
-              <span class="status" [attr.data-status]="application.status">
-                {{ 'applications.status.' + application.status | transloco }}
-              </span>
-              @if (application.sentRevision; as revision) {
-                <span class="revision">{{ revision }}</span>
-              } @else {
-                <span class="muted">{{ 'applications.notSent' | transloco }}</span>
-              }
-            </div>
+          <li>
+            <mr-application-card [application]="application" (click)="openDetails(application)" />
           </li>
         }
       </ul>
@@ -115,4 +46,16 @@
       </div>
     }
   </section>
+
+  @if (selected(); as application) {
+    <aside mr-glass-panel class="details-aside" [attr.aria-label]="'applications.details.label' | transloco">
+      <mr-application-details [application]="application" />
+    </aside>
+  }
 </main>
+
+<mr-sheet [label]="selected()?.company ?? ''" (closed)="sheetOpen.set(false)">
+  @if (sheetOpen() && selected(); as application) {
+    <mr-application-details [application]="application" [closable]="true" (closeDetails)="closeDetails()" />
+  }
+</mr-sheet>
