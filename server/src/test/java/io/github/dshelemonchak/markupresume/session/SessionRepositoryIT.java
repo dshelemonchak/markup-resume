@@ -93,6 +93,22 @@ class SessionRepositoryIT {
                 .contains(NOW);
     }
 
+    @Test
+    void deletesOnlySessionsThatExpiredOrWentIdleBeforeTheGivenTimes() {
+        Instant cutoff = NOW.minus(Duration.ofDays(7));
+        store(hash((byte) 1), NOW, cutoff.minusMillis(1));
+        store(hash((byte) 2), cutoff.minusMillis(1), NOW.plus(Duration.ofDays(30)));
+        Session live = store(hash((byte) 3), NOW, NOW.plus(Duration.ofDays(30)));
+        Session endedLately = store(hash((byte) 4), NOW, cutoff.plusMillis(1));
+
+        assertThat(sessionRepository.deleteEnded(cutoff, cutoff)).isEqualTo(2);
+        entityManager.clear();
+
+        assertThat(sessionRepository.findAll())
+                .extracting(Session::getId)
+                .containsExactlyInAnyOrder(live.getId(), endedLately.getId());
+    }
+
     private Session store(byte[] tokenHash, Instant lastSeenAt, Instant expiresAt) {
         return entityManager.persistAndFlush(new Session(UUID.randomUUID(), tokenHash, lastSeenAt, expiresAt, alex));
     }
