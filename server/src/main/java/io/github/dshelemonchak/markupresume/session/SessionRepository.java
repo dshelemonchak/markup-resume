@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -25,4 +26,13 @@ public interface SessionRepository extends JpaRepository<Session, UUID> {
             @Param("tokenHash") byte[] tokenHash, @Param("now") Instant now, @Param("idleSince") Instant idleSince);
 
     void deleteByTokenHash(byte[] tokenHash);
+
+    /** Deletes the sessions that expired, or went idle, before these times; returns how many. */
+    @Modifying
+    @Query("""
+            delete from Session session
+            where session.expiresAt < :expiredBefore
+               or session.lastSeenAt < :idleBefore
+            """)
+    int deleteEnded(@Param("expiredBefore") Instant expiredBefore, @Param("idleBefore") Instant idleBefore);
 }
