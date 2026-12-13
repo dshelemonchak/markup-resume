@@ -1,5 +1,5 @@
 <mr-glass-panel element="footer">
-  <div class="footer">
+  <div class="footer mr-text-small">
     <!-- Placeholder: the PDF check runs on export (ADR-0019); a live count here comes later. -->
     <span class="validation" mrDummy>
       <i class="bi bi-check-circle" aria-hidden="true"></i>
@@ -17,11 +17,13 @@
     <span class="muted exported" mrDummy>{{ 'footer.exported' | transloco }}</span>
 
     <!-- Placeholder: no report panel yet; export lists the PDF's problems in a dialog. -->
-    <button type="button" class="report" mrDummy disabled>
+    <mr-button class="report" variant="plain" [disabled]="true" mrDummy>
       {{ 'footer.report' | transloco }}
-    </button>
+    </mr-button>
 
-    <span class="version" [title]="'footer.version' | transloco">{{ version }}</span>
+    <span class="version mr-text-caption mr-text-mono" [title]="'footer.version' | transloco">{{
+      version
+    }}</span>
     <mr-zoom-control [(zoom)]="zoom" [scale]="scale()" />
   </div>
 </mr-glass-panel>

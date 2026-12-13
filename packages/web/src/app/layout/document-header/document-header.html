@@ -9,7 +9,7 @@
         [checked]="mode() === 'visual'"
         (change)="mode.set('visual')"
       />
-      <label class="segment" for="preview-mode-visual">{{ 'header.visual' | transloco }}</label>
+      <label class="segment mr-text-small" for="preview-mode-visual">{{ 'header.visual' | transloco }}</label>
       <input
         type="radio"
         class="btn-check"
@@ -18,26 +18,26 @@
         [checked]="mode() === 'ats'"
         (change)="mode.set('ats')"
       />
-      <label class="segment" for="preview-mode-ats">{{ 'header.ats' | transloco }}</label>
+      <label class="segment mr-text-small" for="preview-mode-ats">{{ 'header.ats' | transloco }}</label>
     </div>
 
     @if (resume(); as resume) {
       <!-- The title is the selected row in the CV list; here it names the page for assistive technology. -->
       <h1 class="visually-hidden">{{ resume.title }}</h1>
       @if (badge(); as badge) {
-        <span class="chip" [class]="badge.css">{{ badge.key | transloco }}</span>
+        <span class="chip mr-text-label" [class]="badge.css">{{ badge.key | transloco }}</span>
       }
-      <span class="showing">
+      <span class="showing mr-text-small">
         {{ 'header.showing' | transloco }}
-        <span class="file">{{ resume.slug }}.html</span>
+        <span class="file mr-text-mono">{{ resume.slug }}.html</span>
       </span>
     } @else {
-      <h1 class="empty-title">{{ 'header.noCv' | transloco }}</h1>
+      <h1 class="empty-title mr-text-body">{{ 'header.noCv' | transloco }}</h1>
     }
 
-    <button
-      type="button"
-      class="btn btn-primary export"
+    <mr-button
+      class="export"
+      variant="primary"
       [disabled]="!resume() || exporting()"
       (click)="exportPdf.emit()"
     >
@@ -47,6 +47,6 @@
       } @else {
         {{ 'header.export' | transloco }}
       }
-    </button>
+    </mr-button>
   </div>
 </mr-glass-panel>

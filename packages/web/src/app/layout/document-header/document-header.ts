@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Button } from '../../ui/button/button';
 import { GlassPanel } from '../../ui/glass-panel/glass-panel';
 import type { ResumeListItem, ResumeListItemStatus } from '../resume-list-item';
 import type { PreviewMode } from '../preview-mode';
@@ -19,7 +20,7 @@ const STATUS_BADGE: Record<ResumeListItemStatus, { readonly key: string; readonl
  */
 @Component({
   selector: 'mr-document-header',
-  imports: [GlassPanel, TranslocoPipe],
+  imports: [Button, GlassPanel, TranslocoPipe],
   templateUrl: './document-header.html',
   styleUrl: './document-header.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

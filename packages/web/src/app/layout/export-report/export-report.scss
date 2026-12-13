@@ -1,45 +1,8 @@
-.dialog {
-  width: min(560px, calc(100vw - 32px));
-  max-height: calc(100vh - 32px);
-  padding: 0;
-  border: 0;
-  border-radius: 12px;
-  background: var(--bs-body-bg);
-  color: var(--bs-body-color);
-  box-shadow: var(--mr-shadow-dialog);
-
-  &::backdrop {
-    background: var(--mr-backdrop);
-    backdrop-filter: blur(2px);
-  }
-}
-
-.content {
-  padding: 20px 24px 24px;
-  font-size: 14px;
-}
-
-.head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-
-.title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-}
-
 .intro {
   color: var(--bs-secondary-color);
 }
 
 .failure {
-  font-family: var(--bs-font-monospace);
-  font-size: 12px;
   color: var(--mr-danger-text);
 }
 
@@ -57,11 +20,4 @@
   justify-content: flex-end;
   gap: 8px;
   margin-top: 20px;
-}
-
-.close {
-  flex: none;
-  width: 36px;
-  height: 36px;
-  padding: 0;
 }
