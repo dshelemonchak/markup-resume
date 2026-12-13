@@ -60,7 +60,7 @@
     ],
     "SubagentStop": [
       {
-        "matcher": "^(verifier|reviewer|architect)$",
+        "matcher": "^(verifier|reviewer)$",
         "hooks": [
           {
             "type": "command",

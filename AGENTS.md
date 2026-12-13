@@ -94,8 +94,8 @@ The main session plans and chains the subagents in `.claude/agents/`; a subagent
 2. Per subtask: `web-implementer` or `java-implementer`, then `verifier` (local only, never starts services). The
    developer reviews in the IDE; `git-ops` commits on the developer's word.
 3. Once before the PR: `git-ops` merges `origin/main` into the branch and reports any conflicts it resolved, then
-   `verifier` runs if it did; `reviewer` and `architect` on the whole diff against the plan; the implementer fixes;
-   a second pass only on blocking findings. `git-ops` opens the PR on the developer's word.
+   `verifier` runs if it did; `reviewer` on the whole diff when it touches `packages/` or `server/`; the implementer
+   fixes; a second pass only on blocking findings. `git-ops` opens the PR on the developer's word.
 
 - Helpers on demand: `file-finder` searches the code, `media-reader` turns screenshots and media into text,
   `docs-researcher` answers technology questions from official docs, `designer` edits designs and
@@ -107,10 +107,10 @@ The main session plans and chains the subagents in `.claude/agents/`; a subagent
 - Opus inside the loop only on a signal: `verifier` fails twice on the same thing, an implementer reports a fork,
   or the change touches security or OAuth.
 - Hooks in `.claude/settings.json` enforce the order: only `git-ops` commits, merges, pushes and opens PRs, and only
-  when the developer's last message asks for it (commit, merge, push or PR; a PR implies the others); while the diff touches `packages/` or `server/`, a turn ends only after `verifier` passed on
-  the current diff;
-  `gh pr create` needs `reviewer` and `architect` passes on the current diff; only `docs-researcher` uses the web,
-  only `media-reader` and `verifier` open images, only `designer` edits the design canvas.
+  when the developer's last message asks for it (commit, merge, push or PR; a PR implies the others); while the
+  diff touches `packages/` or `server/`, a turn ends only after `verifier` passed on the current diff and
+  `gh pr create` needs a `reviewer` pass on it; only `docs-researcher` uses the web, only `media-reader` and
+  `verifier` open images, only `designer` edits the design canvas.
 
 ## Safety
 
