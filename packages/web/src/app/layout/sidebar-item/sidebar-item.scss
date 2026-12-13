@@ -198,3 +198,19 @@
     height: 44px;
   }
 }
+
+// Phone: a row of a group card; the CV it opens takes the screen, so no row stays marked.
+@include media-breakpoint-down(md) {
+  .item,
+  .item.selected {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .item-main-content {
+    min-height: 64px;
+    padding-left: 14px;
+  }
+}

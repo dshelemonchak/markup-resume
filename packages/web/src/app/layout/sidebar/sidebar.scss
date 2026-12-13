@@ -1,4 +1,17 @@
+@use '../../../styles/breakpoints' as *;
+
 .sidebar {
+  position: relative;
+  height: 100%;
+}
+
+.sidebar-glass {
+  position: absolute;
+  inset: 0;
+}
+
+.sidebar-body {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -62,4 +75,40 @@
   margin: 0;
   padding: 0 8px;
   color: var(--mr-danger-text);
+}
+
+// Phone (DESIGN.md): no panel, the list is the screen; each group is a white card of rows.
+@include media-breakpoint-down(md) {
+  .sidebar-glass {
+    display: none;
+  }
+
+  // The whole screen scrolls, out to the window's edges, so the scroll bar is at the edge (as on Applications).
+  .sidebar-body {
+    height: calc(100% + 2 * var(--mr-gap));
+    margin: calc(-1 * var(--mr-gap));
+    padding: var(--mr-gap);
+    overflow-y: auto;
+  }
+
+  .lists {
+    flex: none;
+    overflow: visible;
+  }
+
+  .group-title {
+    padding-inline: 4px;
+  }
+
+  .items {
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--mr-separator);
+    border-radius: var(--mr-glass-radius-compact);
+    background: var(--bs-body-bg);
+
+    > li + li {
+      border-top: 1px solid var(--mr-separator);
+    }
+  }
 }

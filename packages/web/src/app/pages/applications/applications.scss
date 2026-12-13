@@ -1,11 +1,15 @@
 @use '../../../styles/breakpoints' as *;
 
+// The page scrolls, out to the window's edges, so the scroll bar is at the edge, not inside the shell's padding;
+// it puts that padding back inside.
 .page {
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
   align-items: flex-start;
-  height: 100%;
+  height: calc(100% + 2 * var(--mr-gap));
+  margin: calc(-1 * var(--mr-gap));
+  padding: var(--mr-gap);
   overflow-y: auto;
   gap: var(--mr-gap);
 }
