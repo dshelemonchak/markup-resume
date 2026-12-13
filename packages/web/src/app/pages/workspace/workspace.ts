@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Button } from '../../ui/button/button';
 import { ResumeApi, type PdfProblemDto } from '../../api/resume-api';
 import { toResumeListItem } from '../../api/to-resume-list-item';
 import { injectLocale, injectTranslate } from '../../i18n/i18n';
@@ -33,6 +34,7 @@ import type { ZoomSetting } from '../../ui/zoom';
 @Component({
   selector: 'mr-workspace',
   imports: [
+    Button,
     ConnectClaude,
     DocumentCanvas,
     DocumentFooter,

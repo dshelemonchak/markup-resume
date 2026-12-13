@@ -402,13 +402,15 @@ describe('Workspace', () => {
 
   it('previews and exports the ATS version of the same CV when ATS is chosen', async () => {
     const { fixture, http, root, frameSrc } = await render();
-    root.querySelector<HTMLInputElement>('#preview-mode-ats')!.click();
+    [...root.querySelectorAll<HTMLButtonElement>('mr-document-header mr-segmented button')]
+      .find((button) => button.textContent?.trim() === 'ATS')!
+      .click();
     await fixture.whenStable();
     expect(frameSrc()).toBe('/api/v1/resumes/first/document?v=0&mode=ats');
 
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     Object.assign(URL, { createObjectURL: () => 'blob:pdf', revokeObjectURL: () => {} });
-    root.querySelector<HTMLButtonElement>('mr-document-header .export')!.click();
+    root.querySelector<HTMLButtonElement>('mr-document-header .export button')!.click();
     http.expectOne('/api/v1/resumes/first/pdf?mode=ats').flush(new Blob(['%PDF-']), {
       headers: { 'Content-Disposition': 'attachment; filename="First.pdf"' },
     });
@@ -429,7 +431,7 @@ describe('Workspace', () => {
     Object.assign(URL, { createObjectURL: () => 'blob:pdf', revokeObjectURL: () => {} });
     const { fixture, http, root } = await render();
 
-    root.querySelector<HTMLButtonElement>('mr-document-header .export')!.click();
+    root.querySelector<HTMLButtonElement>('mr-document-header .export button')!.click();
     http
       .expectOne('/api/v1/resumes/first/pdf')
       .flush(

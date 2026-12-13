@@ -1,0 +1,9 @@
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--mr-control-border);
+  border-radius: 10px;
+  background: var(--mr-segment-track);
+  box-shadow: var(--mr-shadow-segment-track);
+}

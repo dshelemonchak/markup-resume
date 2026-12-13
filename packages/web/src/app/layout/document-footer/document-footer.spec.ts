@@ -28,7 +28,7 @@ describe('DocumentFooter', () => {
 
   it('passes the zoom through its controls', async () => {
     const { fixture, root } = await render({ info: { pages: 1, font: null, scale: 0.8 } });
-    expect(root.querySelector('mr-zoom-control .level')!.textContent?.trim()).toBe('80%');
+    expect(root.querySelector('mr-zoom-control .level .percent')!.textContent?.trim()).toBe('80%');
     root.querySelector<HTMLButtonElement>('mr-zoom-control [aria-label="Zoom in"]')!.click();
     expect(fixture.componentInstance.zoom()).toBe(1);
   });

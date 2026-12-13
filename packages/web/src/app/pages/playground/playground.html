@@ -1,23 +1,25 @@
-<mr-glass-panel class="card-example" element="section" labelledBy="glass-panel-title">
-  <div class="card-example-content">
-    <h2 id="glass-panel-title" class="card-title">Glass panel</h2>
-    <p class="description">
-      Large surface for the sidebar, the toolbar and the status bar. Every panel takes its look from this one
-      component.
-    </p>
-    <div class="actions">
-      <button type="button" class="btn btn-primary btn-sm">Primary action</button>
-      <button type="button" class="btn btn-outline-secondary btn-sm">Secondary</button>
+<div class="playground">
+  <mr-glass-panel class="card-example" element="section" labelledBy="glass-panel-title">
+    <div class="card-example-content">
+      <h2 id="glass-panel-title" class="card-title mr-text-section">Glass panel</h2>
+      <p class="description">
+        Large surface for the sidebar, the toolbar and the status bar. Every panel takes its look from this
+        one component.
+      </p>
+      <div class="actions">
+        <mr-button variant="primary">Primary action</mr-button>
+        <mr-button>Secondary</mr-button>
+      </div>
     </div>
-  </div>
-</mr-glass-panel>
+  </mr-glass-panel>
 
-<mr-glass-panel variant="compact">
-  <div class="pill-example" role="group" aria-label="Zoom">
-    <button type="button" class="btn btn-sm" aria-label="Zoom out">−</button>
-    <span class="zoom-level">100%</span>
-    <button type="button" class="btn btn-sm" aria-label="Zoom in">+</button>
-  </div>
-</mr-glass-panel>
+  <mr-glass-panel variant="compact">
+    <div class="pill-example" role="group" aria-label="Zoom">
+      <mr-button variant="ghost" label="Zoom out">−</mr-button>
+      <span class="zoom-level">100%</span>
+      <mr-button variant="ghost" label="Zoom in">+</mr-button>
+    </div>
+  </mr-glass-panel>
 
-<mr-glass-tuner />
+  <mr-glass-tuner />
+</div>

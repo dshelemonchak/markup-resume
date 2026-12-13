@@ -15,7 +15,7 @@ describe('CopyBlock', () => {
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
     const click = async () => {
-      root.querySelector<HTMLButtonElement>('.copy')!.click();
+      root.querySelector<HTMLButtonElement>('.copy button')!.click();
       await fixture.whenStable();
     };
     return { root, click };

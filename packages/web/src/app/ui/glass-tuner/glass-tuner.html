@@ -1,10 +1,12 @@
-<mr-glass-panel element="section" labelledBy="glass-tuner-title">
+<mr-glass-panel class="tuner-panel" element="section" labelledBy="glass-tuner-title">
   <div class="tuner">
-    <h2 id="glass-tuner-title" class="title">Glass tuning <span class="muted">(temporary)</span></h2>
+    <h2 id="glass-tuner-title" class="title mr-text-card-title">
+      Glass tuning <span class="muted">(temporary)</span>
+    </h2>
 
     @for (param of params; track param.name) {
       <div class="param">
-        <div class="param-head">
+        <div class="param-head mr-text-small">
           <label class="form-label" [for]="param.name">{{ param.label }}</label>
           <output [for]="param.name">{{ values()[param.name] }}{{ param.unit }}</output>
         </div>
@@ -22,13 +24,11 @@
       </div>
     }
 
-    <pre class="snippet"><code>{{ snippet() }}</code></pre>
+    <pre class="snippet mr-text-caption"><code>{{ snippet() }}</code></pre>
 
     <div class="actions">
-      <button type="button" class="btn btn-primary btn-sm" (click)="copy()">
-        {{ copied() ? 'Copied' : 'Copy SCSS' }}
-      </button>
-      <button type="button" class="btn btn-outline-secondary btn-sm" (click)="reset()">Reset to theme</button>
+      <mr-button variant="primary" (click)="copy()">{{ copied() ? 'Copied' : 'Copy SCSS' }}</mr-button>
+      <mr-button (click)="reset()">Reset to theme</mr-button>
     </div>
   </div>
 </mr-glass-panel>

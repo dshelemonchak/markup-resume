@@ -1,4 +1,4 @@
-:host {
+.tuner-panel {
   position: fixed;
   top: 24px;
   right: 24px;
@@ -17,7 +17,6 @@
 .param-head {
   display: flex;
   justify-content: space-between;
-  font-size: 13px;
 
   .form-label {
     margin: 0;
@@ -33,7 +32,6 @@
   padding: 8px;
   border-radius: 8px;
   background: var(--mr-code-bg);
-  font-size: 11px;
 }
 
 .actions {
@@ -43,8 +41,6 @@
 
 .title {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 500;
 }
 
 .muted {

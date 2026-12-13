@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, type ElementRef, input, signal, viewChild } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Button } from '../button/button';
 
 /**
  * Preformatted text with a Copy button. When the browser refuses the clipboard (an embedded
@@ -7,7 +8,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
  */
 @Component({
   selector: 'mr-copy-block',
-  imports: [TranslocoPipe],
+  imports: [Button, TranslocoPipe],
   templateUrl: './copy-block.html',
   styleUrl: './copy-block.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

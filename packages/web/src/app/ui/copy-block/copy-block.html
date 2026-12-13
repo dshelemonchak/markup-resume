@@ -1,16 +1,18 @@
-<pre><code #code>{{ text() }}</code></pre>
-<button type="button" class="btn btn-outline-secondary btn-sm copy" (click)="copy()">
-  @switch (state()) {
-    @case ('copied') {
-      <i class="bi bi-check-lg" aria-hidden="true"></i>
-      {{ 'copyBlock.copied' | transloco }}
+<div class="copy-block">
+  <pre class="mr-text-caption"><code #code>{{ text() }}</code></pre>
+  <mr-button class="copy" (click)="copy()">
+    @switch (state()) {
+      @case ('copied') {
+        <i class="bi bi-check-lg" aria-hidden="true"></i>
+        {{ 'copyBlock.copied' | transloco }}
+      }
+      @case ('selected') {
+        {{ 'copyBlock.pressToCopy' | transloco }}
+      }
+      @default {
+        <i class="bi bi-copy" aria-hidden="true"></i>
+        {{ 'copyBlock.copy' | transloco }}
+      }
     }
-    @case ('selected') {
-      {{ 'copyBlock.pressToCopy' | transloco }}
-    }
-    @default {
-      <i class="bi bi-copy" aria-hidden="true"></i>
-      {{ 'copyBlock.copy' | transloco }}
-    }
-  }
-</button>
+  </mr-button>
+</div>

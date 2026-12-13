@@ -1,15 +1,14 @@
-:host {
+.copy-block {
   position: relative;
-  display: block;
 }
 
 pre {
+  min-height: 56px;
   margin: 0;
   // The right side stays clear of the Copy button.
-  padding: 12px 96px 12px 14px;
+  padding: 18px 104px 18px 14px;
   border-radius: 8px;
   background: var(--mr-code-bg);
-  font-size: 12px;
   white-space: pre-wrap;
 }
 
@@ -17,8 +16,4 @@ pre {
   position: absolute;
   top: 6px;
   right: 6px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
 }
