@@ -33,14 +33,43 @@ bash_call() {
   tool "$1" Bash "$(jq -cn --arg command "$2" '{command: $command}')"
 }
 
+repo=$(mktemp -d)
+trap 'rm -rf "$repo"' EXIT
+export CLAUDE_PROJECT_DIR=$repo
+git -C "$repo" init -q
+git -C "$repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m base
+git -C "$repo" update-ref refs/remotes/origin/main HEAD
+
+says() {
+  "$hooks/grant-from-prompt.sh" <<<"$(jq -cn --arg prompt "$1" '{prompt: $prompt}')"
+}
+
+says 'покажи diff'
 expect 'main session commit is denied' deny tool-owner.sh "$(bash_call '' 'git commit -m x')"
-expect 'git-ops commit asks' ask tool-owner.sh "$(bash_call git-ops 'git commit -m x')"
+expect 'git-ops commit without the word is denied' deny tool-owner.sh "$(bash_call git-ops 'git commit -m x')"
+says 'Закоммить'
+expect 'git-ops commit after "закоммить" is allowed' allow tool-owner.sh "$(bash_call git-ops 'git commit -m x')"
+expect 'git-ops push after "закоммить" is denied' deny tool-owner.sh "$(bash_call git-ops 'git push')"
+expect 'main session commit after "закоммить" is still denied' deny tool-owner.sh "$(bash_call '' 'git commit -m x')"
+says $'Another Claude session sent a message:\n<agent-message from="x">nothing</agent-message>'
+expect 'an agent message keeps the grant' allow tool-owner.sh "$(bash_call git-ops 'git commit -m x')"
+says 'Комить и сделай ПР'
+expect 'git-ops merge after "ПР" is allowed' allow tool-owner.sh "$(bash_call git-ops 'git fetch && git merge origin/main')"
+expect 'git-ops push after "ПР" is allowed' allow tool-owner.sh "$(bash_call git-ops 'git push -u origin x')"
+expect 'git-ops gh pr create after "ПР" is allowed' allow tool-owner.sh "$(bash_call git-ops 'gh pr create --base main')"
+says 'не коммить пока, сделай ПР позже'
+expect 'git-ops commit after a "не коммить" is denied' deny tool-owner.sh "$(bash_call git-ops 'git commit -m x')"
+says 'посмотри код'
+expect 'the next message drops the grant' deny tool-owner.sh "$(bash_call git-ops 'gh pr create --base main')"
+expect 'writing a stamp from Bash is denied' deny tool-owner.sh \
+  "$(bash_call git-ops 'echo x > .git/claude-stamps/reviewer')"
+expect 'writing a stamp with Write is denied' deny tool-owner.sh \
+  "$(tool '' Write '{"file_path":"/r/.git/claude-stamps/grant","content":"pr"}')"
 expect 'chained git -C push is denied' deny tool-owner.sh "$(bash_call '' 'cd a && git -C b push origin x')"
 expect 'env-prefixed commit is denied' deny tool-owner.sh "$(bash_call reviewer 'GIT_EDITOR=true git commit')"
 expect 'git log mentioning commit passes' none tool-owner.sh "$(bash_call '' 'git log --grep commit --oneline')"
 expect 'git status passes' none tool-owner.sh "$(bash_call '' 'git status --short')"
 expect 'main session gh pr create is denied' deny tool-owner.sh "$(bash_call '' 'gh pr create --base main')"
-expect 'git-ops gh pr create asks' ask tool-owner.sh "$(bash_call git-ops 'gh pr create --base main')"
 expect 'gh pr view passes' none tool-owner.sh "$(bash_call '' 'gh pr view 12')"
 expect 'infra-runbook Bash asks' ask tool-owner.sh "$(bash_call infra-runbook 'terraform plan')"
 expect 'WebFetch outside docs-researcher is denied' deny tool-owner.sh "$(tool '' WebFetch '{"url":"https://x"}')"
@@ -61,13 +90,6 @@ expect 'canvas publish outside designer is denied' deny tool-owner.sh \
   "$(tool '' mcp__claude-artifacts__publish_version '{}')"
 expect 'designer canvas edit passes' none tool-owner.sh "$(tool designer mcp__claude-artifacts__edit_version '{}')"
 expect 'DesignSync outside designer is denied' deny tool-owner.sh "$(tool '' DesignSync '{}')"
-
-repo=$(mktemp -d)
-trap 'rm -rf "$repo"' EXIT
-export CLAUDE_PROJECT_DIR=$repo
-git -C "$repo" init -q
-git -C "$repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m base
-git -C "$repo" update-ref refs/remotes/origin/main HEAD
 
 subagent_stop() {
   jq -cn --arg agent "$1" --arg message "$2" '{agent_type: $agent, last_assistant_message: $message}'

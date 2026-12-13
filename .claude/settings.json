@@ -6,8 +6,7 @@
       "Bash(docker compose stop*)",
       "Bash(docker compose down*)",
       "Bash(docker compose restart*)"
-    ],
-    "ask": ["Bash(git commit*)", "Bash(git merge*)", "Bash(git push*)", "Bash(gh pr create*)"]
+    ]
   },
   "extraKnownMarketplaces": {
     "ponytail": {
@@ -28,9 +27,19 @@
     "antislop@anti-slop": true
   },
   "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/grant-from-prompt.sh"
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
-        "matcher": "Bash|WebFetch|WebSearch|Read|DesignSync|mcp__.*",
+        "matcher": "Bash|WebFetch|WebSearch|Read|Write|Edit|NotebookEdit|DesignSync|mcp__.*",
         "hooks": [
           {
             "type": "command",

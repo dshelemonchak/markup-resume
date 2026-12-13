@@ -25,13 +25,34 @@ require_owner() {
 
 source "$(dirname "$0")/command-patterns.sh"
 
+if jq -e '.tool_input | [.command, .file_path, .notebook_path] | map(. // "") | any(contains("claude-stamps"))' \
+  <<<"$input" >/dev/null; then
+  decide deny "Review stamps and commit grants are written only by the hooks."
+fi
+
 if [[ $tool == Bash ]]; then
   command=$(jq -r '.tool_input.command // ""' <<<"$input")
-  if grep -Eq -e "$git_write" -e "$pr_create" <<<"$command"; then
-    if [[ $agent == git-ops ]]; then
-      decide ask "git-ops wants to run: $command"
+  wanted=''
+  for operation in commit merge push; do
+    if grep -Eq -e "$(git_subcommand "$operation")" <<<"$command"; then
+      wanted="$wanted $operation"
     fi
-    decide deny "git commit, git push and gh pr create are reserved for the git-ops agent, on the developer's word."
+  done
+  if grep -Eq -e "$pr_create" <<<"$command"; then
+    wanted="$wanted pr"
+  fi
+  if [[ -n $wanted ]]; then
+    if [[ $agent != git-ops ]]; then
+      decide deny "git commit, merge, push and gh pr create are reserved for the git-ops agent."
+    fi
+    cd "${CLAUDE_PROJECT_DIR:-$(jq -r '.cwd' <<<"$input")}"
+    granted=$(cat "$("$(dirname "$0")/stamp-dir.sh")/grant" 2>/dev/null || true)
+    for operation in $wanted; do
+      if ! grep -qx "$operation" <<<"$granted"; then
+        decide deny "The developer's last message did not ask for $operation."
+      fi
+    done
+    decide allow "The developer's last message asked for:$wanted"
   fi
   if [[ $agent == infra-runbook ]]; then
     decide ask "infra-runbook wants to run: $command"

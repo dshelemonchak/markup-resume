@@ -106,8 +106,8 @@ The main session plans and chains the subagents in `.claude/agents/`; a subagent
   `reviewer` before the PR. Hooks do not require them.
 - Opus inside the loop only on a signal: `verifier` fails twice on the same thing, an implementer reports a fork,
   or the change touches security or OAuth.
-- Hooks in `.claude/settings.json` enforce the order: only `git-ops` commits, pushes and opens PRs, each after the
-  developer confirms; while the diff touches `packages/` or `server/`, a turn ends only after `verifier` passed on
+- Hooks in `.claude/settings.json` enforce the order: only `git-ops` commits, merges, pushes and opens PRs, and only
+  when the developer's last message asks for it (commit, merge, push or PR; a PR implies the others); while the diff touches `packages/` or `server/`, a turn ends only after `verifier` passed on
   the current diff;
   `gh pr create` needs `reviewer` and `architect` passes on the current diff; only `docs-researcher` uses the web,
   only `media-reader` and `verifier` open images, only `designer` edits the design canvas.
