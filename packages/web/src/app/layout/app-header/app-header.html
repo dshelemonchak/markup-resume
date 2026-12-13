@@ -1,19 +1,24 @@
 <header class="app-header">
   <a class="brand" routerLink="/cvs">
     <img src="mark.svg" alt="" width="22" height="22" />
-    <span class="name">{{ 'app.name' | transloco }}</span>
+    <span class="name mr-text-card-title">{{ 'app.name' | transloco }}</span>
   </a>
 
   <nav class="nav" [attr.aria-label]="'nav.label' | transloco">
     @for (link of links; track link.path) {
-      <a class="nav-link" [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <a
+        class="nav-link mr-text-body"
+        [routerLink]="link.path"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+      >
         {{ link.label | transloco }}
       </a>
     }
   </nav>
 
   <a
-    class="account"
+    class="account mr-text-small"
     routerLink="/account"
     routerLinkActive="active"
     ariaCurrentWhenActive="page"

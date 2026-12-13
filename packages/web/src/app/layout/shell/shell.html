@@ -1,5 +1,7 @@
-<mr-app-header [userName]="userName()" />
-<div class="content">
-  <router-outlet />
+<div class="shell">
+  <mr-app-header [userName]="userName()" />
+  <div class="content">
+    <router-outlet />
+  </div>
+  <mr-tab-bar class="tab-bar" />
 </div>
-<mr-tab-bar class="tab-bar" />
