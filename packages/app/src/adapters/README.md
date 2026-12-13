@@ -11,8 +11,7 @@ Implementations of domain ports and entry points, one sub-folder per adapter:
 - `chrome-pdf-renderer/` — prints a resume to PDF with Chromium;
 - `poppler-pdf-inspector/` — reads fonts, text and links back out of a PDF.
 
-The composition roots that wire them together are `../main.ts` (the app: HTTP API and MCP), `../seed.ts`,
-`../import-files.ts` and `../claim-local-resumes.ts`.
+The composition root that wires them together is `../main.ts` (the app: HTTP API and MCP).
 
 Rules (ADR-0010, enforced by ESLint):
 
