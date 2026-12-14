@@ -1,5 +1,7 @@
 package io.github.dshelemonchak.markupresume.claude;
 
+import io.github.dshelemonchak.markupresume.error.JsonErrors;
+import io.github.dshelemonchak.markupresume.resume.ResumeService;
 import io.github.dshelemonchak.markupresume.user.CurrentUser;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -10,6 +12,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.ContentCachingRequestWrapper;
+import org.springframework.web.util.ContentCachingResponseWrapper;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -20,6 +23,8 @@ import tools.jackson.databind.json.JsonMapper;
  * cached as the MCP server reads it, so it is read only once.
  */
 public class ClaudeActivityFilter extends OncePerRequestFilter {
+
+    public static final int MAX_BODY_BYTES = 4 * ResumeService.MAX_DOCUMENT_BYTES;
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -33,8 +38,27 @@ public class ClaudeActivityFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         Authentication caller = SecurityContextHolder.getContext().getAuthentication();
-        ContentCachingRequestWrapper cached = new ContentCachingRequestWrapper(request, Integer.MAX_VALUE);
-        chain.doFilter(cached, response);
+        if (request.getContentLengthLong() > MAX_BODY_BYTES) {
+            JsonErrors.refuse(response, 413, "payload-too-large");
+            return;
+        }
+        BoundedRequest cached = new BoundedRequest(request);
+        ContentCachingResponseWrapper held = new ContentCachingResponseWrapper(response);
+        try {
+            chain.doFilter(cached, held);
+        } catch (ServletException | IOException | RuntimeException failed) {
+            if (!cached.overflowed) {
+                throw failed;
+            }
+        }
+        if (cached.overflowed) {
+            held.reset();
+            JsonErrors.refuse(held, 413, "payload-too-large");
+        }
+        held.copyBodyToResponse();
+        if (cached.overflowed) {
+            return;
+        }
         if (caller == null || !(caller.getPrincipal() instanceof CurrentUser user)) {
             return;
         }
@@ -55,6 +79,21 @@ public class ClaudeActivityFilter extends OncePerRequestFilter {
             }
             case "tools/call" -> claudeSessions.toolCalled(user.id(), connection);
             default -> claudeSessions.seen(user.id(), connection);
+        }
+    }
+
+    private static final class BoundedRequest extends ContentCachingRequestWrapper {
+
+        private boolean overflowed;
+
+        BoundedRequest(HttpServletRequest request) {
+            super(request, MAX_BODY_BYTES);
+        }
+
+        @Override
+        protected void handleContentOverflow(int contentCacheLimit) {
+            overflowed = true;
+            throw new IllegalStateException("The request body is over " + contentCacheLimit + " bytes");
         }
     }
 

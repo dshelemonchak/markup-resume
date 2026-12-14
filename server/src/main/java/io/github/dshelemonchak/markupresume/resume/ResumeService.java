@@ -32,7 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ResumeService {
 
     /** Upper bound for one document, in UTF-8 bytes. Real CVs are tens of kilobytes; this stops runaway output. */
-    public static final int MAX_DOCUMENT_BYTES = 2 * 1024 * 1024;
+    public static final int MAX_DOCUMENT_BYTES = 256 * 1024;
 
     private final ResumeRepository resumeRepository;
     private final ResumeRevisionRepository resumeRevisionRepository;

@@ -19,7 +19,6 @@ import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -38,7 +37,7 @@ public class ResumeMcpTools {
     private static final DateTimeFormatter ISO_MILLIS =
             DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSSXXX").withZone(ZoneOffset.UTC);
 
-    private static final int MIB = 1024 * 1024;
+    private static final int KIB = 1024;
 
     private static final String RESUME_ADDRESS = "The resume's slug from list_resumes, for its current revision"
             + " (\"frontend-engineer\"), or slug@number for another revision (\"frontend-engineer@7\"). Format"
@@ -105,8 +104,8 @@ public class ResumeMcpTools {
                     + " no partial update: send the complete document, with every part you did not mean to change kept"
                     + " exactly as read_resume returned it. The document must start with <!doctype html>, end with"
                     + " </html> and keep <meta name=\"resume:title\" content=\"…\">; the size limit is "
-                    + ResumeService.MAX_DOCUMENT_BYTES / MIB
-                    + " MiB. Every write becomes a new numbered revision and the previous ones stay, so the user can go"
+                    + ResumeService.MAX_DOCUMENT_BYTES / KIB
+                    + " KiB. Every write becomes a new numbered revision and the previous ones stay, so the user can go"
                     + " back; the user sees the change live in the Markup Résumé viewer. Written by slug alone, it"
                     + " builds on the current revision and sending the same document again changes nothing. Written to"
                     + " slug@number, it builds on that revision, as when the user asks to start again from it. A"
@@ -264,8 +263,8 @@ public class ResumeMcpTools {
     }
 
     private static CallToolResult tooLarge(ResumeRejection.TooLarge tooLarge) {
-        return failure("The document is " + String.format(Locale.ROOT, "%.2f", tooLarge.bytes() / (double) MIB)
-                + " MiB; the limit is " + tooLarge.limitBytes() / MIB + " MiB. Nothing was saved.");
+        return failure("The document is " + (tooLarge.bytes() + KIB - 1) / KIB + " KiB; the limit is "
+                + tooLarge.limitBytes() / KIB + " KiB. Nothing was saved.");
     }
 
     private static CallToolResult notSaved(ResumeRejection.InvalidDocument invalid) {

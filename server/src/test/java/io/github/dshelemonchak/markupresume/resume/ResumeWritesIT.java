@@ -189,6 +189,17 @@ class ResumeWritesIT {
     }
 
     @Test
+    void refusesADocumentOf300KiBAndDoesNotRefuseOneOf200KiBForItsSize() {
+        String over = exampleDocument + " ".repeat(300 * 1024);
+        String under = exampleDocument + " ".repeat(200 * 1024);
+
+        assertThat(resumeService.createDocument(alex, "senior-angular", over, RevisionAuthor.CLAUDE))
+                .isInstanceOf(ResumeRejection.TooLarge.class);
+        assertThat(resumeService.createDocument(alex, "senior-angular", under, RevisionAuthor.CLAUDE))
+                .isNotInstanceOf(ResumeRejection.TooLarge.class);
+    }
+
+    @Test
     void storesNothingThatTheBoundaryOrTheSlugRulesRefuse() {
         String tooLarge = exampleDocument + " ".repeat(ResumeService.MAX_DOCUMENT_BYTES);
 
