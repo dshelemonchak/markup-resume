@@ -70,6 +70,7 @@
     "signIn": "Sign in",
     "signInFailed": "Signing in did not work. Try again.",
     "signInNotAllowed": "This GitHub account has no access to this server.",
+    "signInClosed": "Sign-up is closed: this server has reached its limit of users.",
     "comingSoon": "Coming soon",
     "hero": {
       "title": "Ask Claude for a CV. Get a page you can check, version and send.",

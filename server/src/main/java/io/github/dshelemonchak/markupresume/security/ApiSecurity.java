@@ -2,6 +2,7 @@ package io.github.dshelemonchak.markupresume.security;
 
 import io.github.dshelemonchak.markupresume.oauth.AuthorizationServer;
 import io.github.dshelemonchak.markupresume.oauth.RateLimitFilter;
+import io.github.dshelemonchak.markupresume.session.SessionAuthentication;
 import io.github.dshelemonchak.markupresume.session.SessionAuthenticationFilter;
 import io.github.dshelemonchak.markupresume.session.SessionService;
 import io.github.dshelemonchak.markupresume.signin.GitHubSignIn;
@@ -13,6 +14,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
@@ -68,6 +70,17 @@ class ApiSecurity {
                 .addFilterBefore(new SameOriginFilter(appOrigin), AuthorizationFilter.class)
                 // Early: SAS reads the user when it first checks an authorization request, before AuthorizationFilter.
                 .addFilterAfter(new SessionAuthenticationFilter(sessionService), SecurityContextHolderFilter.class)
+                .addFilterAfter(
+                        new RateLimitFilter(
+                                "GET",
+                                "/oauth/authorize",
+                                30,
+                                Duration.ofHours(1),
+                                request -> SecurityContextHolder.getContext().getAuthentication()
+                                                instanceof SessionAuthentication user
+                                        ? user.getName()
+                                        : null),
+                        SessionAuthenticationFilter.class)
                 .exceptionHandling(errors -> errors.defaultAuthenticationEntryPointFor(
                         new SignInFirstEntryPoint(),
                         PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/oauth/**")))
