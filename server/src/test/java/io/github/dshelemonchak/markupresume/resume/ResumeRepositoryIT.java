@@ -58,10 +58,10 @@ class ResumeRepositoryIT {
         store(alex, "older", "Older", CHANGED_AT.minus(Duration.ofDays(1)));
         store(alex, "newer", "Newer", CHANGED_AT);
 
-        List<Resume> listed = resumeRepository.findByOwnerIdAndDeletedAtIsNullOrderByUpdatedAtDesc(alex);
+        List<ResumeListRow> listed = resumeRepository.listRowsByOwnerId(alex);
 
-        assertThat(listed).extracting(Resume::getSlug).containsExactly("newer", "older");
-        assertThat(listed).extracting(Resume::getTitle).containsExactly("Newer", "Older");
+        assertThat(listed).extracting(ResumeListRow::slug).containsExactly("newer", "older");
+        assertThat(listed).extracting(ResumeListRow::title).containsExactly("Newer", "Older");
     }
 
     @Test
@@ -70,11 +70,9 @@ class ResumeRepositoryIT {
         addRevision(resumeId, 2, "<html>second</html>");
         jdbc.update("update resumes set pinned_at = ? where id = ?", Timestamp.from(CHANGED_AT), resumeId);
 
-        List<Resume> listed = resumeRepository.findByOwnerIdAndDeletedAtIsNullOrderByUpdatedAtDesc(alex);
-
-        assertThat(listed).singleElement().satisfies(listedResume -> {
-            assertThat(listedResume.getCurrentRevision().getNumber()).isEqualTo(2);
-            assertThat(listedResume.isPinned()).isTrue();
+        assertThat(resumeRepository.listRowsByOwnerId(alex)).singleElement().satisfies(listedResume -> {
+            assertThat(listedResume.revision()).isEqualTo(2);
+            assertThat(listedResume.pinnedAt()).isEqualTo(CHANGED_AT);
         });
     }
 
@@ -87,10 +85,9 @@ class ResumeRepositoryIT {
                 resumeId,
                 resumeId);
 
-        assertThat(resumeRepository.findByOwnerIdAndDeletedAtIsNullOrderByUpdatedAtDesc(alex))
-                .singleElement()
-                .satisfies(listed ->
-                        assertThat(listed.getTags()).containsExactlyInAnyOrder(Tag.ANGULAR, Tag.FULLSTACK, Tag.JAVA));
+        assertThat(resumeRepository.listTagRowsByOwnerId(alex))
+                .extracting(ResumeTagRow::tag)
+                .containsExactlyInAnyOrder(Tag.ANGULAR, Tag.FULLSTACK, Tag.JAVA);
     }
 
     @Test
@@ -116,8 +113,8 @@ class ResumeRepositoryIT {
         jdbc.update("update resumes set deleted_at = ? where id = ?", Timestamp.from(CHANGED_AT), trashed);
         store(someoneElse, "theirs", "Theirs", CHANGED_AT);
 
-        assertThat(resumeRepository.findByOwnerIdAndDeletedAtIsNullOrderByUpdatedAtDesc(alex))
-                .isEmpty();
+        assertThat(resumeRepository.listRowsByOwnerId(alex)).isEmpty();
+        assertThat(resumeRepository.listTagRowsByOwnerId(alex)).isEmpty();
         assertThat(resumeRepository.findByOwnerIdAndSlugAndDeletedAtIsNull(alex, "trashed"))
                 .isEmpty();
         assertThat(resumeRepository.findByOwnerIdAndSlugAndDeletedAtIsNull(alex, "theirs"))

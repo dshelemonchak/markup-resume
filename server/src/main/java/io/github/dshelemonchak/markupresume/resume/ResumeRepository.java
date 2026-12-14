@@ -1,6 +1,7 @@
 package io.github.dshelemonchak.markupresume.resume;
 
 import jakarta.persistence.LockModeType;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -13,9 +14,29 @@ import org.springframework.data.repository.query.Param;
 /** The CVs of ADR-0025. A CV in the trash (deleted_at) is gone as far as the API is concerned. */
 public interface ResumeRepository extends JpaRepository<Resume, UUID> {
 
-    /** The current revision comes with the CV: the list shows its number, and a document is read from it. */
-    @EntityGraph(attributePaths = {"currentRevision", "tags"})
-    List<Resume> findByOwnerIdAndDeletedAtIsNullOrderByUpdatedAtDesc(UUID ownerId);
+    /** Only the columns the list shows: the revision's html is never read for a list. */
+    @Query("""
+            select new io.github.dshelemonchak.markupresume.resume.ResumeListRow(
+                resume.id, resume.slug, resume.title, revision.number, resume.updatedAt, resume.pinnedAt)
+            from Resume resume join resume.currentRevision revision
+            where resume.owner.id = :ownerId and resume.deletedAt is null
+            order by resume.updatedAt desc
+            """)
+    List<ResumeListRow> listRowsByOwnerId(@Param("ownerId") UUID ownerId);
+
+    @Query("""
+            select new io.github.dshelemonchak.markupresume.resume.ResumeTagRow(resume.id, tag)
+            from Resume resume join resume.tags tag
+            where resume.owner.id = :ownerId and resume.deletedAt is null
+            """)
+    List<ResumeTagRow> listTagRowsByOwnerId(@Param("ownerId") UUID ownerId);
+
+    @Query("""
+            select new io.github.dshelemonchak.markupresume.resume.ResumeRevisionNumberRow(resume.id, revision.number)
+            from Resume resume join resume.currentRevision revision
+            where resume.id in :ids
+            """)
+    List<ResumeRevisionNumberRow> findCurrentRevisionNumbersByIds(@Param("ids") Collection<UUID> ids);
 
     @EntityGraph(attributePaths = "currentRevision")
     Optional<Resume> findByOwnerIdAndSlugAndDeletedAtIsNull(UUID ownerId, String slug);

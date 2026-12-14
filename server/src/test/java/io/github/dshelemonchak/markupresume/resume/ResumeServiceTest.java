@@ -41,12 +41,16 @@ class ResumeServiceTest {
 
     @Test
     void listsTheOwnersCvsWithTheNumberOfTheCurrentRevision() {
-        given(resumeRepository.findByOwnerIdAndDeletedAtIsNullOrderByUpdatedAtDesc(ALEX))
-                .willReturn(List.of(seniorAngular(2, "<html>second</html>")));
+        UUID resumeId = UUID.randomUUID();
+        given(resumeRepository.listRowsByOwnerId(ALEX))
+                .willReturn(
+                        List.of(new ResumeListRow(resumeId, "senior-angular", "Senior Angular", 2, CHANGED_AT, null)));
+        given(resumeRepository.listTagRowsByOwnerId(ALEX))
+                .willReturn(List.of(new ResumeTagRow(resumeId, Tag.JAVA), new ResumeTagRow(resumeId, Tag.ANGULAR)));
 
         assertThat(resumeService.list(ALEX))
-                .containsExactly(
-                        new ResumeSummary("senior-angular", "Senior Angular", 2, CHANGED_AT, false, List.of()));
+                .containsExactly(new ResumeSummary(
+                        "senior-angular", "Senior Angular", 2, CHANGED_AT, false, List.of("angular", "java")));
     }
 
     @Test
