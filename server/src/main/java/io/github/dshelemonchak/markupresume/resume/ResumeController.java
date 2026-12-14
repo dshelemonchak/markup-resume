@@ -87,7 +87,8 @@ class ResumeController {
     }
 
     /** One CV in the list, as GET /api/v1/resumes answers it. */
-    record ResumeResponse(String slug, String title, int revision, String updatedAt, boolean pinned) {
+    record ResumeResponse(
+            String slug, String title, int revision, String updatedAt, boolean pinned, List<String> tags) {
 
         static ResumeResponse of(ResumeSummary resume) {
             return new ResumeResponse(
@@ -95,7 +96,8 @@ class ResumeController {
                     resume.title(),
                     resume.revision(),
                     ISO_MILLIS.format(resume.updatedAt()),
-                    resume.pinned());
+                    resume.pinned(),
+                    resume.tags());
         }
     }
 

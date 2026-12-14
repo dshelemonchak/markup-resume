@@ -146,6 +146,49 @@ class ResumeWritesIT {
     }
 
     @Test
+    void replacesTagsOfSeveralCvsAtOnceWithoutTouchingUpdatedAt() {
+        resumeService.createDocument(alex, "senior-angular", exampleDocument, RevisionAuthor.CLAUDE);
+        resumeService.createDocument(alex, "senior-react", exampleDocument, RevisionAuthor.CLAUDE);
+        resumeService.replaceTags(alex, List.of(new TagAssignment("senior-angular", List.of("fullstack"))));
+        Object updatedAt =
+                jdbc.queryForObject("select updated_at from resumes where slug = 'senior-angular'", Object.class);
+
+        ResumeTagsResult result = resumeService.replaceTags(
+                alex,
+                List.of(
+                        new TagAssignment("senior-react", List.of("react", "frontend")),
+                        new TagAssignment("senior-angular", List.of("angular"))));
+
+        assertThat(result).isInstanceOf(ResumeTagsResult.Replaced.class);
+        assertThat(tagsOf("senior-angular")).containsExactly("angular");
+        assertThat(tagsOf("senior-react")).containsExactlyInAnyOrder("react", "frontend");
+        assertThat(jdbc.queryForObject("select updated_at from resumes where slug = 'senior-angular'", Object.class))
+                .isEqualTo(updatedAt);
+        assertThat(resumeService.replaceTags(alex, List.of(new TagAssignment("senior-react", List.of()))))
+                .isInstanceOf(ResumeTagsResult.Replaced.class);
+        assertThat(tagsOf("senior-react")).isEmpty();
+    }
+
+    @Test
+    void replacesNoTagsWhenAnyAssignmentIsRefused() {
+        resumeService.createDocument(alex, "senior-angular", exampleDocument, RevisionAuthor.CLAUDE);
+        TagAssignment valid = new TagAssignment("senior-angular", List.of("react"));
+
+        assertThat(resumeService.replaceTags(alex, List.of())).isEqualTo(new ResumeTagsResult.Empty());
+        assertThat(resumeService.replaceTags(alex, List.of(valid, valid)))
+                .isEqualTo(new ResumeTagsResult.DuplicateSlug("senior-angular"));
+        assertThat(resumeService.replaceTags(alex, List.of(valid, new TagAssignment("Bad_Slug", List.of()))))
+                .isEqualTo(new ResumeTagsResult.InvalidSlug("Bad_Slug"));
+        assertThat(resumeService.replaceTags(alex, List.of(valid, new TagAssignment("missing", List.of()))))
+                .isEqualTo(new ResumeTagsResult.NotFound("missing"));
+        assertThat(resumeService.replaceTags(
+                        alex, List.of(valid, new TagAssignment("senior-angular-2", List.of("vue")))))
+                .isEqualTo(new ResumeTagsResult.UnknownTag("vue"));
+
+        assertThat(tagsOf("senior-angular")).isEmpty();
+    }
+
+    @Test
     void storesNothingThatTheBoundaryOrTheSlugRulesRefuse() {
         String tooLarge = exampleDocument + " ".repeat(ResumeService.MAX_DOCUMENT_BYTES);
 
@@ -160,6 +203,13 @@ class ResumeWritesIT {
 
         assertThat(jdbc.queryForObject("select count(*) from resumes", int.class))
                 .isZero();
+    }
+
+    private List<String> tagsOf(String slug) {
+        return jdbc.queryForList(
+                "select tag::text from resume_tags join resumes on resumes.id = resume_id where slug = ?",
+                String.class,
+                slug);
     }
 
     /** The same document with one word changed: still a CV the boundary accepts, but not the stored one. */

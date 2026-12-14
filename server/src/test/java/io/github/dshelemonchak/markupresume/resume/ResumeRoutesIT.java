@@ -75,7 +75,16 @@ class ResumeRoutesIT {
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body())
                 .isEqualTo("[{\"slug\":\"senior-angular\",\"title\":\"Senior Angular\",\"revision\":1,"
-                        + "\"updatedAt\":\"2026-11-02T10:00:00.123Z\",\"pinned\":false}]");
+                        + "\"updatedAt\":\"2026-11-02T10:00:00.123Z\",\"pinned\":false,\"tags\":[]}]");
+    }
+
+    @Test
+    void listsTheTagsOfACvInEnumOrder() throws Exception {
+        createResume("senior-angular", "Senior Angular", document("classic@0.0.4"));
+        jdbc.update("insert into resume_tags (resume_id, tag) select id, 'fullstack' from resumes");
+        jdbc.update("insert into resume_tags (resume_id, tag) select id, 'angular' from resumes");
+
+        assertThat(get("/api/v1/resumes").body()).contains("\"tags\":[\"angular\",\"fullstack\"]");
     }
 
     @Test

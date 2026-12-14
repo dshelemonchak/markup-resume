@@ -1,8 +1,12 @@
 package io.github.dshelemonchak.markupresume.resume;
 
 import io.github.dshelemonchak.markupresume.user.User;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
@@ -10,7 +14,10 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
+import org.hibernate.annotations.ColumnTransformer;
 
 /**
  * One CV of one owner, addressed by its slug (ADR-0025). Revisions are only ever added, and the CV points at the
@@ -41,6 +48,13 @@ public class Resume {
 
     @Column(name = "pinned_at")
     private Instant pinnedAt;
+
+    @ElementCollection
+    @CollectionTable(name = "resume_tags", joinColumns = @JoinColumn(name = "resume_id"))
+    @Column(name = "tag")
+    @Enumerated(EnumType.STRING)
+    @ColumnTransformer(read = "upper(tag::text)", write = "lower(?)::tag")
+    private Set<Tag> tags = new HashSet<>();
 
     @Column(name = "deleted_at")
     private Instant deletedAt;
@@ -88,6 +102,15 @@ public class Resume {
         this.currentRevisionId = revision.getId();
         this.title = title;
         this.updatedAt = now;
+    }
+
+    public Set<Tag> getTags() {
+        return tags;
+    }
+
+    public void replaceTags(Set<Tag> replacement) {
+        tags.retainAll(replacement);
+        tags.addAll(replacement);
     }
 
     public boolean togglePinned(Instant now) {
