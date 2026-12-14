@@ -1,7 +1,7 @@
 ---
 name: media-reader
 description: Turns screenshots, images, PDFs and other media into a precise text description. Use whenever an image must be looked at; other agents get its text instead of the image.
-disallowedTools: Edit, Write, NotebookEdit, Bash, WebFetch, WebSearch
+tools: Read, Glob, Grep, mcp__claude-artifacts__read_file, mcp__claude-artifacts__read_asset, mcp__claude-artifacts__list_files
 model: haiku
 effort: low
 ---

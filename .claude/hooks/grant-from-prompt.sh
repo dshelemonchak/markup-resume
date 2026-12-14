@@ -9,15 +9,22 @@ fi
 cd "${CLAUDE_PROJECT_DIR:-$(jq -r '.cwd' <<<"$input")}"
 stamps=$("$(dirname "$0")/stamp-dir.sh")
 
-jq -r '
+decision=$(jq -r '
   (.prompt // "") as $prompt
   | def says(pattern): $prompt | test(pattern; "i");
-  if says("(не|don.?t|do not)\\s+(за)?(ком+ит|commit|пуш|push|мерж|merge|пр\\b|pr\\b)") then empty
+  if says("(не|don.?t|do not)\\s+(за)?(ком+ит|commit|пуш|push|мерж|merge|пр\\b|pr\\b)") then "revoke"
   else
     (if says("\\b(pr|пр|pull request|пул+ реквест)\\b") then ["commit", "merge", "push", "pr"] else [] end)
     + (if says("ком+ит|commit") then ["commit"] else [] end)
     + (if says("пуш|push") then ["push"] else [] end)
     + (if says("мерж|merge") then ["merge"] else [] end)
-    | unique | .[]
+    | unique | join("\n")
   end
-' <<<"$input" >"$stamps/grant"
+' <<<"$input")
+
+# A message that names no git operation keeps the grant until the operation runs (consume-grant.sh).
+if [[ $decision == revoke ]]; then
+  : >"$stamps/grant"
+elif [[ -n $decision ]]; then
+  printf '%s\n' "$decision" >"$stamps/grant"
+fi

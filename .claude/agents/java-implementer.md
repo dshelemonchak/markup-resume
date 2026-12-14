@@ -21,8 +21,9 @@ You implement exactly one subtask of a plan the main session gives you, in `serv
   database, AWS or OAuth scope than the feature needs.
 - Tests go with the change.
 - `git add` every new file right after creating it.
-- Run `docker compose run --rm java ./mvnw verify` before you finish; never start or stop the db, app or web
-  containers.
+- Before you finish, run `docker compose run --rm java ./mvnw spotless:apply` and only the tests of the classes you
+  touched (`./mvnw verify -Dtest=… -Dit.test=… -Dsurefire.failIfNoSpecifiedTests=false`); `verifier` runs the full
+  build. Never start or stop the db, app or web containers.
 - Stop and report a fork instead of choosing when the plan leaves a design decision open.
 
 Report: files changed, what the build printed, anything left undone.

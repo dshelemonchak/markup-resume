@@ -2,7 +2,9 @@
 set -euo pipefail
 
 input=$(cat)
-if [[ $(jq -r '.stop_hook_active // false' <<<"$input") == true ]]; then
+source "$(dirname "$0")/command-patterns.sh"
+command=$(jq -r '.tool_input.command // ""' <<<"$input")
+if ! grep -Eq -e "$(git_subcommand commit)" <<<"$command"; then
   exit 0
 fi
 
@@ -12,8 +14,7 @@ if ! "$hooks/touches-code.sh"; then
   exit 0
 fi
 
-hash=$("$hooks/diff-hash.sh")
 stamp=$(cat "$("$hooks/stamp-dir.sh")/verifier" 2>/dev/null || echo none)
-if [[ $stamp != "$hash" ]]; then
-  jq -n '{decision: "block", reason: "The diff changed since verifier last passed. Run the verifier agent on the current diff before ending the turn."}'
+if [[ $stamp != "$("$hooks/diff-hash.sh")" ]]; then
+  jq -n '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: "git commit needs a verifier VERDICT: PASS on the current diff."}}'
 fi

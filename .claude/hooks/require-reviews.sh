@@ -15,6 +15,6 @@ if ! "$hooks/touches-code.sh"; then
 fi
 
 stamp=$(cat "$("$hooks/stamp-dir.sh")/reviewer" 2>/dev/null || echo none)
-if [[ $stamp != "$("$hooks/diff-hash.sh")" ]]; then
+if [[ $stamp != "$("$hooks/diff-hash.sh" --committed)" ]]; then
   jq -n '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: "gh pr create needs a reviewer VERDICT: PASS on the current diff."}}'
 fi

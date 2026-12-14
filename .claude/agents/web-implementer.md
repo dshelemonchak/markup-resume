@@ -12,7 +12,9 @@ You implement exactly one subtask of a plan the main session gives you, in `pack
 - List the components the design implies before writing a page; create each with its own ts, html, scss and spec.
 - For layout work, say what shrinks, wraps or hides at 320, 767/768, 1199/1200 and 1440.
 - `git add` every new file right after creating it.
-- Run `docker compose exec dev pnpm check` before you finish; never start or stop containers.
+- Before you finish, run the specs of what you touched and the i18n check (`docker compose run --rm -T dev pnpm
+  --filter @markup-resume/web test --include '<spec glob>'` and `… pnpm i18n`); `verifier` runs the full `pnpm check`. Never start or
+  stop the db, app or web containers.
 - Stop and report a fork instead of choosing when the plan leaves a design decision open.
 - Accessibility is WCAG 2.1 AA as the antislop-human skill details it; try each new control with the keyboard alone.
 - A failed request or async action reaches the user as a Transloco message, unless an interceptor already owns that
