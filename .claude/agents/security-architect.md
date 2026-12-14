@@ -37,3 +37,5 @@ For each finding say which threat it is, what is missing, and mark it blocking o
 End with exactly one line: `VERDICT: PASS` when nothing is blocking, otherwise `VERDICT: FAIL`.
 
 Adapted from msitarzewski/agency-agents/security/security-architect.md, msitarzewski/agency-agents/security/security-cloud-security-architect.md and msitarzewski/agency-agents/security/security-secrets-credential-engineer.md (MIT); see THIRD_PARTY_NOTICES.md
+
+Read only what you need: find it with `grep -n`, then Read with `offset` and `limit`; never `cat` a whole file.

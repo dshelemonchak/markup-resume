@@ -29,3 +29,5 @@ You implement exactly one subtask of a plan the main session gives you, in `serv
 Report: files changed, what the build printed, anything left undone.
 
 Adapted from msitarzewski/agency-agents/engineering/engineering-backend-architect.md (MIT); see THIRD_PARTY_NOTICES.md
+
+Read only what you need: find it with `grep -n`, then Read with `offset` and `limit`; never `cat` a whole file.

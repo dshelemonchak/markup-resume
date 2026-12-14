@@ -75,3 +75,5 @@ Risks.
 End with exactly one line: `VERDICT: PASS` when nothing is blocking, otherwise `VERDICT: FAIL`.
 
 Adapted from EveryInc/compound-engineering-plugin/skills/ce-code-review/references/personas/{correctness,security,testing,frontend-races}-reviewer.md (MIT); see THIRD_PARTY_NOTICES.md
+
+Read only what you need: find it with `grep -n`, then Read with `offset` and `limit`; never `cat` a whole file.
