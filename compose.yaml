@@ -2,9 +2,8 @@
 #   docker compose up -d dev                     start the toolbox container
 #   docker compose exec dev pnpm install         install dependencies
 #   docker compose exec dev pnpm check           lint, format, typecheck, tests
-#   docker compose up -d app                     API on http://localhost:3000/api/v1, MCP for Claude on /mcp
-#   docker compose up web                        Angular dev server on http://localhost:4200 (proxies /api to app,
-#                                                and the routes app-java has taken over to it)
+#   docker compose up -d app-java                API on http://localhost:3001/api, MCP for Claude on /mcp
+#   docker compose up web                        Angular dev server on http://localhost:4200 (proxies to app-java)
 # A database service is added when a database adapter exists (ADR-0012).
 
 # The project name, so containers and the network are named after the product whatever the folder is called.
@@ -18,11 +17,6 @@ x-workspace: &workspace
   working_dir: /workspace
   volumes:
     - .:/workspace
-  environment:
-    # The dev toolbox reaches the database too, e.g. to generate table types (pnpm db:types).
-    DATABASE_URL: postgres://markup:markup@db:5432/markup
-  # Chromium needs more shared memory than Docker's 64 MB default.
-  shm_size: 1gb
 
 services:
   db:
@@ -43,32 +37,6 @@ services:
 
   dev:
     <<: *workspace
-
-  app:
-    <<: *workspace
-    command: pnpm --filter @markup-resume/app dev
-    environment:
-      PORT: '3000'
-      DATABASE_URL: postgres://markup:markup@db:5432/markup
-      # GitHub sign-in (ADR-0027), from a dev OAuth App; the values come from .env, which git ignores.
-      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
-      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
-      # Where the user's browser opens the app: the GitHub callback and the Origin check use it.
-      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:4200}
-      # The public URL of the MCP endpoint (ADR-0028): https needs OAuth; http on localhost is a local run, where
-      # MCP acts for OWNER_GITHUB_ID.
-      MCP_URL: ${MCP_URL:-http://localhost:3000/mcp}
-      OWNER_GITHUB_ID: ${OWNER_GITHUB_ID:-}
-      # Where Claude's writes go while MCP still lives here: the Java server, so its event stream hears them.
-      JAVA_SERVER_URL: http://app-java:8080
-      # Comma-separated GitHub user ids that may sign in; empty lets anyone in, which an https MCP_URL refuses.
-      ALLOWED_GITHUB_IDS: ${ALLOWED_GITHUB_IDS:-}
-    ports:
-      # This machine only: in a local run, MCP trusts whoever reaches it (ADR-0028).
-      - '127.0.0.1:3000:3000'
-    depends_on:
-      db:
-        condition: service_healthy
 
   web:
     <<: *workspace
@@ -93,7 +61,7 @@ services:
     extra_hosts:
       - host.docker.internal:host-gateway
 
-  # The Java server on the same database as app, on http://localhost:3001/api/health: the API, sign-in, OAuth and MCP
+  # The Java server, on http://localhost:3001/api/health: the API, sign-in, OAuth and MCP
   # (http://localhost:3001/mcp). The web dev server proxies all of them to it.
   app-java:
     build:
@@ -104,7 +72,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/markup
       SPRING_DATASOURCE_USERNAME: markup
       SPRING_DATASOURCE_PASSWORD: markup
-      # GitHub sign-in, from the same dev OAuth App and allowlist as app.
+      # GitHub sign-in, from a dev OAuth App; the values come from .env, which git ignores.
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
       ALLOWED_GITHUB_IDS: ${ALLOWED_GITHUB_IDS:-}

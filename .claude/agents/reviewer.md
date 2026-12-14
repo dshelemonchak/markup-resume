@@ -37,7 +37,7 @@ Angular timing:
 
 Security (name the OWASP category or CWE when one fits):
 
-- Untrusted input reaching SQL without parameters (raw Kysely `sql`, native or string-built JPA queries), HTML
+- Untrusted input reaching SQL without parameters (native or string-built JPA queries), HTML
   without sanitizing (`innerHTML`, `bypassSecurityTrust*`), or a process argument.
 - A route without authentication, a missing owner check that lets one user reach another's resume by slug, a
   state-changing route without the same-origin check.

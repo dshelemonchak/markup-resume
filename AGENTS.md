@@ -5,17 +5,9 @@ shows them live, and PDF export is checked against the rendered page. See `READM
 
 ## Repository map
 
-- `packages/app` — Node 24 (TypeScript run directly, no build step), Hono, Kysely/Postgres. Ports and adapters:
-  - `src/domain` — types, ports and pure rules; no I/O, no third-party runtime imports.
-  - `src/app` — use cases; imports `domain` only.
-  - `src/adapters/<technology>-<role>` (e.g. `chrome-pdf-renderer`) — import `domain` and `app`, never each other.
-  - Composition root: `src/main.ts` (HTTP API and MCP at `/mcp`).
-    MCP (ADR-0028): hosted on https, for the user of its OAuth token (`/oauth/*`); in a local run (http on
-    localhost), only for this machine and for `OWNER_GITHUB_ID`.
-  - Layer boundaries are enforced by ESLint (`eslint-plugin-boundaries`).
 - `packages/web` — Angular 22: standalone, zoneless, signals; Transloco i18n.
 - `packages/styles` — templates (`templates/<name>/`), Inter fonts, contact icons.
-- `server` — the Java 25 / Spring Boot backend that replaces `packages/app` route by route, on the same database
+- `server` — the Java 25 / Spring Boot backend: HTTP API, sign-in, OAuth and MCP (`/mcp`), on Postgres
   (`server/README.md`). A package per feature (`session`, `user`, `health`, `asset`, `security`, `error`) with
   `@Entity`, Spring Data JPA repositories and `@Service` inside, as a Spring application is usually laid out.
 
@@ -23,14 +15,12 @@ shows them live, and PDF export is checked against the rendered page. See `READM
 
 All tooling runs in Docker; run commands in the `dev` container from the repository root:
 
-- `docker compose exec dev pnpm check` — lint, format check, typecheck, i18n keys, unit tests (the CI gate).
-- `docker compose exec dev pnpm test:db` — Postgres tests (`*.db.test.ts`); needs the `db` service.
+- `docker compose exec dev pnpm check` — the web package's lint, format check, typecheck, i18n keys and unit tests
+  (the CI gate).
 - `docker compose run --rm java ./mvnw verify` — the Java server's checks (Spotless, unit tests, Testcontainers).
 - `docker compose exec dev pnpm format` — Prettier.
-- `docker compose exec dev pnpm --filter @markup-resume/app db:types` — regenerate
-  `database-types.generated.ts` after a schema change (needs `db`).
 
-`db`, `app` and `web` are started by the developer (Compose or the IDE configs in `.run/`). Don't start or stop
+`db`, `app-java` and `web` are started by the developer (Compose or the IDE configs in `.run/`). Don't start or stop
 them; ask if a check needs one.
 
 ## Conventions
@@ -67,17 +57,17 @@ them; ask if a check needs one.
     values in media queries.
   - A layout holds across a whole range, not at one width: phone 320–767, tablet 768–1199, wide 1200+. Name what
     shrinks, wraps or hides at the edges of each range.
-- **Templates:** a template is `template.css`, `schema.json` (allowed classes and nesting), `rules.md` (the same
-  rules for Claude) and `example.html`; a test keeps them consistent. CV documents use the `resume-` class and
-  `resume:*` meta namespace. Any change to a template's files bumps its version (`TEMPLATES` in
-  `packages/styles/src/index.ts`, the heading of `rules.md`, the meta in `example.html`). A document that names
-  an earlier version of a template gets the latest one with the same major version, so minor and patch changes
+- **Templates:** a template is `template.css`, `schema.json` (allowed classes and nesting), `rules.md` (the
+  same rules for Claude) and `example.html`; `TemplateLibraryTest` keeps them consistent. CV documents use the
+  `resume-` class and `resume:*` meta namespace. Any change to a template's files bumps its version (the
+  heading of `rules.md`, which the server reads, and the meta in `example.html`). A document that names an
+  earlier version of a template gets the latest one with the same major version, so minor and patch changes
   must stay compatible; a breaking change takes a new major.
 - **SVG:** separate `.svg` files only, never `data:` URIs.
 - **Database:** schema changes are new Flyway migrations in `server/src/main/resources/db/migration/`
-  (`V<n>__description.sql`); the Kysely migrations of `packages/app` are frozen. Never edit an applied one.
-- **Validation:** every CV write goes through `validateResumeDocument` (domain); storage accepts only its
-  `CanonicalResumeHtml` output.
+  (`V<n>__description.sql`). Never edit an applied one.
+- **Validation:** every CV write goes through `ResumeDocumentValidator`; storage accepts only its
+  `CheckedResumeDocument` output.
 
 ## Working with the developer
 
