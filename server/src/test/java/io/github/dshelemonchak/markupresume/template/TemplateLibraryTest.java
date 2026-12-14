@@ -13,7 +13,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** The style library's own files, as the server reads them: packages/styles, the same folders Node reads. */
+/** The style library's own files, as the server reads them: packages/styles. */
 class TemplateLibraryTest {
 
     private static final Path TEMPLATES = Path.of("../packages/styles/templates");
@@ -68,8 +68,20 @@ class TemplateLibraryTest {
 
     @Test
     void answersTheLatestVersionOfTheSameMajorToADocumentWrittenAgainstAnEarlierOne() {
-        assertThat(templates.styles("classic@0.0.1", TemplateVariant.VISUAL))
-                .isEqualTo(templates.styles("classic@0.0.4", TemplateVariant.VISUAL));
+        for (String latest : templates.refs()) {
+            String earlier = latest.substring(0, latest.indexOf('@')) + "@0.0.1";
+            assertThat(earlier).isNotEqualTo(latest);
+
+            for (TemplateVariant variant : TemplateVariant.values()) {
+                assertThat(templates.styles(earlier, variant))
+                        .as(earlier + " " + variant)
+                        .isPresent()
+                        .isEqualTo(templates.styles(latest, variant));
+            }
+            assertThat(templates.schema(earlier)).as(earlier).isPresent().isEqualTo(templates.schema(latest));
+            assertThat(templates.guide(earlier)).as(earlier).isPresent().isEqualTo(templates.guide(latest));
+            assertThat(templates.refs()).as(earlier).doesNotContain(earlier);
+        }
     }
 
     @Test
