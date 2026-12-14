@@ -29,8 +29,8 @@ class FakeEventSource {
 }
 
 const CVS: readonly ResumeListItemDto[] = [
-  { slug: 'first', title: 'First', updatedAt: '2026-10-27T10:00:00.000Z', pinned: false },
-  { slug: 'second', title: 'Second', updatedAt: '2026-10-26T10:00:00.000Z', pinned: false },
+  { slug: 'first', title: 'First', updatedAt: '2026-10-27T10:00:00.000Z', pinned: false, tags: [] },
+  { slug: 'second', title: 'Second', updatedAt: '2026-10-26T10:00:00.000Z', pinned: false, tags: [] },
 ];
 
 describe('Workspace', () => {

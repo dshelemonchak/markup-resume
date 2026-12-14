@@ -1,0 +1,11 @@
+<mr-filter-chips [label]="'sidebar.tagFilter' | transloco">
+  <mr-button variant="chip" [pressed]="selected() === null" (click)="selectTag.emit(null)">
+    {{ 'tagFilter.all' | transloco }}
+  </mr-button>
+  @for (tag of tags(); track tag) {
+    <mr-button variant="chip" [pressed]="selected() === tag" (click)="selectTag.emit(tag)">
+      <mr-tag-dot [tag]="tag" />
+      {{ tag }}
+    </mr-button>
+  }
+</mr-filter-chips>

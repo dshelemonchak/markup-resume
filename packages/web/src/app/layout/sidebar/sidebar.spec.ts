@@ -3,9 +3,9 @@ import type { ResumeListItem } from '../resume-list-item';
 import { Sidebar } from './sidebar';
 
 const ITEMS: readonly ResumeListItem[] = [
-  { slug: 'a', title: 'Pinned one', subtitle: 'a', status: 'valid', pinned: true },
-  { slug: 'b', title: 'Other one', subtitle: 'b', status: 'valid', pinned: false },
-  { slug: 'c', title: 'Other two', subtitle: 'c', status: 'not-exported', pinned: false },
+  { slug: 'a', title: 'Pinned one', subtitle: 'a', status: 'valid', pinned: true, tags: ['angular'] },
+  { slug: 'b', title: 'Other one', subtitle: 'b', status: 'valid', pinned: false, tags: ['angular', 'java'] },
+  { slug: 'c', title: 'Other two', subtitle: 'c', status: 'not-exported', pinned: false, tags: [] },
 ];
 
 async function render(items: readonly ResumeListItem[], selectedSlug: string | null = null) {
@@ -30,6 +30,38 @@ describe('Sidebar', () => {
     const { root } = await render(ITEMS);
     expect(titles(root, 'sidebar-pinned')).toEqual(['Pinned one']);
     expect(titles(root, 'sidebar-all')).toEqual(['Other one', 'Other two']);
+  });
+
+  it('filters both groups by one tag, and clears the filter with All', async () => {
+    const { fixture, root } = await render(ITEMS);
+    const chip = (name: string) =>
+      [...root.querySelectorAll<HTMLButtonElement>('mr-tag-filter button')].find(
+        (button) => button.textContent.trim() === name,
+      )!;
+    expect([...root.querySelectorAll('mr-tag-filter button')].map((b) => b.textContent.trim())).toEqual([
+      'All',
+      'angular',
+      'java',
+    ]);
+    chip('java').click();
+    await fixture.whenStable();
+    expect(titles(root, 'sidebar-all')).toEqual(['Other one']);
+    expect(root.querySelector('#sidebar-pinned')).toBeNull();
+    chip('All').click();
+    await fixture.whenStable();
+    expect(titles(root, 'sidebar-all')).toEqual(['Other one', 'Other two']);
+  });
+
+  it('falls back to All when the chosen tag leaves the list, and hides the chips without tags', async () => {
+    const { fixture, root } = await render(ITEMS);
+    root.querySelectorAll<HTMLButtonElement>('mr-tag-filter button')[2]!.click();
+    fixture.componentRef.setInput(
+      'items',
+      ITEMS.map((item) => ({ ...item, tags: [] })),
+    );
+    await fixture.whenStable();
+    expect(titles(root, 'sidebar-all')).toEqual(['Other one', 'Other two']);
+    expect(root.querySelector('mr-tag-filter')).toBeNull();
   });
 
   it('says why the list is empty', async () => {

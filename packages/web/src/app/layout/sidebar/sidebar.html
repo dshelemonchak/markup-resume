@@ -7,6 +7,10 @@
       <mr-search-field [label]="'sidebar.search' | transloco" />
     </div>
 
+    @if (presentTags().length) {
+      <mr-tag-filter [tags]="presentTags()" [selected]="activeTag()" (selectTag)="selectTag($event)" />
+    }
+
     <nav class="lists" [attr.aria-label]="'sidebar.listLabel' | transloco">
       @if (pinned().length) {
         <section class="group" aria-labelledby="sidebar-pinned">
@@ -39,21 +43,25 @@
               />
             </li>
           } @empty {
-            @switch (listState()) {
-              @case ('loading') {
-                <li class="empty mr-text-small">{{ 'sidebar.empty.loading' | transloco }}</li>
-              }
-              @case ('signed-out') {
-                <li class="empty mr-text-small">{{ 'sidebar.empty.signedOut' | transloco }}</li>
-              }
-              @case ('unreachable') {
-                <li class="empty error mr-text-small">{{ 'sidebar.empty.unreachable' | transloco }}</li>
-              }
-              @case ('failed') {
-                <li class="empty error mr-text-small">{{ 'sidebar.empty.failed' | transloco }}</li>
-              }
-              @default {
-                <li class="empty mr-text-small">{{ 'sidebar.empty.none' | transloco }}</li>
+            @if (activeTag() !== null) {
+              <li class="empty mr-text-small">{{ 'sidebar.noTaggedCvs' | transloco }}</li>
+            } @else {
+              @switch (listState()) {
+                @case ('loading') {
+                  <li class="empty mr-text-small">{{ 'sidebar.empty.loading' | transloco }}</li>
+                }
+                @case ('signed-out') {
+                  <li class="empty mr-text-small">{{ 'sidebar.empty.signedOut' | transloco }}</li>
+                }
+                @case ('unreachable') {
+                  <li class="empty error mr-text-small">{{ 'sidebar.empty.unreachable' | transloco }}</li>
+                }
+                @case ('failed') {
+                  <li class="empty error mr-text-small">{{ 'sidebar.empty.failed' | transloco }}</li>
+                }
+                @default {
+                  <li class="empty mr-text-small">{{ 'sidebar.empty.none' | transloco }}</li>
+                }
               }
             }
           }

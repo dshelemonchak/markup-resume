@@ -2,6 +2,7 @@ import { HttpClient, HttpContext, HttpErrorResponse, httpResource } from '@angul
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { PreviewMode } from '../layout/preview-mode';
+import type { ResumeTag } from '../layout/resume-list-item';
 import { HANDLES_OWN_401, SessionExpiry } from './session-expiry';
 
 const API = '/api/v1';
@@ -14,7 +15,7 @@ const EVENTS_RETRY_MS = 2_000;
 const RESOURCE_RETRY_MS = 5_000;
 
 /**
- * Shape of GET /api/v1/resumes items. Mirrors ResumeListItem in packages/app/src/domain;
+ * Shape of GET /api/v1/resumes items. Mirrors the resume list item of the Java server (server/);
  * to be replaced by the shared domain types (ADR-0016).
  */
 export interface ResumeListItemDto {
@@ -22,6 +23,7 @@ export interface ResumeListItemDto {
   readonly title: string;
   readonly updatedAt: string;
   readonly pinned: boolean;
+  readonly tags: readonly ResumeTag[];
 }
 
 /** Shape of GET /api/v1/user: the signed-in user (ADR-0027). */
