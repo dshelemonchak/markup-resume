@@ -73,7 +73,7 @@ final class ChromeDevTools implements AutoCloseable {
         command.add("--remote-debugging-port=0");
         Process process;
         try {
-            process = new ProcessBuilder(command)
+            process = ChildEnvironment.restrict(new ProcessBuilder(command), profile)
                     .redirectOutput(ProcessBuilder.Redirect.DISCARD)
                     .start();
         } catch (IOException notStarted) {
