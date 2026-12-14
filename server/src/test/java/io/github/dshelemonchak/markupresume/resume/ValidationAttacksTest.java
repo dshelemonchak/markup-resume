@@ -192,6 +192,18 @@ class ValidationAttacksTest {
         assertTimeoutPreemptively(TIME_LIMIT, () -> templateStyles.styled(stored, TemplateVariant.ATS));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"after", "head"})
+    void letsAWhitespaceFloodThroughInTime(String placement) throws IOException {
+        String spaces = " ".repeat(200 * 1024);
+        String document = placement.equals("after")
+                ? firstExample() + spaces
+                : firstExample().replace("</head>", spaces + "</head>");
+
+        assertThat(assertTimeoutPreemptively(TIME_LIMIT, () -> validator.validate(document)))
+                .isInstanceOf(ResumeDocumentValidation.Valid.class);
+    }
+
     private String validHtml(String document) {
         ResumeDocumentValidation result = validator.validate(document);
         assertThat(result).isInstanceOf(ResumeDocumentValidation.Valid.class);
