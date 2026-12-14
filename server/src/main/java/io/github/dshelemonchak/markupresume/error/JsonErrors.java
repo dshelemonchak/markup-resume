@@ -43,6 +43,14 @@ public final class JsonErrors {
                 .body(body);
     }
 
+    public static ResponseEntity<Object> response(int status, Object body, HttpHeaders headers) {
+        return ResponseEntity.status(status)
+                .headers(headers)
+                .contentType(CONTENT_TYPE)
+                .cacheControl(CacheControl.noStore())
+                .body(body);
+    }
+
     public static ResponseEntity<Object> response(int status) {
         return response(HttpStatusCode.valueOf(status), null);
     }

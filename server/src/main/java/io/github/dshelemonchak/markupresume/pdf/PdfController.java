@@ -6,6 +6,7 @@ import io.github.dshelemonchak.markupresume.user.CurrentUser;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
@@ -51,6 +52,16 @@ class PdfController {
                 JsonErrors.response(
                         HttpStatus.UNPROCESSABLE_CONTENT.value(),
                         new NoVariantResponse("no-variant", noVariant.problem()));
+            case PdfExportResult.RateLimited limited ->
+                JsonErrors.response(
+                        HttpStatus.TOO_MANY_REQUESTS.value(),
+                        new FailureResponse("pdf-rate-limited"),
+                        retryAfter(limited.retryAfter()));
+            case PdfExportResult.Busy busy ->
+                JsonErrors.response(
+                        HttpStatus.SERVICE_UNAVAILABLE.value(),
+                        new FailureResponse("pdf-busy"),
+                        retryAfter(busy.retryAfter()));
             case PdfExportResult.Exported exported
             when !exported.problems().isEmpty() && !"1".equals(force) ->
                 JsonErrors.response(
@@ -63,6 +74,12 @@ class PdfController {
                         .cacheControl(CacheControl.noStore())
                         .body(exported.pdf());
         };
+    }
+
+    private static HttpHeaders retryAfter(Duration wait) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(HttpHeaders.RETRY_AFTER, String.valueOf(wait.toSeconds()));
+        return headers;
     }
 
     /**

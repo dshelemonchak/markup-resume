@@ -1,5 +1,6 @@
 package io.github.dshelemonchak.markupresume.pdf;
 
+import java.time.Duration;
 import java.util.List;
 
 /** What exporting a CV to PDF came to. */
@@ -21,4 +22,10 @@ public sealed interface PdfExportResult {
      * empty when the PDF reads like the page.
      */
     record Exported(byte[] pdf, String fileName, List<PdfProblem> problems) implements PdfExportResult {}
+
+    /** The user has used up their exports for now. */
+    record RateLimited(Duration retryAfter) implements PdfExportResult {}
+
+    /** Another export is rendering and did not finish in time. */
+    record Busy(Duration retryAfter) implements PdfExportResult {}
 }
