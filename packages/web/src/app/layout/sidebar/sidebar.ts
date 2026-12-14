@@ -8,8 +8,8 @@ import type { ResumeListItem, ResumeListState } from '../resume-list-item';
 import { SidebarItem } from '../sidebar-item/sidebar-item';
 
 /**
- * Left sidebar: import, search, pinned and other CVs, and the signed-in user with a way to sign out.
- * Presentational: the list comes in through inputs, selection goes out through outputs. Import and search are placeholders for now.
+ * Left sidebar: search, pinned and other CVs, and the signed-in user with a way to sign out.
+ * Presentational: the list comes in through inputs, selection goes out through outputs. Search is a placeholder for now.
  */
 @Component({
   selector: 'mr-sidebar',
