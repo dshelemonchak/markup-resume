@@ -100,7 +100,8 @@ The main session plans and chains the subagents in `.claude/agents/`; a subagent
    fixes; a second pass only on blocking findings. `git-ops` opens the PR on the developer's word.
 
 - Helpers on demand: `file-finder` searches the code when the place is unknown or the search spans many files (a
-  known file or two greps stay in the main session), `media-reader` turns screenshots and media into text,
+  known file or two greps stay in the main session; the built-in `Explore`, `general-purpose`, `Plan` and `claude`
+  agents are denied), `media-reader` turns screenshots and media into text,
   `docs-researcher` answers technology questions from official docs, `designer` edits designs and
   `design-critic` judges them from `media-reader`'s text, `infra-runbook` gives prod and infrastructure commands
   from the repository's runbooks for the developer to run. A brief that points at a design names the artboard's
@@ -109,7 +110,7 @@ The main session plans and chains the subagents in `.claude/agents/`; a subagent
   `security-architect` threat-models the plan next to `architect`, and `security-reviewer` reviews the diff next to
   `reviewer` before the PR. Hooks do not require them.
 - Opus inside the loop only on a signal: `verifier` fails twice on the same thing, an implementer reports a fork,
-  or the change touches security or OAuth.
+  or the change touches security or OAuth. At most one Opus agent runs at a time, never several in parallel.
 - Hooks in `.claude/settings.json` enforce the order: only `git-ops` commits, merges, pushes and opens PRs, and only
   once the developer has asked for it (commit, merge, push or PR; a PR implies the others), until the operation runs
   or the developer says not to; while the diff touches `packages/` or `server/`, `git commit` needs a `verifier` pass on the current diff and

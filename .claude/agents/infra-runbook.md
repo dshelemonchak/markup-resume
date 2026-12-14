@@ -13,3 +13,5 @@ which steps change prod and how to undo them, or that they cannot be undone.
 
 You run nothing yourself, not even read-only commands, unless the main session passes the developer's own words
 asking to run that exact command. Then run only that command and report its output.
+
+Read only what you need: find it with `grep -n`, then Read with `offset` and `limit`; never `cat` a whole file.

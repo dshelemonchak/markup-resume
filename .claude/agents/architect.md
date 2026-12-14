@@ -52,3 +52,5 @@ mark each finding blocking or not; a judgement call on naming or placement is ne
 End with exactly one line: `VERDICT: PASS` when nothing is blocking, otherwise `VERDICT: FAIL`.
 
 Adapted from EveryInc/compound-engineering-plugin/skills/ce-code-review/references/personas/maintainability-reviewer.md, EveryInc/compound-engineering-plugin/skills/ce-simplify-code/references/personas/structure-reviewer.md and msitarzewski/agency-agents/engineering/engineering-software-architect.md (MIT); see THIRD_PARTY_NOTICES.md
+
+Read only what you need: find it with `grep -n`, then Read with `offset` and `limit`; never `cat` a whole file.

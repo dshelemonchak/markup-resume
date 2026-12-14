@@ -62,3 +62,5 @@ the hole it claims to.
 End with exactly one line: `VERDICT: PASS` when nothing is blocking, otherwise `VERDICT: FAIL`.
 
 Adapted from msitarzewski/agency-agents/security/security-appsec-engineer.md, msitarzewski/agency-agents/security/security-senior-secops.md, msitarzewski/agency-agents/security/security-ai-generated-code-auditor.md and msitarzewski/agency-agents/security/security-secrets-credential-engineer.md (MIT); see THIRD_PARTY_NOTICES.md
+
+Read only what you need: find it with `grep -n`, then Read with `offset` and `limit`; never `cat` a whole file.
