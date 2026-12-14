@@ -22,6 +22,8 @@
           <p class="alert-line" role="alert">{{ 'landing.signInFailed' | transloco }}</p>
         } @else if (signInNotAllowed) {
           <p class="alert-line" role="alert">{{ 'landing.signInNotAllowed' | transloco }}</p>
+        } @else if (signInClosed) {
+          <p class="alert-line" role="alert">{{ 'landing.signInClosed' | transloco }}</p>
         }
         <h1 id="hero-title" class="mr-text-display">{{ 'landing.hero.title' | transloco }}</h1>
         <p class="lead">{{ 'landing.hero.lead' | transloco }}</p>

@@ -22,8 +22,11 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -35,6 +38,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Signing in with GitHub and out again, as the Node app's /auth routes do it, against a stand-in for GitHub. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ExtendWith(OutputCaptureExtension.class)
 @Testcontainers
 class GitHubSignInIT {
 
@@ -45,6 +49,8 @@ class GitHubSignInIT {
     private static final String APP_ORIGIN = "http://localhost:4200";
     private static final String ALEX =
             "{\"id\":1001,\"login\":\"alex\",\"name\":\"Alex\",\"email\":\"alex@example.com\"}";
+    private static final String BLAIR = "{\"id\":1002,\"login\":\"blair\",\"name\":\"Blair\",\"email\":null}";
+    private static final String CASEY = "{\"id\":1003,\"login\":\"casey\",\"name\":\"Casey\",\"email\":null}";
     private static final String STRANGER = "{\"id\":9999,\"login\":\"stranger\",\"name\":null,\"email\":null}";
     private static final String CONSENT_PAGE = "/oauth/authorize?client_id=claude&redirect_uri=https%3A%2F%2Fclaude.ai";
 
@@ -74,7 +80,8 @@ class GitHubSignInIT {
         String gitHubUrl = "http://localhost:" + gitHub.getAddress().getPort();
         properties.add("spring.security.oauth2.client.provider.github.token-uri", () -> gitHubUrl + "/token");
         properties.add("spring.security.oauth2.client.provider.github.user-info-uri", () -> gitHubUrl + "/user");
-        properties.add("markup.allowed-github-ids", () -> "1001, 1002");
+        properties.add("markup.allowed-github-ids", () -> "1001, 1002, 1003");
+        properties.add("markup.max-users", () -> "2");
     }
 
     @BeforeEach
@@ -125,6 +132,13 @@ class GitHubSignInIT {
     }
 
     @Test
+    void logsAForgedCallbackWithoutAStackTrace(CapturedOutput output) throws Exception {
+        assertFailed(get("/auth/github/callback?code=good&state=forged", ""));
+
+        assertThat(output.getOut()).contains("Signing in with GitHub failed: ").doesNotContain("\tat ");
+    }
+
+    @Test
     void provesToGitHubThatTheCodeIsThisBrowsers() throws Exception {
         signIn("");
 
@@ -144,6 +158,31 @@ class GitHubSignInIT {
         assertThat(setCookie(response, "__Host-session")).isNull();
         assertThat(jdbc.queryForObject("select count(*) from users", Integer.class))
                 .isZero();
+    }
+
+    @Test
+    void turnsAwayANewUserAtTheUserLimitWithoutStoringAnythingAndStillLetsInAnExistingOne() throws Exception {
+        signIn("");
+        gitHubUser = BLAIR;
+        signIn("");
+        gitHubUser = CASEY;
+
+        HttpResponse<String> turnedAway = signIn("");
+
+        assertThat(turnedAway.statusCode()).isEqualTo(302);
+        assertThat(turnedAway.headers().firstValue("Location")).hasValue("/?signIn=closed");
+        assertThat(setCookie(turnedAway, "__Host-session")).isNull();
+        assertThat(jdbc.queryForObject("select count(*) from users", Integer.class))
+                .isEqualTo(2);
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from user_identities where provider_user_id = '1003'", Integer.class))
+                .isZero();
+
+        gitHubUser = BLAIR;
+        HttpResponse<String> existing = signIn("");
+
+        assertThat(existing.headers().firstValue("Location")).hasValue("/");
+        assertThat(setCookie(existing, "__Host-session")).isNotNull();
     }
 
     @Test
