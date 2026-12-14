@@ -45,7 +45,8 @@ class ResumeServiceTest {
                 .willReturn(List.of(seniorAngular(2, "<html>second</html>")));
 
         assertThat(resumeService.list(ALEX))
-                .containsExactly(new ResumeSummary("senior-angular", "Senior Angular", 2, CHANGED_AT, false));
+                .containsExactly(
+                        new ResumeSummary("senior-angular", "Senior Angular", 2, CHANGED_AT, false, List.of()));
     }
 
     @Test

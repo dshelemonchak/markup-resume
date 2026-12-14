@@ -7,7 +7,10 @@ import io.github.dshelemonchak.markupresume.resume.ResumeRejection;
 import io.github.dshelemonchak.markupresume.resume.ResumeSaveResult;
 import io.github.dshelemonchak.markupresume.resume.ResumeService;
 import io.github.dshelemonchak.markupresume.resume.ResumeSummary;
+import io.github.dshelemonchak.markupresume.resume.ResumeTagsResult;
 import io.github.dshelemonchak.markupresume.resume.RevisionAuthor;
+import io.github.dshelemonchak.markupresume.resume.Tag;
+import io.github.dshelemonchak.markupresume.resume.TagAssignment;
 import io.github.dshelemonchak.markupresume.template.TemplateGuide;
 import io.github.dshelemonchak.markupresume.template.TemplateLibrary;
 import io.github.dshelemonchak.markupresume.template.TemplateVariant;
@@ -18,6 +21,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -38,6 +43,12 @@ public class ResumeMcpTools {
     private static final String RESUME_ADDRESS = "The resume's slug from list_resumes, for its current revision"
             + " (\"frontend-engineer\"), or slug@number for another revision (\"frontend-engineer@7\"). Format"
             + " examples only, not existing CVs.";
+
+    static final String SET_RESUME_TAGS_DESCRIPTION =
+            "Replaces the tags of each listed CV; an empty list clears a CV's tags. Allowed tags: angular, react,"
+                    + " frontend, fullstack, java. All-or-nothing: if any entry is refused, no CV is changed. This is"
+                    + " the way to retag all CVs in one call: call list_resumes and read_resume first, then send every"
+                    + " CV with its full tag list. Each slug may appear once; the CV's document is not touched.";
 
     private final ResumeService resumeService;
     private final TemplateLibrary templateLibrary;
@@ -77,6 +88,8 @@ public class ResumeMcpTools {
                         .addTextContent(revisionNote(
                                 ResumeAddress.parse(resume).orElseThrow().slug(), found))
                         .addTextContent(found.html())
+                        .addTextContent(tagsNote(
+                                ResumeAddress.parse(resume).orElseThrow().slug()))
                         .build();
             case ResumeDocumentResult.InvalidSlug ignored -> invalidSlug(resume);
             case ResumeDocumentResult.NotFound ignored -> notFound(resume);
@@ -150,6 +163,41 @@ public class ResumeMcpTools {
     }
 
     @McpTool(
+            name = "set_resume_tags",
+            title = "Set CV tags",
+            description = SET_RESUME_TAGS_DESCRIPTION,
+            annotations =
+                    @McpTool.McpAnnotations(destructiveHint = false, idempotentHint = true, openWorldHint = false))
+    public CallToolResult setResumeTags(
+            @McpToolParam(description = "One entry per CV: its slug and the complete list of its tags.")
+                    List<ResumeTags> resumes) {
+        List<TagAssignment> assignments = resumes.stream()
+                .map(entry -> new TagAssignment(entry.slug(), entry.tags()))
+                .toList();
+        return switch (resumeService.replaceTags(caller().id(), assignments)) {
+            case ResumeTagsResult.Replaced replaced ->
+                text("Tags set: "
+                        + replaced.resumes().stream()
+                                .map(resume -> resume.slug() + " = " + tagList(resume.tags()))
+                                .collect(Collectors.joining("; "))
+                        + ".");
+            case ResumeTagsResult.Empty ignored -> failure("No CVs were given; nothing was changed.");
+            case ResumeTagsResult.DuplicateSlug duplicate ->
+                failure("CV \"" + duplicate.slug() + "\" is listed twice; nothing was changed.");
+            case ResumeTagsResult.InvalidSlug invalid ->
+                failure("\"" + invalid.slug() + "\" is not a valid slug: lower-case words joined by single hyphens."
+                        + " Nothing was changed.");
+            case ResumeTagsResult.NotFound missing ->
+                failure("There is no CV \"" + missing.slug() + "\". Use a slug from list_resumes. Nothing was"
+                        + " changed.");
+            case ResumeTagsResult.UnknownTag unknown ->
+                failure("\"" + unknown.tag() + "\" is not a tag. Allowed: "
+                        + Stream.of(Tag.values()).map(Tag::label).collect(Collectors.joining(", "))
+                        + ". Nothing was changed.");
+        };
+    }
+
+    @McpTool(
             name = "read_template",
             title = "Read template",
             description = "Returns a CV template's design system: the document structure, the only class names it"
@@ -202,6 +250,19 @@ public class ResumeMcpTools {
                 + " not in it. Tell the user, who decides what to do.";
     }
 
+    private String tagsNote(String slug) {
+        return "Tags: "
+                + resumeService.list(caller().id()).stream()
+                        .filter(resume -> resume.slug().equals(slug))
+                        .findFirst()
+                        .map(resume -> tagList(resume.tags()))
+                        .orElse("none");
+    }
+
+    private static String tagList(List<String> tags) {
+        return tags.isEmpty() ? "none" : String.join(", ", tags);
+    }
+
     private static CallToolResult tooLarge(ResumeRejection.TooLarge tooLarge) {
         return failure("The document is " + String.format(Locale.ROOT, "%.2f", tooLarge.bytes() / (double) MIB)
                 + " MiB; the limit is " + tooLarge.limitBytes() / MIB + " MiB. Nothing was saved.");
@@ -236,11 +297,19 @@ public class ResumeMcpTools {
                 SecurityContextHolder.getContext().getAuthentication().getPrincipal();
     }
 
+    public record ResumeTags(String slug, List<String> tags) {}
+
     public record ResumeList(List<ResumeListItem> resumes) {}
 
     /** One CV as list_resumes gives it; address names its current revision, e.g. "frontend-engineer@13". */
     public record ResumeListItem(
-            String slug, String title, String updatedAt, int revision, String address, boolean pinned) {
+            String slug,
+            String title,
+            String updatedAt,
+            int revision,
+            String address,
+            boolean pinned,
+            List<String> tags) {
 
         static ResumeListItem of(ResumeSummary resume) {
             return new ResumeListItem(
@@ -249,7 +318,8 @@ public class ResumeMcpTools {
                     ISO_MILLIS.format(resume.updatedAt()),
                     resume.revision(),
                     resume.slug() + "@" + resume.revision(),
-                    resume.pinned());
+                    resume.pinned(),
+                    resume.tags());
         }
     }
 }
