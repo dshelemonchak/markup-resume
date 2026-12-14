@@ -11,18 +11,6 @@ services:
   db:
     environment:
       POSTGRES_PASSWORD: local
-  app:
-    build:
-      context: .
-      target: runtime
-    image: markup-resume:runtime
-    environment:
-      DATABASE_URL: postgres://markup:local@db:5432/markup
-      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-local}
-      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-local}
-      APP_ORIGIN: https://localhost
-      MCP_URL: https://localhost/mcp
-      ALLOWED_GITHUB_IDS: ${OWNER_GITHUB_ID:-0}
   server:
     build:
       context: .
@@ -30,6 +18,11 @@ services:
     image: markup-resume:server
     environment:
       SPRING_DATASOURCE_PASSWORD: local
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-local}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-local}
+      APP_ORIGIN: https://localhost
+      MCP_URL: https://localhost/mcp
+      ALLOWED_GITHUB_IDS: ${OWNER_GITHUB_ID:-0}
   web:
     build:
       context: .

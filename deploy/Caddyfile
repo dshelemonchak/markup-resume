@@ -14,7 +14,7 @@
 		root * /srv
 		try_files {path} /index.html
 		file_server
-		# The UI is never framed. CV documents are framed by the UI and come from the app, so this is set here only.
+		# The UI is never framed. CV documents are framed by the UI and come from the server, so this is set here only.
 		header X-Frame-Options DENY
 
 		# Caching. Without Cache-Control a browser guesses how long to keep a file, and after a deploy it could pair
