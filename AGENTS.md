@@ -90,26 +90,30 @@ them; ask if a check needs one.
 
 The main session plans and chains the subagents in `.claude/agents/`; a subagent cannot start another one.
 
-1. Once at the start: the main session writes the plan, `architect` reviews it.
-2. Per subtask: `web-implementer` or `java-implementer`, then `verifier` (local only, never starts services). The
-   developer reviews in the IDE; `git-ops` commits on the developer's word.
+1. Once at the start: the main session writes the plan in plan mode (Opus under the project's `opusplan` model;
+   the loop after it runs on Sonnet), `architect` reviews it.
+2. Per subtask: `web-implementer` or `java-implementer` (targeted tests only), then `verifier` (the full checks,
+   once; local only, never starts services). The developer reviews in the IDE; `git-ops` commits on the developer's
+   word.
 3. Once before the PR: `git-ops` merges `origin/main` into the branch and reports any conflicts it resolved, then
    `verifier` runs if it did; `reviewer` on the whole diff when it touches `packages/` or `server/`; the implementer
    fixes; a second pass only on blocking findings. `git-ops` opens the PR on the developer's word.
 
-- Helpers on demand: `file-finder` searches the code, `media-reader` turns screenshots and media into text,
+- Helpers on demand: `file-finder` searches the code when the place is unknown or the search spans many files (a
+  known file or two greps stay in the main session), `media-reader` turns screenshots and media into text,
   `docs-researcher` answers technology questions from official docs, `designer` edits designs and
   `design-critic` judges them from `media-reader`'s text, `infra-runbook` gives prod and infrastructure commands
-  from the repository's runbooks for the developer to run.
+  from the repository's runbooks for the developer to run. A brief that points at a design names the artboard's
+  file (`project/<Name>.dc.html`) so it is read alone with `read_file`.
 - Only when the developer works on security (sign-up, sign-in, OAuth, MCP tokens, sessions, secrets, prod access):
   `security-architect` threat-models the plan next to `architect`, and `security-reviewer` reviews the diff next to
   `reviewer` before the PR. Hooks do not require them.
 - Opus inside the loop only on a signal: `verifier` fails twice on the same thing, an implementer reports a fork,
   or the change touches security or OAuth.
 - Hooks in `.claude/settings.json` enforce the order: only `git-ops` commits, merges, pushes and opens PRs, and only
-  when the developer's last message asks for it (commit, merge, push or PR; a PR implies the others); while the
-  diff touches `packages/` or `server/`, a turn ends only after `verifier` passed on the current diff and
-  `gh pr create` needs a `reviewer` pass on it; only `docs-researcher` uses the web, only `media-reader` and
+  once the developer has asked for it (commit, merge, push or PR; a PR implies the others), until the operation runs
+  or the developer says not to; while the diff touches `packages/` or `server/`, `git commit` needs a `verifier` pass on the current diff and
+  `gh pr create` a `reviewer` pass on the committed diff; only `docs-researcher` uses the web, only `media-reader` and
   `verifier` open images, only `designer` edits the design canvas.
 
 ## Safety

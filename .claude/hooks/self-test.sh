@@ -60,7 +60,22 @@ expect 'git-ops gh pr create after "ПР" is allowed' allow tool-owner.sh "$(bas
 says 'не коммить пока, сделай ПР позже'
 expect 'git-ops commit after a "не коммить" is denied' deny tool-owner.sh "$(bash_call git-ops 'git commit -m x')"
 says 'посмотри код'
-expect 'the next message drops the grant' deny tool-owner.sh "$(bash_call git-ops 'gh pr create --base main')"
+expect 'a message without git words keeps a revoked grant empty' deny tool-owner.sh \
+  "$(bash_call git-ops 'gh pr create --base main')"
+says 'сделай ПР'
+says 'там ещё один чат правит AGENTS.md'
+expect 'a message without git words keeps the PR grant' allow tool-owner.sh \
+  "$(bash_call git-ops 'gh pr create --base main')"
+consume() {
+  "$hooks/consume-grant.sh" <<<"$(bash_call git-ops "$1")"
+}
+consume 'git push -u origin x'
+expect 'a push inside a PR grant keeps it' allow tool-owner.sh "$(bash_call git-ops 'gh pr create --base main')"
+consume 'gh pr create --base main'
+expect 'gh pr create uses the grant up' deny tool-owner.sh "$(bash_call git-ops 'git push')"
+says 'закоммить'
+consume 'git commit -m x'
+expect 'a commit uses a commit grant up' deny tool-owner.sh "$(bash_call git-ops 'git commit -m y')"
 expect 'writing a stamp from Bash is denied' deny tool-owner.sh \
   "$(bash_call git-ops 'echo x > .git/claude-stamps/reviewer')"
 expect 'writing a stamp with Write is denied' deny tool-owner.sh \
@@ -99,31 +114,35 @@ stamp() {
   "$hooks/stamp-verdict.sh" <<<"$(subagent_stop "$1" "$2")"
 }
 
-stop='{"stop_hook_active":false}'
+commit=$(bash_call git-ops 'git commit -m x')
 pr='{"tool_name":"Bash","tool_input":{"command":"gh pr create"}}'
 
-expect 'Stop passes on an empty diff' none require-verifier.sh "$stop"
+expect 'commit passes on an empty diff' none require-verifier.sh "$commit"
 echo change >"$repo/AGENTS.md"
-expect 'Stop passes a diff outside packages and server' none require-verifier.sh "$stop"
+expect 'commit passes a diff outside packages and server' none require-verifier.sh "$commit"
 expect 'PR without code changes needs no review' none require-reviews.sh "$pr"
 mkdir "$repo/packages"
 echo change >"$repo/packages/new.txt"
-expect 'Stop blocks an unverified diff' block require-verifier.sh "$stop"
-expect 'Stop lets go when stop_hook_active' none require-verifier.sh '{"stop_hook_active":true}'
+expect 'commit is denied on an unverified diff' deny require-verifier.sh "$commit"
 stamp verifier $'Checked.\nVERDICT: FAIL'
-expect 'verifier FAIL writes no stamp' block require-verifier.sh "$stop"
+expect 'verifier FAIL writes no stamp' deny require-verifier.sh "$commit"
 stamp verifier $'End with VERDICT: PASS when fine.\nVERDICT: FAIL'
-expect 'a quoted PASS above a FAIL writes no stamp' block require-verifier.sh "$stop"
+expect 'a quoted PASS above a FAIL writes no stamp' deny require-verifier.sh "$commit"
+transcript=$(mktemp)
+jq -cn '{type: "assistant", message: {content: [{type: "tool_use", name: "SubagentHandback", input: {message: "Checked.\nVERDICT: PASS"}}]}}' >"$transcript"
+"$hooks/stamp-verdict.sh" <<<"$(jq -cn --arg t "$transcript" '{agent_type: "verifier", last_assistant_message: "", agent_transcript_path: $t}')"
+expect 'a PASS handed back through SubagentHandback stamps' none require-verifier.sh "$commit"
+expect 'git status is never gated' none require-verifier.sh "$(bash_call '' 'git status')"
 stamp verifier $'All good.\n\n`VERDICT: PASS`\n'
-expect 'verifier PASS lets Stop through' none require-verifier.sh "$stop"
+expect 'verifier PASS lets the commit through' none require-verifier.sh "$commit"
 stamp security-reviewer $'VERDICT: PASS'
-expect 'other agents write no stamp' none require-verifier.sh "$stop"
+expect 'other agents write no stamp' none require-verifier.sh "$commit"
 echo more >>"$repo/packages/new.txt"
-expect 'a later change needs the verifier again' block require-verifier.sh "$stop"
+expect 'a later change needs the verifier again' deny require-verifier.sh "$commit"
 git -C "$repo" add AGENTS.md packages/new.txt
 git -C "$repo" -c user.name=t -c user.email=t@t commit -q -m work
 stamp verifier 'VERDICT: PASS'
-expect 'committing keeps the diff stamp valid' none require-verifier.sh "$stop"
+expect 'committing keeps the diff stamp valid' none require-verifier.sh "$commit"
 
 expect 'a loop without gh pr create skips the PR check' none require-reviews.sh \
   "$(bash_call '' 'for f in a b; do git status; done')"
@@ -132,8 +151,11 @@ stamp architect 'VERDICT: PASS'
 expect 'an architect PASS does not open the PR' deny require-reviews.sh "$pr"
 stamp reviewer 'VERDICT: PASS'
 expect 'PR passes with the reviewer stamp' none require-reviews.sh "$pr"
-echo edit >"$repo/other.txt"
-expect 'PR is denied after the diff changes' deny require-reviews.sh "$pr"
+echo edit >"$repo/packages/other.txt"
+expect 'uncommitted files keep the reviewer stamp' none require-reviews.sh "$pr"
+git -C "$repo" add packages/other.txt
+git -C "$repo" -c user.name=t -c user.email=t@t commit -q -m more
+expect 'PR is denied after a new commit' deny require-reviews.sh "$pr"
 
 if [[ $failures -gt 0 ]]; then
   echo "$failures failed"
