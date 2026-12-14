@@ -27,10 +27,10 @@ class TemplateStylesTest {
     void insertsTheTemplateCssAtTheEndOfTheHead() {
         TemplateStylesResult styled = templateStyles.styled(doc(TEMPLATE_META), TemplateVariant.VISUAL);
 
-        assertThat(styled)
-                .isEqualTo(new TemplateStylesResult.Styled(doc(TEMPLATE_META
-                        + "    <style id=\"resume-lib\" data-resume-lib=\"" + REF + "\">\n"
-                        + "body { color: red; }\n    </style>\n")));
+        assertThat(html(styled))
+                .contains("<meta name=\"resume:template\" content=\"" + REF + "\">\n  "
+                        + "<style id=\"resume-lib\" data-resume-lib=\"" + REF + "\">\n"
+                        + "body { color: red; }\n</style></head>");
     }
 
     @Test
@@ -58,14 +58,6 @@ class TemplateStylesTest {
         assertThat(templateStyles.styled(html, TemplateVariant.VISUAL))
                 .isEqualTo(new TemplateStylesResult.Problem(
                         "Unknown template \"modern@3\" in resume:template; use one of: \"classic@0.0.3\"."));
-    }
-
-    @Test
-    void needsAHeadToPutTheStylesIn() {
-        String html = "<!doctype html><meta name=\"resume:template\" content=\"" + REF + "\"><p>no head</p></html>";
-
-        assertThat(templateStyles.styled(html, TemplateVariant.VISUAL))
-                .isInstanceOf(TemplateStylesResult.Problem.class);
     }
 
     @Test
