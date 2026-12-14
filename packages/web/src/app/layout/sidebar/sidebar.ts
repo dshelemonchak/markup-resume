@@ -1,11 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Button } from '../../ui/button/button';
 import { DummyMark } from '../../ui/dummy-mark/dummy-mark';
 import { GlassPanel } from '../../ui/glass-panel/glass-panel';
 import { SearchField } from '../../ui/search-field/search-field';
-import type { ResumeListItem, ResumeListState } from '../resume-list-item';
+import { RESUME_TAGS, type ResumeListItem, type ResumeListState, type ResumeTag } from '../resume-list-item';
 import { SidebarItem } from '../sidebar-item/sidebar-item';
+import { TagFilter } from '../tag-filter/tag-filter';
 
 /**
  * Left sidebar: search, pinned and other CVs, and the signed-in user with a way to sign out.
@@ -13,7 +14,7 @@ import { SidebarItem } from '../sidebar-item/sidebar-item';
  */
 @Component({
   selector: 'mr-sidebar',
-  imports: [Button, DummyMark, GlassPanel, SearchField, SidebarItem, TranslocoPipe],
+  imports: [Button, DummyMark, GlassPanel, SearchField, SidebarItem, TagFilter, TranslocoPipe],
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,8 +32,26 @@ export class Sidebar {
   readonly signOut = output();
   readonly togglePinResume = output<string>();
 
-  protected readonly pinned = computed(() => this.items().filter((item) => item.pinned));
-  protected readonly others = computed(() => this.items().filter((item) => !item.pinned));
+  private readonly chosenTag = signal<ResumeTag | null>(null);
+
+  protected readonly presentTags = computed(() =>
+    RESUME_TAGS.filter((tag) => this.items().some((item) => item.tags.includes(tag))),
+  );
+  /** The chosen tag, or null (All) when no CV has it any more. */
+  protected readonly activeTag = computed(() => {
+    const tag = this.chosenTag();
+    return tag !== null && this.presentTags().includes(tag) ? tag : null;
+  });
+  private readonly shown = computed(() => {
+    const tag = this.activeTag();
+    return tag === null ? this.items() : this.items().filter((item) => item.tags.includes(tag));
+  });
+  protected readonly pinned = computed(() => this.shown().filter((item) => item.pinned));
+  protected readonly others = computed(() => this.shown().filter((item) => !item.pinned));
+
+  protected selectTag(tag: ResumeTag | null): void {
+    this.chosenTag.set(tag);
+  }
 
   onTogglePinResume(slug: string): void {
     this.togglePinResume.emit(slug);

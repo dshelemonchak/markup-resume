@@ -1,6 +1,10 @@
 /** Validation state of a CV's last export, shown as a coloured dot. */
 export type ResumeListItemStatus = 'valid' | 'warning' | 'not-exported';
 
+/** The tags a CV can carry, in the server's order. Product names: never translated. */
+export const RESUME_TAGS = ['angular', 'react', 'frontend', 'fullstack', 'java'] as const;
+export type ResumeTag = (typeof RESUME_TAGS)[number];
+
 /**
  * One CV in the sidebar. UI-local shape for now; it will be replaced by the
  * API types shared from the app package's domain (ADR-0016).
@@ -14,6 +18,8 @@ export interface ResumeListItem {
   readonly subtitle: string;
   readonly status: ResumeListItemStatus;
   readonly pinned: boolean;
+  /** Set by Claude only, never in the UI; in the order of RESUME_TAGS. */
+  readonly tags: readonly ResumeTag[];
 }
 
 /**

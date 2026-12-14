@@ -1,0 +1,33 @@
+// Every colour is at least 3:1 against white, except React's brand cyan, which the ring keeps visible.
+.dot {
+  display: block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--mr-dot-ring);
+
+  &.tag-none {
+    background: var(--mr-control-border);
+  }
+
+  &.tag-angular {
+    background: #dd0031;
+  }
+
+  &.tag-react {
+    background: #61dafb;
+  }
+
+  &.tag-frontend {
+    background: #7c3aed;
+  }
+
+  &.tag-fullstack {
+    background: #0f766e;
+  }
+
+  &.tag-java {
+    background: #e76f00;
+  }
+}
