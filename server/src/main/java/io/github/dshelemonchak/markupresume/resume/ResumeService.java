@@ -10,9 +10,14 @@ import jakarta.persistence.EntityManager;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -125,6 +130,43 @@ public class ResumeService {
         boolean pinned = found.get().togglePinned(clock.instant());
         changes.publishEvent(new ResumeChanged(ownerId));
         return new ResumePinResult.Pinned(pinned);
+    }
+
+    @Transactional
+    public ResumeTagsResult replaceTags(UUID ownerId, List<TagAssignment> assignments) {
+        if (assignments.isEmpty()) {
+            return new ResumeTagsResult.Empty();
+        }
+        Set<String> slugs = new TreeSet<>();
+        for (TagAssignment assignment : assignments) {
+            if (!ResumeAddress.isSlug(assignment.slug())) {
+                return new ResumeTagsResult.InvalidSlug(assignment.slug());
+            }
+            if (!slugs.add(assignment.slug())) {
+                return new ResumeTagsResult.DuplicateSlug(assignment.slug());
+            }
+            for (String label : assignment.tags()) {
+                if (Tag.parse(label).isEmpty()) {
+                    return new ResumeTagsResult.UnknownTag(label);
+                }
+            }
+        }
+        Map<String, Resume> locked = new TreeMap<>();
+        for (String slug : slugs) {
+            Optional<Resume> found = resumeRepository.findAndLockByOwnerIdAndSlug(ownerId, slug);
+            if (found.isEmpty()) {
+                return new ResumeTagsResult.NotFound(slug);
+            }
+            locked.put(slug, found.get());
+        }
+        for (TagAssignment assignment : assignments) {
+            Set<Tag> replacement = EnumSet.noneOf(Tag.class);
+            assignment.tags().forEach(label -> replacement.add(Tag.parse(label).orElseThrow()));
+            locked.get(assignment.slug()).replaceTags(replacement);
+        }
+        changes.publishEvent(new ResumeChanged(ownerId));
+        return new ResumeTagsResult.Replaced(
+                locked.values().stream().map(ResumeSummary::of).toList());
     }
 
     private ResumeSaveResult writeNextRevision(

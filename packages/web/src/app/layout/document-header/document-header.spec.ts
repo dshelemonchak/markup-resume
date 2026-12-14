@@ -9,6 +9,7 @@ const CV: ResumeListItem = {
   subtitle: '',
   status: 'warning',
   pinned: false,
+  tags: [],
 };
 
 async function render(resume: ResumeListItem | null, mode: PreviewMode = 'visual') {

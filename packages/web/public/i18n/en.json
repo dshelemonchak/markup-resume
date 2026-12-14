@@ -115,9 +115,11 @@
     "next": "An applications tracker where each entry points to the exact revision you sent, a master file Claude writes every CV from, and cover letters exported as PDF.",
     "footer": "Markup Résumé · MIT license"
   },
+  "tagFilter": {
+    "all": "All"
+  },
   "sidebar": {
     "label": "CVs",
-    "importHtml": "Import HTML",
     "search": "Search CVs",
     "listLabel": "CV list",
     "pinned": "Pinned",
@@ -129,11 +131,15 @@
       "none": "No CVs yet",
       "signedOut": "Sign in to see your CVs"
     },
+    "tagFilter": "Filter by tag",
+    "noTaggedCvs": "No CVs with this tag. Clear the filter, or ask Claude to tag a CV.",
     "signOut": "Sign out",
     "signOutFailed": "Could not sign out: you are still signed in. Try again."
   },
   "sidebarItem": {
     "pinned": "Pinned",
+    "tags": "Tags: {{ tags }}",
+    "noTags": "No tags",
     "actions": "Actions for {{ title }}",
     "pin": "Pin",
     "unpin": "Unpin",

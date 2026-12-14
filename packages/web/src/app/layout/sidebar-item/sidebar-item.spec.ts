@@ -8,11 +8,12 @@ const ITEM: ResumeListItem = {
   subtitle: 'resume-1 · edited',
   status: 'warning',
   pinned: true,
+  tags: ['angular', 'java'],
 };
 
-async function render(selected: boolean, pinned = ITEM.pinned) {
+async function render(selected: boolean, pinned = ITEM.pinned, tags = ITEM.tags) {
   const fixture = TestBed.createComponent(SidebarItem);
-  fixture.componentRef.setInput('item', { ...ITEM, pinned });
+  fixture.componentRef.setInput('item', { ...ITEM, pinned, tags });
   fixture.componentRef.setInput('selected', selected);
   await fixture.whenStable();
   const root = fixture.nativeElement as HTMLElement;
@@ -24,13 +25,26 @@ async function render(selected: boolean, pinned = ITEM.pinned) {
 }
 
 describe('SidebarItem', () => {
-  it('shows title, subtitle, status and the pin', async () => {
+  it('shows title, subtitle, tags and the pin', async () => {
     const { button } = await render(false);
     expect(button.querySelector('.title')?.textContent).toBe('Title');
     expect(button.querySelector('.subtitle')?.textContent).toBe('resume-1 · edited');
-    expect(button.querySelector('.status')?.classList.contains('warning')).toBe(true);
+    expect(button.querySelector('[aria-label="Tags: angular, java"]')).not.toBeNull();
     expect(button.querySelector('[aria-label="Pinned"]')).not.toBeNull();
   });
+
+  it.each([
+    [[], 1, 'No tags'],
+    [['java'], 1, 'Tags: java'],
+    [['angular', 'react', 'frontend', 'java'], 3, 'Tags: angular, react, frontend, java'],
+  ] as const)(
+    'shows one dot per tag, three at most, and one grey dot for none: %j',
+    async (tags, dots, label) => {
+      const { button } = await render(false, false, tags);
+      expect(button.querySelectorAll('mr-tag-dot')).toHaveLength(dots);
+      expect(button.querySelector('.tags')!.getAttribute('aria-label')).toBe(label);
+    },
+  );
 
   it('marks the selected item for assistive technology', async () => {
     expect((await render(true)).button.getAttribute('aria-current')).toBe('true');

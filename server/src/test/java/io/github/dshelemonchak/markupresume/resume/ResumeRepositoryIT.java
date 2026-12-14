@@ -79,6 +79,38 @@ class ResumeRepositoryIT {
     }
 
     @Test
+    void readsTheTagsOfAListedCvAsTheyAreSpelledInPostgres() {
+        UUID resumeId = store(alex, "senior-angular", "Senior Angular", CHANGED_AT);
+        jdbc.update(
+                "insert into resume_tags (resume_id, tag) values (?, 'angular'::tag), (?, 'fullstack'::tag), (?, 'java'::tag)",
+                resumeId,
+                resumeId,
+                resumeId);
+
+        assertThat(resumeRepository.findByOwnerIdAndDeletedAtIsNullOrderByUpdatedAtDesc(alex))
+                .singleElement()
+                .satisfies(listed ->
+                        assertThat(listed.getTags()).containsExactlyInAnyOrder(Tag.ANGULAR, Tag.FULLSTACK, Tag.JAVA));
+    }
+
+    @Test
+    void writesTagsInLowerCaseAndReplacesTheSet() {
+        UUID resumeId = store(alex, "senior-angular", "Senior Angular", CHANGED_AT);
+        Resume resume = resumeRepository
+                .findAndLockByOwnerIdAndSlug(alex, "senior-angular")
+                .orElseThrow();
+        resume.replaceTags(java.util.Set.of(Tag.REACT, Tag.FRONTEND));
+        resumeRepository.flush();
+        assertThat(jdbc.queryForList("select tag::text from resume_tags where resume_id = ?", String.class, resumeId))
+                .containsExactlyInAnyOrder("react", "frontend");
+
+        resume.replaceTags(java.util.Set.of(Tag.REACT));
+        resumeRepository.flush();
+        assertThat(jdbc.queryForList("select tag::text from resume_tags where resume_id = ?", String.class, resumeId))
+                .containsExactly("react");
+    }
+
+    @Test
     void leavesOutCvsInTheTrashAndThoseOfAnotherOwner() {
         UUID trashed = store(alex, "trashed", "Trashed", CHANGED_AT);
         jdbc.update("update resumes set deleted_at = ? where id = ?", Timestamp.from(CHANGED_AT), trashed);

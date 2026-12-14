@@ -7,7 +7,19 @@
     (click)="selectResume.emit(item().slug)"
   >
     <span class="item-main-content">
-      <span class="status" [class]="item().status" aria-hidden="true"></span>
+      <span
+        class="tags"
+        role="img"
+        [attr.aria-label]="
+          (item().tags.length ? 'sidebarItem.tags' : 'sidebarItem.noTags') | transloco: { tags: tagList() }
+        "
+      >
+        @for (tag of shownTags(); track tag) {
+          <mr-tag-dot [tag]="tag" />
+        } @empty {
+          <mr-tag-dot />
+        }
+      </span>
       <span class="text">
         <span class="title mr-text-body">{{ item().title }}</span>
         <span class="subtitle mr-text-caption mr-text-mono">{{ item().subtitle }}</span>

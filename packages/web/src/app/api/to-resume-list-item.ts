@@ -19,7 +19,7 @@ function updatedAt(date: Date, locale: string): string {
 }
 
 /**
- * API summary → sidebar item. Status is not stored on the server yet,
+ * API summary → sidebar item. Export status is not stored on the server yet,
  * so every CV is "not exported".
  */
 export function toResumeListItem(resume: ResumeListItemDto, locale: string): ResumeListItem {
@@ -29,5 +29,6 @@ export function toResumeListItem(resume: ResumeListItemDto, locale: string): Res
     subtitle: `${resume.slug} · ${updatedAt(new Date(resume.updatedAt), locale)}`,
     status: 'not-exported',
     pinned: resume.pinned,
+    tags: resume.tags,
   };
 }

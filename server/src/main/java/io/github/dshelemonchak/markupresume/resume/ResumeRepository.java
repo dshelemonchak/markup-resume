@@ -14,7 +14,7 @@ import org.springframework.data.repository.query.Param;
 public interface ResumeRepository extends JpaRepository<Resume, UUID> {
 
     /** The current revision comes with the CV: the list shows its number, and a document is read from it. */
-    @EntityGraph(attributePaths = "currentRevision")
+    @EntityGraph(attributePaths = {"currentRevision", "tags"})
     List<Resume> findByOwnerIdAndDeletedAtIsNullOrderByUpdatedAtDesc(UUID ownerId);
 
     @EntityGraph(attributePaths = "currentRevision")

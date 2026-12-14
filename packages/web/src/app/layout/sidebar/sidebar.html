@@ -2,16 +2,14 @@
   <!-- The glass is a layer behind the list, so a phone can leave it out: there the list is the screen. -->
   <mr-glass-panel class="sidebar-glass" />
   <div class="sidebar-body">
-    <!-- Placeholder: import is not implemented yet. -->
-    <mr-button class="import" [fullWidth]="true" mrDummy>
-      <i class="bi bi-plus-lg" aria-hidden="true"></i>
-      {{ 'sidebar.importHtml' | transloco }}
-    </mr-button>
-
     <!-- Placeholder: search is not implemented yet. -->
     <div mrDummy>
       <mr-search-field [label]="'sidebar.search' | transloco" />
     </div>
+
+    @if (presentTags().length) {
+      <mr-tag-filter [tags]="presentTags()" [selected]="activeTag()" (selectTag)="selectTag($event)" />
+    }
 
     <nav class="lists" [attr.aria-label]="'sidebar.listLabel' | transloco">
       @if (pinned().length) {
@@ -45,21 +43,25 @@
               />
             </li>
           } @empty {
-            @switch (listState()) {
-              @case ('loading') {
-                <li class="empty mr-text-small">{{ 'sidebar.empty.loading' | transloco }}</li>
-              }
-              @case ('signed-out') {
-                <li class="empty mr-text-small">{{ 'sidebar.empty.signedOut' | transloco }}</li>
-              }
-              @case ('unreachable') {
-                <li class="empty error mr-text-small">{{ 'sidebar.empty.unreachable' | transloco }}</li>
-              }
-              @case ('failed') {
-                <li class="empty error mr-text-small">{{ 'sidebar.empty.failed' | transloco }}</li>
-              }
-              @default {
-                <li class="empty mr-text-small">{{ 'sidebar.empty.none' | transloco }}</li>
+            @if (activeTag() !== null) {
+              <li class="empty mr-text-small">{{ 'sidebar.noTaggedCvs' | transloco }}</li>
+            } @else {
+              @switch (listState()) {
+                @case ('loading') {
+                  <li class="empty mr-text-small">{{ 'sidebar.empty.loading' | transloco }}</li>
+                }
+                @case ('signed-out') {
+                  <li class="empty mr-text-small">{{ 'sidebar.empty.signedOut' | transloco }}</li>
+                }
+                @case ('unreachable') {
+                  <li class="empty error mr-text-small">{{ 'sidebar.empty.unreachable' | transloco }}</li>
+                }
+                @case ('failed') {
+                  <li class="empty error mr-text-small">{{ 'sidebar.empty.failed' | transloco }}</li>
+                }
+                @default {
+                  <li class="empty mr-text-small">{{ 'sidebar.empty.none' | transloco }}</li>
+                }
               }
             }
           }

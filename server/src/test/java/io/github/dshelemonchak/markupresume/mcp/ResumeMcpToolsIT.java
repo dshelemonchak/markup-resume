@@ -237,6 +237,45 @@ class ResumeMcpToolsIT {
                         + ".");
     }
 
+    @Test
+    void setsTagsOfSeveralCvsAndShowsThemInListAndRead() throws Exception {
+        resumeService.createDocument(owner, "senior-angular", example(), RevisionAuthor.CLAUDE);
+        resumeService.createDocument(owner, "java-dev", example(), RevisionAuthor.CLAUDE);
+
+        JsonNode result = callTool(
+                "set_resume_tags",
+                "{\"resumes\":[{\"slug\":\"senior-angular\",\"tags\":[\"java\",\"angular\"]},"
+                        + "{\"slug\":\"java-dev\",\"tags\":[]}]}");
+
+        assertThat(result.path("isError").asBoolean()).isFalse();
+        assertThat(text(result)).contains("senior-angular = angular, java").contains("java-dev = none");
+        JsonNode listed = JSON.readTree(text(callTool("list_resumes", "{}"))).path("resumes");
+        assertThat(listed.findValues("tags").toString()).contains("[\"angular\",\"java\"]");
+        JsonNode read = callTool("read_resume", "{\"resume\":\"senior-angular\"}");
+        assertThat(read.path("content").get(2).path("text").asString()).isEqualTo("Tags: angular, java");
+        JsonNode untagged = callTool("read_resume", "{\"resume\":\"java-dev\"}");
+        assertThat(untagged.path("content").get(2).path("text").asString()).isEqualTo("Tags: none");
+    }
+
+    @Test
+    void refusesUnknownTagsAndMissingCvsWithoutChangingAnything() throws Exception {
+        resumeService.createDocument(owner, "senior-angular", example(), RevisionAuthor.CLAUDE);
+
+        JsonNode unknown =
+                callTool("set_resume_tags", "{\"resumes\":[{\"slug\":\"senior-angular\",\"tags\":[\"cobol\"]}]}");
+        JsonNode missing = callTool(
+                "set_resume_tags",
+                "{\"resumes\":[{\"slug\":\"senior-angular\",\"tags\":[\"java\"]},"
+                        + "{\"slug\":\"missing\",\"tags\":[]}]}");
+
+        assertThat(unknown.path("isError").asBoolean()).isTrue();
+        assertThat(text(unknown)).contains("\"cobol\" is not a tag");
+        assertThat(missing.path("isError").asBoolean()).isTrue();
+        assertThat(text(missing)).contains("There is no CV \"missing\"");
+        assertThat(jdbc.queryForObject("select count(*) from resume_tags", Integer.class))
+                .isZero();
+    }
+
     private static String example() throws Exception {
         return Files.readString(Path.of("../packages/styles/templates/classic/example.html"));
     }
