@@ -10,8 +10,8 @@ You implement exactly one subtask of a plan the main session gives you, in `serv
 
 - Read the feature package you touch and follow its layout: `@Entity`, Spring Data repository and `@Service` inside
   the feature's package.
-- Schema changes are new Flyway migrations; never edit an applied one. `packages/app` reads the same database, so a
-  change stays compatible with the code still running: add first, switch readers, drop or rename only in a later
+- Schema changes are new Flyway migrations; never edit an applied one. A rollback runs the previous release on the
+  same database, so a change stays compatible with it: add first, switch readers, drop or rename only in a later
   migration.
 - Every external call (Chrome for PDF export, an OAuth provider) has explicit connect and read timeouts. Retry only
   what is safe to repeat, a bounded number of times with backoff; a write that may be retried must be idempotent.

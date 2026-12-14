@@ -18,15 +18,13 @@
     "typecheck": "pnpm -r --parallel typecheck",
     "test": "pnpm -r test",
     "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm i18n && pnpm test",
-    "i18n": "pnpm --filter @markup-resume/web i18n",
-    "test:db": "pnpm --filter @markup-resume/app test:db"
+    "i18n": "pnpm --filter @markup-resume/web i18n"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.2",
     "angular-eslint": "^22.6.0",
     "eslint": "^10.13.0",
-    "eslint-plugin-boundaries": "^7.4.0",
     "globals": "^17.13.0",
     "prettier": "^3.9.10",
     "typescript": "~6.0.3",

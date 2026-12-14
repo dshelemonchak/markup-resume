@@ -31,7 +31,7 @@ export interface CurrentUserDto {
   readonly name: string | null;
 }
 
-/** Shape of GET /api/v1/claude/sessions items. Mirrors ClaudeSession in packages/app/src/app. */
+/** Shape of GET /api/v1/claude/sessions items. Mirrors ClaudeSession in server/.../claude/ClaudeSession.java. */
 export interface ClaudeSessionDto {
   readonly id: string;
   readonly client: string;
@@ -43,7 +43,7 @@ export interface ClaudeSessionDto {
 /** What exporting a CV to PDF came to. */
 /**
  * One problem of the PDF check, as GET /api/v1/resumes/:slug/pdf reports it. Mirrors PdfProblem in
- * packages/app/src/domain/pdf/pdf-check.ts.
+ * server/.../pdf/PdfProblem.java.
  */
 export type PdfProblemDto =
   | { readonly code: 'font-type3' | 'font-not-embedded' | 'font-no-unicode'; readonly font: string }
