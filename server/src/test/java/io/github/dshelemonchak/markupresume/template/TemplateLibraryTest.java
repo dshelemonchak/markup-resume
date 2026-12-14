@@ -7,6 +7,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -15,6 +18,8 @@ class TemplateLibraryTest {
 
     private static final Path TEMPLATES = Path.of("../packages/styles/templates");
     private static final Path ATS = Path.of("../packages/styles/ats");
+    private static final Path FONTS = Path.of("../packages/styles/fonts/inter");
+    private static final Path ICONS = Path.of("../packages/styles/icons");
 
     private final TemplateLibrary templates = new TemplateLibrary(TEMPLATES.toString(), ATS.toString());
 
@@ -105,6 +110,101 @@ class TemplateLibraryTest {
         assertThatThrownBy(() -> new TemplateLibrary(library.toString(), library.toString()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("classic");
+    }
+
+    @Test
+    void servesEveryListedTemplateItsCssItsRulesAndItsExample() {
+        for (String ref : templates.refs()) {
+            assertThat(templates.styles(ref, TemplateVariant.VISUAL).orElseThrow())
+                    .as(ref)
+                    .contains(".resume-page");
+            TemplateGuide guide = templates.guide(ref).orElseThrow();
+            assertThat(guide.rules()).as(ref).contains("version " + ref.split("@")[1]);
+            assertThat(guide.example()).as(ref).contains("<meta name=\"resume:template\" content=\"" + ref + "\" />");
+        }
+    }
+
+    @Test
+    void givesEveryTemplateAnAtsVersionThatIsItsOwnCssWithTheOneColumnStylesAfterIt() {
+        for (String ref : templates.refs()) {
+            String ats = templates.styles(ref, TemplateVariant.ATS).orElseThrow();
+
+            assertThat(ats)
+                    .as(ref)
+                    .startsWith(templates.styles(ref, TemplateVariant.VISUAL).orElseThrow());
+            assertThat(ats).as(ref).contains(".resume-columns");
+        }
+    }
+
+    @Test
+    void quotesInTheRulesTheTemplateCssPageMarginLineHeightsSectionGapAndPageSize() {
+        for (String ref : templates.refs()) {
+            String css = templates.styles(ref, TemplateVariant.VISUAL).orElseThrow();
+            String rules = templates.guide(ref).orElseThrow().rules();
+            assertThat(rules).as(ref + " has no Page limits").contains("## Page limits");
+            for (String name : List.of(
+                    "--resume-page-margin",
+                    "--resume-lh-body",
+                    "--resume-lh-tight",
+                    "--resume-lh-heading",
+                    "--resume-section-gap")) {
+                assertThat(rules)
+                        .as(ref + " rules for " + name)
+                        .contains("`" + name + "` " + pixels(css, name) + " px");
+            }
+            int width = Integer.parseInt(firstGroup(css, "\\.resume-page \\{[^}]*?\\bwidth:\\s*(\\d+)px"));
+            int margin = Integer.parseInt(pixels(css, "--resume-page-margin"));
+            long height = Math.round(width * 297.0 / 210);
+            assertThat(rules).as(ref).contains(width + " × " + height + " px");
+            assertThat(rules).as(ref).contains((width - 2 * margin) + " × " + (height - 2 * margin) + " px");
+        }
+    }
+
+    @Test
+    void tellsClaudeWhatToCutMergeSkillsFirstAndNeverShrinkTheType() {
+        for (String ref : templates.refs()) {
+            assertThat(templates.guide(ref).orElseThrow().rules())
+                    .as(ref)
+                    .contains("## When it does not fit", "**Merge skills.**", "Never shrink fonts");
+        }
+    }
+
+    @Test
+    void explainsInTheRulesEveryClassTheSchemaAccepts() {
+        for (String ref : templates.refs()) {
+            String rules = templates.guide(ref).orElseThrow().rules();
+            List<String> unexplained = templates.schema(ref).orElseThrow().classes().entrySet().stream()
+                    .flatMap(rule -> Stream.concat(Stream.of(rule.getKey()), rule.getValue().oneOf().stream()))
+                    .filter(name -> !rules.contains(name))
+                    .toList();
+
+            assertThat(unexplained).as(ref).isEmpty();
+        }
+    }
+
+    @Test
+    void holdsInTheAssetFoldersTheFontsAndIconsTheClassicTemplateLoads() {
+        Matcher urls = Pattern.compile("url\\('/api/v1/(fonts|icons)/([\\w.-]+)'\\)")
+                .matcher(templates
+                        .styles("classic@0.0.4", TemplateVariant.VISUAL)
+                        .orElseThrow());
+        int found = 0;
+        while (urls.find()) {
+            found++;
+            Path dir = urls.group(1).equals("fonts") ? FONTS : ICONS;
+            assertThat(dir.resolve(urls.group(2))).exists();
+        }
+        assertThat(found).isPositive();
+    }
+
+    private static String pixels(String css, String property) {
+        return firstGroup(css, Pattern.quote(property) + ":\\s*(\\d+)px");
+    }
+
+    private static String firstGroup(String css, String regex) {
+        Matcher match = Pattern.compile(regex).matcher(css);
+        assertThat(match.find()).as(regex).isTrue();
+        return match.group(1);
     }
 
     private static void writeRules(Path library, String template, String heading) throws IOException {
