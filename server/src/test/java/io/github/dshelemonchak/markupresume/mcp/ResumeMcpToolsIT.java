@@ -2,6 +2,7 @@ package io.github.dshelemonchak.markupresume.mcp;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.dshelemonchak.markupresume.claude.ClaudeActivityFilter;
 import io.github.dshelemonchak.markupresume.resume.ResumeService;
 import io.github.dshelemonchak.markupresume.resume.RevisionAuthor;
 import io.github.dshelemonchak.markupresume.session.SessionAuthenticationFilter;
@@ -11,8 +12,10 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -178,8 +181,32 @@ class ResumeMcpToolsIT {
                         + " revision.");
         assertThat(text(callTool("write_resume", arguments("senior-angular", "<p>no document</p>"))))
                 .startsWith("The document was not saved:\n- ");
-        assertThat(text(callTool("write_resume", arguments("senior-angular", "x".repeat(2 * 1024 * 1024 + 1)))))
-                .isEqualTo("The document is 2.00 MiB; the limit is 2 MiB. Nothing was saved.");
+        assertThat(text(callTool("write_resume", arguments("senior-angular", "x".repeat(256 * 1024 + 1)))))
+                .isEqualTo("The document is 257 KiB; the limit is 256 KiB. Nothing was saved.");
+    }
+
+    @Test
+    void refusesAnOversizedBodyWith413WhetherItsLengthIsDeclaredOrChunked() throws Exception {
+        byte[] oversized = ("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":\""
+                        + "x".repeat(ClaudeActivityFilter.MAX_BODY_BYTES)
+                        + "\"}")
+                .getBytes(StandardCharsets.UTF_8);
+
+        for (HttpRequest.BodyPublisher body : List.of(
+                HttpRequest.BodyPublishers.ofByteArray(oversized),
+                HttpRequest.BodyPublishers.fromPublisher(HttpRequest.BodyPublishers.ofByteArray(oversized)))) {
+            HttpResponse<String> response = HttpClient.newHttpClient()
+                    .send(
+                            HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/mcp"))
+                                    .header("Content-Type", "application/json")
+                                    .header("Accept", "application/json, text/event-stream")
+                                    .POST(body)
+                                    .build(),
+                            HttpResponse.BodyHandlers.ofString());
+
+            assertThat(response.statusCode()).isEqualTo(413);
+            assertThat(response.body()).isEqualTo("{\"error\":\"payload-too-large\"}");
+        }
     }
 
     @Test
