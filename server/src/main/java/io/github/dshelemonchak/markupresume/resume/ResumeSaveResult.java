@@ -6,7 +6,8 @@ public sealed interface ResumeSaveResult
                 ResumeSaveResult.Unchanged,
                 ResumeSaveResult.NotFound,
                 ResumeSaveResult.UnknownRevision,
-                ResumeRejection {
+                ResumeRejection,
+                ResumeLimitReached {
 
     /** {@code basedOnCurrent} is false when an older revision was the base: the newer ones are not in this one. */
     record Saved(String slug, int number, int basedOn, boolean basedOnCurrent) implements ResumeSaveResult {}
