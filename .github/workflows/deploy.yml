@@ -84,14 +84,11 @@ jobs:
             docker buildx build --platform linux/arm64 --provenance=false --build-arg APP_VERSION="$APP_VERSION" \
               --target "$1" -t "$image" --push .
           }
-          push runtime markup-resume-app
           push web markup-resume-web
           push server markup-resume-server
 
       - name: Point the server at the new images
         run: |
-          aws ssm put-parameter --overwrite --name /markup-resume/APP_IMAGE \
-            --value "$REGISTRY/markup-resume-app:$GITHUB_SHA" >/dev/null
           aws ssm put-parameter --overwrite --name /markup-resume/WEB_IMAGE \
             --value "$REGISTRY/markup-resume-web:$GITHUB_SHA" >/dev/null
           aws ssm put-parameter --overwrite --name /markup-resume/SERVER_IMAGE \

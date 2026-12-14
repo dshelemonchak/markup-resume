@@ -1,5 +1,5 @@
-# Production: the app, Postgres and Caddy on one server (ADR-0029). On the server, with the settings in an env file
-# (deploy/app.env.example lists them; the real one is assembled from SSM Parameter Store):
+# Production: the Java server, Postgres and Caddy on one server (ADR-0029). On the server, with the settings in an env
+# file (deploy/app.env.example lists them; the real one is assembled from SSM Parameter Store):
 #   docker compose -f compose.prod.yaml --env-file /etc/markup-resume/app.env pull
 #   docker compose -f compose.prod.yaml --env-file /etc/markup-resume/app.env up -d
 # The database volume is created once (docker volume create markup-resume-db-prod) and is external, so no Compose
@@ -24,39 +24,7 @@ services:
       retries: 20
     restart: unless-stopped
 
-  app:
-    image: ${APP_IMAGE:-}
-    environment:
-      PORT: '3000'
-      # The password goes into a URL: generate it URL-safe (e.g. openssl rand -hex 32).
-      DATABASE_URL: postgres://markup:${POSTGRES_PASSWORD:-}@db:5432/markup
-      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
-      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
-      APP_ORIGIN: https://${SITE_ADDRESS:-}
-      # https: MCP is authorised with OAuth (ADR-0028), and the app refuses to start without ALLOWED_GITHUB_IDS.
-      MCP_URL: https://${SITE_ADDRESS:-}/mcp
-      ALLOWED_GITHUB_IDS: ${ALLOWED_GITHUB_IDS:-}
-      OWNER_GITHUB_ID: ${OWNER_GITHUB_ID:-}
-      # Claude's writes go to the Java server while MCP still lives here, so its event stream hears them.
-      JAVA_SERVER_URL: http://server:8080
-    # Chromium needs more shared memory than Docker's 64 MB default.
-    shm_size: 1gb
-    depends_on:
-      db:
-        condition: service_healthy
-    healthcheck:
-      test:
-        - CMD
-        - node
-        - -e
-        - "fetch('http://localhost:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
-      interval: 10s
-      timeout: 5s
-      retries: 6
-      start_period: 20s
-    restart: unless-stopped
-
-  # The Java server, next to app on the same database. Caddy sends it the routes it has taken over, one by one.
+  # The Java server (server/README.md). Caddy sends it the API, sign-in, the OAuth server and MCP.
   server:
     image: ${SERVER_IMAGE:-}
     environment:
