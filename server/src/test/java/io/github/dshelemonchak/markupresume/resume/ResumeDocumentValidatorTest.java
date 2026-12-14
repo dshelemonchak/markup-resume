@@ -2,6 +2,7 @@ package io.github.dshelemonchak.markupresume.resume;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -11,11 +12,13 @@ import io.github.dshelemonchak.markupresume.template.MarkupSchema.ClassRule;
 import io.github.dshelemonchak.markupresume.template.TemplateLibrary;
 import io.github.dshelemonchak.markupresume.template.TemplateRef;
 import io.github.dshelemonchak.markupresume.template.TemplateStyles;
-import io.github.dshelemonchak.markupresume.template.TemplateStylesResult;
 import io.github.dshelemonchak.markupresume.template.TemplateVariant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
+import org.jsoup.nodes.DataNode;
+import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -51,7 +54,7 @@ class ResumeDocumentValidatorTest {
 
     @Test
     void returnsTheStyledDocumentAsItWillBeStoredAndTheTemplateItNames() {
-        given(templateStyles.styled(SENT, TemplateVariant.VISUAL)).willReturn(new TemplateStylesResult.Styled(STYLED));
+        givenTheTemplateStylesDo(document -> {});
         given(templateLibrary.schema(REF)).willReturn(Optional.of(SCHEMA));
 
         ResumeDocumentValidation result = validator.validate(SENT);
@@ -64,10 +67,7 @@ class ResumeDocumentValidatorTest {
 
     @Test
     void checksTheDocumentTheTemplateStylesWentInto() {
-        String withHandler =
-                STYLED.replace("<main class=\"resume-page\">", "<main class=\"resume-page\" onclick=\"x()\">");
-        given(templateStyles.styled(SENT, TemplateVariant.VISUAL))
-                .willReturn(new TemplateStylesResult.Styled(withHandler));
+        givenTheTemplateStylesDo(document -> document.selectFirst("main").attr("onclick", "x()"));
         given(templateLibrary.schema(REF)).willReturn(Optional.of(SCHEMA));
 
         ResumeDocumentValidation result = validator.validate(SENT);
@@ -80,8 +80,6 @@ class ResumeDocumentValidatorTest {
     @Test
     void wantsTheTemplateNamed() {
         String untemplated = SENT.replace("<meta name=\"resume:template\" content=\"classic@0.0.3\">", "");
-        given(templateStyles.styled(untemplated, TemplateVariant.VISUAL))
-                .willReturn(new TemplateStylesResult.Styled(untemplated));
 
         ResumeDocumentValidation result = validator.validate(untemplated);
 
@@ -95,8 +93,8 @@ class ResumeDocumentValidatorTest {
     @Test
     void wantsTheTemplateKnown() {
         String unknown = SENT.replace(REF, "modern@1");
-        given(templateStyles.styled(unknown, TemplateVariant.VISUAL))
-                .willReturn(new TemplateStylesResult.Problem(
+        given(templateStyles.putStylesInto(any(Document.class), eq(TemplateVariant.VISUAL)))
+                .willReturn(Optional.of(
                         "Unknown template \"modern@1\" in resume:template; use one of: \"classic@0.0.3\"."));
 
         ResumeDocumentValidation result = validator.validate(unknown);
@@ -110,8 +108,6 @@ class ResumeDocumentValidatorTest {
     @Test
     void reportsEveryDocumentProblemAtOnce() {
         String notADocument = "<p>no document</p>";
-        given(templateStyles.styled(notADocument, TemplateVariant.VISUAL))
-                .willReturn(new TemplateStylesResult.Styled(notADocument));
 
         ResumeDocumentValidation result = validator.validate(notADocument);
 
@@ -119,5 +115,19 @@ class ResumeDocumentValidatorTest {
                 .isInstanceOfSatisfying(
                         ResumeDocumentValidation.Invalid.class,
                         invalid -> assertThat(invalid.problems()).hasSize(4));
+    }
+
+    private void givenTheTemplateStylesDo(Consumer<Document> alsoDone) {
+        given(templateStyles.putStylesInto(any(Document.class), eq(TemplateVariant.VISUAL)))
+                .willAnswer(call -> {
+                    Document document = call.getArgument(0);
+                    document.head()
+                            .appendElement("style")
+                            .attr("id", "resume-lib")
+                            .attr("data-resume-lib", REF)
+                            .appendChild(new DataNode("p {}"));
+                    alsoDone.accept(document);
+                    return Optional.empty();
+                });
     }
 }

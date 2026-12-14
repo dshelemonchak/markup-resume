@@ -76,7 +76,10 @@ class ResumeController {
         return ResponseEntity.ok()
                 .contentType(HTML)
                 // Even when the URL is opened directly, scripts in a CV never run (ADR-0002).
-                .header("Content-Security-Policy", "sandbox allow-same-origin")
+                .header(
+                        "Content-Security-Policy",
+                        "sandbox allow-same-origin; default-src 'none'; style-src 'unsafe-inline'; font-src 'self';"
+                                + " img-src 'self'; base-uri 'none'; frame-ancestors 'self'")
                 .cacheControl(CacheControl.noStore())
                 .body(html);
     }

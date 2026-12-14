@@ -195,6 +195,15 @@ class MarkupCheckTest {
         assertThat(problemsIn(html)).containsExactly("<h2 in .resume-skills> needs a class from the template.");
     }
 
+    @Test
+    void stopsAfterTwentyProblems() {
+        String html = documentWith("", "<p class=\"x\"></p>".repeat(30));
+
+        List<String> problems = problemsIn(html);
+
+        assertThat(problems).hasSize(21).last().isEqualTo("…and more problems.");
+    }
+
     private static List<String> problemsIn(String html) {
         return MarkupCheck.problemsAgainstSchema(Jsoup.parse(html), SCHEMA);
     }
