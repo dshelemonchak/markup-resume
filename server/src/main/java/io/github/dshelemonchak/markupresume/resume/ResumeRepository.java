@@ -1,5 +1,6 @@
 package io.github.dshelemonchak.markupresume.resume;
 
+import io.github.dshelemonchak.markupresume.user.User;
 import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
@@ -51,4 +52,16 @@ public interface ResumeRepository extends JpaRepository<Resume, UUID> {
 
     /** A slug is taken for good: the unique constraint counts the CVs in the trash too. */
     boolean existsByOwnerIdAndSlug(UUID ownerId, String slug);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select owner from User owner where owner.id = :ownerId")
+    Optional<User> findAndLockOwner(@Param("ownerId") UUID ownerId);
+
+    long countByOwnerId(UUID ownerId);
+
+    @Query("""
+            select coalesce(sum(octet_length(revision.html)), 0) from ResumeRevision revision
+            where revision.resume.owner.id = :ownerId
+            """)
+    long sumDocumentBytesByOwnerId(@Param("ownerId") UUID ownerId);
 }

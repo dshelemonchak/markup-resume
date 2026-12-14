@@ -3,6 +3,7 @@ package io.github.dshelemonchak.markupresume.mcp;
 import io.github.dshelemonchak.markupresume.resume.ResumeAddress;
 import io.github.dshelemonchak.markupresume.resume.ResumeCreateResult;
 import io.github.dshelemonchak.markupresume.resume.ResumeDocumentResult;
+import io.github.dshelemonchak.markupresume.resume.ResumeLimitReached;
 import io.github.dshelemonchak.markupresume.resume.ResumeRejection;
 import io.github.dshelemonchak.markupresume.resume.ResumeSaveResult;
 import io.github.dshelemonchak.markupresume.resume.ResumeService;
@@ -127,6 +128,7 @@ public class ResumeMcpTools {
                 failure("CV \"" + resume + "\" has no such revision. Read it by its slug to see the current revision.");
             case ResumeRejection.TooLarge tooLarge -> tooLarge(tooLarge);
             case ResumeRejection.InvalidDocument invalid -> notSaved(invalid);
+            case ResumeLimitReached limitReached -> limitReached(resume, limitReached);
         };
     }
 
@@ -158,6 +160,7 @@ public class ResumeMcpTools {
                 failure("\"" + resume + "\" is not a valid slug: use lower-case words joined by single hyphens.");
             case ResumeRejection.TooLarge tooLarge -> tooLarge(tooLarge);
             case ResumeRejection.InvalidDocument invalid -> notSaved(invalid);
+            case ResumeLimitReached limitReached -> limitReached(resume, limitReached);
         };
     }
 
@@ -271,6 +274,29 @@ public class ResumeMcpTools {
         StringBuilder message = new StringBuilder("The document was not saved:");
         invalid.problems().forEach(problem -> message.append("\n- ").append(problem));
         return failure(message.toString());
+    }
+
+    private static CallToolResult limitReached(String resume, ResumeLimitReached limitReached) {
+        return failure(
+                switch (limitReached) {
+                    case ResumeLimitReached.TooManyResumes tooMany ->
+                        "You already have " + tooMany.limit() + " CVs, the maximum; nothing was created. Write to an"
+                                + " existing CV with write_resume instead, or tell the user.";
+                    case ResumeLimitReached.TooManyRevisions tooMany ->
+                        "CV \"" + resume + "\" has reached " + tooMany.limit() + " revisions; no more can be written"
+                                + " to it. Nothing was saved. Create a new CV with create_resume to continue, or tell"
+                                + " the user.";
+                    case ResumeLimitReached.StorageFull full ->
+                        "The user's CVs and their revisions take " + (full.usedBytes() + KIB - 1) / KIB + " KiB of the "
+                                + full.limitBytes() / KIB + " KiB allowed, and this document does not fit. Nothing was"
+                                + " saved. Tell the user.";
+                    case ResumeLimitReached.RateLimited rateLimited ->
+                        "Too many writes; nothing was saved. Wait "
+                                + rateLimited.retryAfter().toSeconds() + " seconds and retry.";
+                    case ResumeLimitReached.Busy busy ->
+                        "The server is busy validating other documents; nothing was saved. Retry in "
+                                + busy.retryAfter().toSeconds() + " seconds.";
+                });
     }
 
     private static CallToolResult invalidSlug(String address) {
