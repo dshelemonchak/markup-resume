@@ -4,8 +4,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 import org.springframework.util.FileSystemUtils;
@@ -17,6 +19,7 @@ import org.springframework.util.FileSystemUtils;
 @Component
 public class PopplerPdfInspector {
 
+    private static final Duration COMMAND_TIMEOUT = Duration.ofSeconds(30);
     private static final Pattern LINK = Pattern.compile("<a href=\"([^\"]*)\"");
 
     public PdfFacts inspect(byte[] pdf) throws IOException, InterruptedException {
@@ -25,9 +28,9 @@ public class PopplerPdfInspector {
             String file = dir.resolve("resume.pdf").toString();
             Files.write(Path.of(file), pdf);
             return new PdfFacts(
-                    parseFonts(run("pdffonts", file)),
-                    run("pdftotext", "-raw", "-enc", "UTF-8", file, "-"),
-                    parseLinks(run("pdftohtml", "-xml", "-i", "-stdout", "-q", file)));
+                    parseFonts(run(dir, "pdffonts", file)),
+                    run(dir, "pdftotext", "-raw", "-enc", "UTF-8", file, "-"),
+                    parseLinks(run(dir, "pdftohtml", "-xml", "-i", "-stdout", "-q", file)));
         } finally {
             FileSystemUtils.deleteRecursively(dir);
         }
@@ -74,15 +77,26 @@ public class PopplerPdfInspector {
     }
 
     /** The command's standard output; a command that fails is an error, as with execFile in the Node app. */
-    private static String run(String... command) throws IOException, InterruptedException {
-        Process process = new ProcessBuilder(command)
+    private static String run(Path dir, String... command) throws IOException, InterruptedException {
+        return run(dir, COMMAND_TIMEOUT, command);
+    }
+
+    static String run(Path dir, Duration timeout, String... command) throws IOException, InterruptedException {
+        Path output = Files.createTempFile(dir, "output-", ".txt");
+        Process process = ChildEnvironment.restrict(new ProcessBuilder(command), dir)
+                .redirectOutput(ProcessBuilder.Redirect.to(output.toFile()))
                 .redirectError(ProcessBuilder.Redirect.DISCARD)
                 .start();
-        String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        int exit = process.waitFor();
+        if (!process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
+            process.descendants().forEach(ProcessHandle::destroyForcibly);
+            process.destroyForcibly();
+            process.waitFor();
+            throw new IOException(command[0] + " timed out");
+        }
+        int exit = process.exitValue();
         if (exit != 0) {
             throw new IOException(command[0] + " exited with code " + exit);
         }
-        return output;
+        return Files.readString(output, StandardCharsets.UTF_8);
     }
 }
