@@ -10,7 +10,9 @@ import jakarta.persistence.EntityManager;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -67,8 +69,20 @@ public class ResumeService {
 
     /** The owner's CVs, most recently changed first. */
     public List<ResumeSummary> list(UUID ownerId) {
-        return resumeRepository.findByOwnerIdAndDeletedAtIsNullOrderByUpdatedAtDesc(ownerId).stream()
-                .map(ResumeSummary::of)
+        Map<UUID, List<Tag>> tagsByResumeId = new HashMap<>();
+        for (ResumeTagRow row : resumeRepository.listTagRowsByOwnerId(ownerId)) {
+            tagsByResumeId
+                    .computeIfAbsent(row.resumeId(), id -> new ArrayList<>())
+                    .add(row.tag());
+        }
+        return resumeRepository.listRowsByOwnerId(ownerId).stream()
+                .map(row -> new ResumeSummary(
+                        row.slug(),
+                        row.title(),
+                        row.revision(),
+                        row.updatedAt(),
+                        row.pinnedAt() != null,
+                        ResumeSummary.labelsOf(tagsByResumeId.getOrDefault(row.id(), List.of()))))
                 .toList();
     }
 
@@ -165,8 +179,14 @@ public class ResumeService {
             locked.get(assignment.slug()).replaceTags(replacement);
         }
         changes.publishEvent(new ResumeChanged(ownerId));
-        return new ResumeTagsResult.Replaced(
-                locked.values().stream().map(ResumeSummary::of).toList());
+        Map<UUID, Integer> revisionByResumeId = new HashMap<>();
+        resumeRepository
+                .findCurrentRevisionNumbersByIds(
+                        locked.values().stream().map(Resume::getId).toList())
+                .forEach(row -> revisionByResumeId.put(row.resumeId(), row.revision()));
+        return new ResumeTagsResult.Replaced(locked.values().stream()
+                .map(resume -> ResumeSummary.of(resume, revisionByResumeId.get(resume.getId())))
+                .toList());
     }
 
     private ResumeSaveResult writeNextRevision(
