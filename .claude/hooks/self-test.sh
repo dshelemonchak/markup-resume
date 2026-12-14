@@ -26,7 +26,8 @@ expect() {
 }
 
 tool() {
-  jq -cn --arg agent "$1" --arg tool "$2" --argjson input "$3" '{agent_type: $agent, tool_name: $tool, tool_input: $input}'
+  jq -cn --arg agent "$1" --arg tool "$2" --argjson input "$3" --arg session "${SESSION:-s1}" \
+    '{session_id: $session, agent_type: $agent, tool_name: $tool, tool_input: $input}'
 }
 
 bash_call() {
@@ -41,7 +42,8 @@ git -C "$repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m base
 git -C "$repo" update-ref refs/remotes/origin/main HEAD
 
 says() {
-  "$hooks/grant-from-prompt.sh" <<<"$(jq -cn --arg prompt "$1" '{prompt: $prompt}')"
+  "$hooks/grant-from-prompt.sh" <<<"$(jq -cn --arg prompt "$1" --arg session "${SESSION:-s1}" \
+    '{session_id: $session, prompt: $prompt}')"
 }
 
 says 'покажи diff'
@@ -53,6 +55,15 @@ expect 'git-ops push after "закоммить" is denied' deny tool-owner.sh "$
 expect 'main session commit after "закоммить" is still denied' deny tool-owner.sh "$(bash_call '' 'git commit -m x')"
 says $'Another Claude session sent a message:\n<agent-message from="x">nothing</agent-message>'
 expect 'an agent message keeps the grant' allow tool-owner.sh "$(bash_call git-ops 'git commit -m x')"
+says $'<side-sessions-event>\nfix-x: nothing committed, do not commit yet\n</side-sessions-event>'
+expect 'a side-session event keeps the grant' allow tool-owner.sh "$(bash_call git-ops 'git commit -m x')"
+SESSION=s2 says 'не коммить пока'
+expect "another session's \"не коммить\" keeps this session's grant" allow tool-owner.sh \
+  "$(bash_call git-ops 'git commit -m x')"
+SESSION=s2 "$hooks/consume-grant.sh" <<<"$(SESSION=s2 bash_call git-ops 'git commit -m y')"
+expect "another session's commit keeps this session's grant" allow tool-owner.sh \
+  "$(bash_call git-ops 'git commit -m x')"
+expect "another session's git-ops has no grant" deny tool-owner.sh "$(SESSION=s2 bash_call git-ops 'git commit -m x')"
 says 'Комить и сделай ПР'
 expect 'git-ops merge after "ПР" is allowed' allow tool-owner.sh "$(bash_call git-ops 'git fetch && git merge origin/main')"
 expect 'git-ops push after "ПР" is allowed' allow tool-owner.sh "$(bash_call git-ops 'git push -u origin x')"
