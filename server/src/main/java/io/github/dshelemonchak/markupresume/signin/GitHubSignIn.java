@@ -47,11 +47,16 @@ public class GitHubSignIn implements Customizer<OAuth2LoginConfigurer<HttpSecuri
     private static final String START_PATH = "/auth/github";
     private static final String SIGN_IN_FAILED = "/?signIn=failed";
     private static final String SIGN_IN_NOT_ALLOWED = "/?signIn=not-allowed";
+    private static final String SIGN_IN_CLOSED = "/?signIn=closed";
+    private static final String ANYONE = "*";
 
     private final ClientRegistrationRepository clientRegistrationRepository;
     private final UserService userService;
     private final SessionService sessionService;
-    /** The GitHub ids that may sign in; empty lets anyone in. Others are turned away before a user is created. */
+    /**
+     * The GitHub ids that may sign in; empty lets anyone in on a local run, {@code *} anyone anywhere. Others are
+     * turned away before a user is created.
+     */
     private final Set<String> allowedGitHubIds;
 
     GitHubSignIn(
@@ -69,8 +74,12 @@ public class GitHubSignIn implements Customizer<OAuth2LoginConfigurer<HttpSecuri
                 .collect(toUnmodifiableSet());
         if (this.allowedGitHubIds.isEmpty() && appOrigin.startsWith("https://")) {
             throw new IllegalStateException(
-                    "ALLOWED_GITHUB_IDS is not set: a hosted app (https APP_ORIGIN) lets in only the GitHub ids it lists");
+                    "ALLOWED_GITHUB_IDS is not set: a hosted app (https APP_ORIGIN) lets in only the GitHub ids it lists, or * for anyone");
         }
+    }
+
+    boolean mayJoin(String gitHubId) {
+        return allowedGitHubIds.isEmpty() || allowedGitHubIds.contains(ANYONE) || allowedGitHubIds.contains(gitHubId);
     }
 
     @Override
@@ -111,7 +120,7 @@ public class GitHubSignIn implements Customizer<OAuth2LoginConfigurer<HttpSecuri
         clearSignInCookies(response);
         OAuth2User gitHubUser = (OAuth2User) authentication.getPrincipal();
         String gitHubId = String.valueOf(gitHubUser.<Object>getAttribute("id"));
-        if (!allowedGitHubIds.isEmpty() && !allowedGitHubIds.contains(gitHubId)) {
+        if (!mayJoin(gitHubId)) {
             log.info("GitHub user {} is not on the allowlist", gitHubId);
             response.sendRedirect(SIGN_IN_NOT_ALLOWED);
             return;
@@ -122,7 +131,13 @@ public class GitHubSignIn implements Customizer<OAuth2LoginConfigurer<HttpSecuri
                 gitHubId, name != null ? name : gitHubUser.getAttribute("login"), gitHubUser.getAttribute("email"));
         StartedSession session;
         try {
-            User user = userService.findOrCreate(account);
+            Optional<User> signedIn = userService.findOrCreate(account);
+            if (signedIn.isEmpty()) {
+                log.info("GitHub user {} turned away: the user limit is reached", gitHubId);
+                response.sendRedirect(SIGN_IN_CLOSED);
+                return;
+            }
+            User user = signedIn.get();
             session = sessionService.start(user);
             log.info("GitHub user {} signed in as user {}", gitHubId, user.getId());
         } catch (RuntimeException failure) {
@@ -141,7 +156,7 @@ public class GitHubSignIn implements Customizer<OAuth2LoginConfigurer<HttpSecuri
      */
     private void failed(HttpServletRequest request, HttpServletResponse response, AuthenticationException failure)
             throws IOException {
-        log.warn("Signing in with GitHub failed", failure);
+        log.warn("Signing in with GitHub failed: {}", failure.toString());
         clearSignInCookies(response);
         response.sendRedirect(SIGN_IN_FAILED);
     }

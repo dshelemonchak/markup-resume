@@ -11,8 +11,12 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.jsoup.nodes.Attribute;
 import org.jsoup.nodes.Attributes;
+import org.jsoup.nodes.Comment;
+import org.jsoup.nodes.DataNode;
 import org.jsoup.nodes.Document;
+import org.jsoup.nodes.DocumentType;
 import org.jsoup.nodes.Element;
+import org.jsoup.nodes.Node;
 
 /**
  * Checks a templated document against the template's schema: every element in the page is either a known class on
@@ -35,13 +39,22 @@ final class MarkupCheck {
     private static final Pattern HREF = Pattern.compile("^(https?:|mailto:|tel:)", Pattern.CASE_INSENSITIVE);
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");
     private static final int MAX_PROBLEMS = 20;
+    private static final int MAX_DEPTH = 50;
+    private static final String TOO_DEEP = "The page nests deeper than " + MAX_DEPTH + " levels; flatten it.";
 
     private MarkupCheck() {}
 
     static List<String> problemsAgainstSchema(Document document, MarkupSchema schema) {
         List<String> problems = new ArrayList<>();
 
+        checkDoctype(document, problems);
+        checkNodeTypes(document, problems);
+        checkDocumentElementAttributes(document, problems);
+
         for (Element element : document.head().children()) {
+            if (hasTooManyProblems(problems)) {
+                break;
+            }
             String tag = element.normalName();
             if (!HEAD_TAGS.contains(tag)) {
                 problems.add("<" + tag + "> is not allowed in <head>.");
@@ -60,19 +73,30 @@ final class MarkupCheck {
             problems.add("<body> must hold exactly one element: the page, <main class=\"" + pageClass + "\">.");
         }
         for (Element element : bodyElements) {
-            checkElementAndChildren(element, null, schema, problems);
+            checkElementAndChildren(element, null, 1, schema, problems);
         }
 
-        if (problems.size() <= MAX_PROBLEMS) {
+        if (!hasTooManyProblems(problems)) {
             return problems;
         }
         List<String> firstProblems = new ArrayList<>(problems.subList(0, MAX_PROBLEMS));
-        firstProblems.add("…and " + (problems.size() - MAX_PROBLEMS) + " more problems.");
+        firstProblems.add("…and more problems.");
         return firstProblems;
     }
 
+    private static boolean hasTooManyProblems(List<String> problems) {
+        return problems.size() > MAX_PROBLEMS;
+    }
+
     private static void checkElementAndChildren(
-            Element element, String parentClass, MarkupSchema schema, List<String> problems) {
+            Element element, String parentClass, int depth, MarkupSchema schema, List<String> problems) {
+        if (hasTooManyProblems(problems)) {
+            return;
+        }
+        if (depth > MAX_DEPTH) {
+            addOnce(TOO_DEEP, problems);
+            return;
+        }
         String tag = element.normalName();
         String inParentClass = inParentClassPhrase(parentClass);
         List<String> ownClasses = classesOf(element);
@@ -88,6 +112,9 @@ final class MarkupCheck {
             problems.add("<" + tag + inParentClass + "> has " + listedClasses + "; use one.");
         }
         for (String name : ownClasses) {
+            if (hasTooManyProblems(problems)) {
+                return;
+            }
             if (!knownClasses.contains(name) && (rule == null || !rule.oneOf().contains(name))) {
                 problems.add("Unknown class \"" + name + "\" on <" + tag + inParentClass
                         + ">; use only the classes from read_template.");
@@ -111,7 +138,66 @@ final class MarkupCheck {
 
         String classForChildren = ownClass != null ? ownClass : parentClass;
         for (Element child : element.children()) {
-            checkElementAndChildren(child, classForChildren, schema, problems);
+            checkElementAndChildren(child, classForChildren, depth + 1, schema, problems);
+        }
+    }
+
+    private static void checkDoctype(Document document, List<String> problems) {
+        DocumentType doctype = document.documentType();
+        if (doctype == null
+                || !doctype.name().equals("html")
+                || !doctype.publicId().isEmpty()
+                || !doctype.systemId().isEmpty()) {
+            problems.add("The doctype must be exactly <!doctype html>, with nothing after html.");
+        }
+    }
+
+    private static void checkNodeTypes(Document document, List<String> problems) {
+        document.nodeStream().takeWhile(node -> !hasTooManyProblems(problems)).forEach(node -> {
+            if (node instanceof Comment) {
+                addOnce("Comments are not allowed; remove every <!-- … -->.", problems);
+            } else if (node instanceof DataNode && !isHeadStyle(node.parent())) {
+                addOnce("Script and style content is not allowed; the template does the styling.", problems);
+            }
+        });
+    }
+
+    private static boolean isHeadStyle(Node node) {
+        return node instanceof Element element
+                && element.normalName().equals("style")
+                && element.parent() != null
+                && element.parent().normalName().equals("head");
+    }
+
+    private static void checkDocumentElementAttributes(Document document, List<String> problems) {
+        Element html = document.child(0);
+        for (String name : attributeNamesOf(html)) {
+            if (hasTooManyProblems(problems)) {
+                return;
+            }
+            if (!name.equals("lang")) {
+                problems.add("The " + name + " attribute on <html> is not allowed; it may carry only lang.");
+            }
+        }
+        List<Element> bareElements = new ArrayList<>(List.of(document.head(), document.body()));
+        bareElements.addAll(document.head().getElementsByTag("title"));
+        for (Element element : bareElements) {
+            for (String name : attributeNamesOf(element)) {
+                if (hasTooManyProblems(problems)) {
+                    return;
+                }
+                problems.add("The " + name + " attribute on <" + element.normalName() + "> is not allowed.");
+            }
+        }
+    }
+
+    private static List<String> attributeNamesOf(Element element) {
+        return element.attributes().asList().stream().map(Attribute::getKey).toList();
+    }
+
+    private static void addOnce(String problem, List<String> problems) {
+        if (!problems.contains(problem)) {
+            problems.add(problem);
         }
     }
 
@@ -157,6 +243,9 @@ final class MarkupCheck {
     private static void checkAttributes(Element element, String tag, String inParentClass, List<String> problems) {
         List<String> allowedAttributes = ATTRIBUTES.getOrDefault(tag, ATTRIBUTES.get("*"));
         for (Attribute attribute : element.attributes()) {
+            if (hasTooManyProblems(problems)) {
+                return;
+            }
             String name = attribute.getKey();
             String value = attribute.getValue();
             if (name.equals("style")) {
@@ -203,6 +292,6 @@ final class MarkupCheck {
         if (classes.isEmpty()) {
             return List.of();
         }
-        return Arrays.asList(WHITESPACE.split(classes));
+        return Arrays.stream(WHITESPACE.split(classes)).distinct().toList();
     }
 }

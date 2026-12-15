@@ -5,7 +5,6 @@ import io.github.dshelemonchak.markupresume.template.MetaTags;
 import io.github.dshelemonchak.markupresume.template.TemplateLibrary;
 import io.github.dshelemonchak.markupresume.template.TemplateRef;
 import io.github.dshelemonchak.markupresume.template.TemplateStyles;
-import io.github.dshelemonchak.markupresume.template.TemplateStylesResult;
 import io.github.dshelemonchak.markupresume.template.TemplateVariant;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,8 +15,8 @@ import org.jsoup.nodes.Document;
 import org.springframework.stereotype.Component;
 
 /**
- * The one way in for a CV document, whatever sent it (ADR-0024). The template styles are put in, the result is
- * parsed once, and that one parse gives both the tree the checks look at and the canonical HTML that comes back:
+ * The one way in for a CV document, whatever sent it (ADR-0024). The document is parsed once, the template styles
+ * go into that tree, and the same tree gives both what the checks look at and the canonical HTML that comes back:
  * what is checked is exactly what gets stored and rendered. Dangerous markup is rejected, never stripped, so
  * whoever sent the document learns what to fix.
  */
@@ -36,20 +35,15 @@ public class ResumeDocumentValidator {
     }
 
     public ResumeDocumentValidation validate(String html) {
-        List<String> problems = new ArrayList<>(checkDocumentBasics(html));
-        TemplateStylesResult styled = templateStyles.styled(html, TemplateVariant.VISUAL);
-        if (styled instanceof TemplateStylesResult.Problem(String problem)) {
-            problems.add(problem);
-        }
-        Optional<String> ref = MetaTags.read(html, "resume:template");
+        Document parsed = parse(html);
+        List<String> problems = new ArrayList<>(checkDocumentBasics(html, parsed));
+        templateStyles.putStylesInto(parsed, TemplateVariant.VISUAL).ifPresent(problems::add);
+        Optional<String> ref = MetaTags.read(parsed, "resume:template");
         Optional<TemplateRef> template = ref.flatMap(TemplateRef::parse);
-        if (!problems.isEmpty()
-                || !(styled instanceof TemplateStylesResult.Styled(String styledHtml))
-                || template.isEmpty()) {
+        if (!problems.isEmpty() || template.isEmpty()) {
             return new ResumeDocumentValidation.Invalid(problems);
         }
 
-        Document parsed = parse(styledHtml);
         Optional<MarkupSchema> schema = ref.flatMap(templateLibrary::schema);
         schema.ifPresent(markup -> problems.addAll(MarkupCheck.problemsAgainstSchema(parsed, markup)));
         if (!problems.isEmpty()) {
@@ -63,7 +57,7 @@ public class ResumeDocumentValidator {
      * The checks on the document as it was sent. The main risk is a truncated rewrite (ADR-0003), hence the checks
      * at both ends.
      */
-    private static List<String> checkDocumentBasics(String html) {
+    private static List<String> checkDocumentBasics(String html, Document parsed) {
         List<String> problems = new ArrayList<>();
         if (!DOCTYPE_AT_START.matcher(html).find()) {
             problems.add("The document must start with <!doctype html>.");
@@ -71,10 +65,10 @@ public class ResumeDocumentValidator {
         if (!HTML_CLOSE_AT_END.matcher(html).find()) {
             problems.add("The document must end with </html>; it may have been cut off.");
         }
-        if (MetaTags.read(html, "resume:title").isEmpty()) {
+        if (MetaTags.read(parsed, "resume:title").isEmpty()) {
             problems.add("The document must keep <meta name=\"resume:title\" content=\"…\"> with a non-empty title.");
         }
-        if (MetaTags.read(html, "resume:template").isEmpty()) {
+        if (MetaTags.read(parsed, "resume:template").isEmpty()) {
             problems.add("The document must name its template in <meta name=\"resume:template\" content=\"…\">.");
         }
         return problems;

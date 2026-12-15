@@ -5,6 +5,6 @@ public sealed interface TemplateStylesResult {
 
     record Styled(String html) implements TemplateStylesResult {}
 
-    /** Said to whoever asked for the document: an unknown template, a missing ATS version, or no head. */
+    /** Said to whoever asked for the document: an unknown template or a missing ATS version. */
     record Problem(String problem) implements TemplateStylesResult {}
 }

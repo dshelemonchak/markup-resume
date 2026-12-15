@@ -95,7 +95,8 @@ class ResumeRoutesIT {
 
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.headers().firstValue("Content-Type")).hasValue("text/html;charset=UTF-8");
-        assertThat(response.headers().firstValue("Content-Security-Policy")).hasValue("sandbox allow-same-origin");
+        assertThat(response.headers().firstValue("Content-Security-Policy"))
+                .hasValue(ResumeControllerTest.DOCUMENT_POLICY);
         assertThat(response.headers().firstValue("Cache-Control")).hasValue("no-store");
         assertThat(response.body()).isEqualTo(document("classic@0.0.4"));
     }

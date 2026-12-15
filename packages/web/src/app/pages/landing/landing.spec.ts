@@ -56,6 +56,12 @@ describe('Landing', () => {
     );
   });
 
+  it('says that sign-up is closed', async () => {
+    window.history.replaceState(null, '', '/?signIn=closed');
+    const { root } = await render(null);
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain('Sign-up is closed');
+  });
+
   it('sends a signed-in user on to the CVs', async () => {
     const { navigate } = await render({ name: 'Alex' });
     expect(navigate).toHaveBeenCalledWith('/cvs', { replaceUrl: true });

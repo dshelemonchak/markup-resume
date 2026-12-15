@@ -2,10 +2,15 @@ package io.github.dshelemonchak.markupresume.template;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.DataNode;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.nodes.Node;
+import org.jsoup.nodes.TextNode;
 import org.springframework.stereotype.Component;
 
 /** Putting a template's CSS into a CV document, and the copy of it that the ATS version shows (ADR-0005). */
@@ -14,21 +19,12 @@ public class TemplateStyles {
 
     /**
      * Sidebar sections that the ATS version moves after the main column: with years of experience, a reader expects
-     * the experience right after the skills. They hold no nested {@code <section>}, so the first one closes each.
+     * the experience right after the skills.
      */
-    private static final List<Pattern> ATS_LAST_SECTIONS = List.of(
-            Pattern.compile("[ \t]*<section class=\"resume-education\">[\\s\\S]*?</section>[ \t]*\r?\n?"),
-            Pattern.compile("[ \t]*<section class=\"resume-languages\">[\\s\\S]*?</section>[ \t]*\r?\n?"));
+    private static final List<String> ATS_LAST_SECTIONS =
+            List.of("section.resume-education", "section.resume-languages");
 
-    private static final Pattern LIBRARY_STYLE = Pattern.compile(
-            "[ \t]*<style\\b[^>]*\\bid\\s*=\\s*[\"']resume-lib[\"'][^>]*>[\\s\\S]*?</style>[ \t]*\r?\n?",
-            Pattern.CASE_INSENSITIVE);
-    private static final Pattern HEAD_CLOSE = Pattern.compile("([ \t]*)</head>", Pattern.CASE_INSENSITIVE);
-    private static final Pattern SKILL_LIST = Pattern.compile("<ul class=\"resume-skill-list\">[\\s\\S]*?</ul>");
-    private static final Pattern SKILL_GROUP_TITLE =
-            Pattern.compile("(<div class=\"resume-skill-group\">\\s*<h3\\b[^>]*>[\\s\\S]*?)(</h3>)");
-    private static final Pattern SKILL_ITEM_END = Pattern.compile("</li>\\s*(?=<li>)");
-    private static final String SECTION_CLOSE = "</section>";
+    private static final String LIBRARY_STYLE_ID = "resume-lib";
 
     private final TemplateLibrary templateLibrary;
 
@@ -37,29 +33,50 @@ public class TemplateStyles {
     }
 
     /**
-     * Puts the CSS of the document's template into {@code <style id="resume-lib">}, replacing whatever was there:
-     * the block is owned by Markup Résumé, not by the sender (ADR-0006). A document that names no template is
-     * returned as it is. The ATS variant restyles a stored document for showing it as ATS; it is never stored.
+     * The document with its template's styles, serialized. A document that names no template is returned as it is.
+     * The ATS variant restyles a stored document for showing it as ATS; it is never stored.
      */
     public TemplateStylesResult styled(String html, TemplateVariant variant) {
-        Optional<String> ref = MetaTags.read(html, "resume:template");
-        if (ref.isEmpty()) {
+        Document document = Jsoup.parse(html);
+        document.outputSettings().prettyPrint(false);
+        if (MetaTags.read(document, "resume:template").isEmpty()) {
             return new TemplateStylesResult.Styled(html);
+        }
+        Optional<String> problem = putStylesInto(document, variant);
+        if (problem.isPresent()) {
+            return new TemplateStylesResult.Problem(problem.get());
+        }
+        if (variant == TemplateVariant.ATS) {
+            restyleAsAtsCopy(document);
+        }
+        return new TemplateStylesResult.Styled(document.outerHtml());
+    }
+
+    /**
+     * Puts the CSS of the document's template into {@code <style id="resume-lib">} at the end of the head, replacing
+     * whatever was there: the block is owned by Markup Résumé, not by the sender (ADR-0006). A document that names no
+     * template is left as it is. The result is the problem that kept the styles out, if any.
+     */
+    public Optional<String> putStylesInto(Document document, TemplateVariant variant) {
+        Optional<String> ref = MetaTags.read(document, "resume:template");
+        if (ref.isEmpty()) {
+            return Optional.empty();
         }
         Optional<String> css = templateLibrary.styles(ref.get(), variant);
         if (css.isEmpty()) {
-            return new TemplateStylesResult.Problem(noStyles(ref.get(), variant));
+            return Optional.of(noStyles(ref.get(), variant));
         }
-        String withoutStyles = LIBRARY_STYLE.matcher(html).replaceAll("");
-        Matcher head = HEAD_CLOSE.matcher(withoutStyles);
-        if (!head.find()) {
-            return new TemplateStylesResult.Problem("The document must have a <head> for the template styles.");
-        }
-        String indent = head.group(1);
-        String block = indent + "  <style id=\"resume-lib\" data-resume-lib=\"" + ref.get() + "\">\n"
-                + css.get().stripTrailing() + "\n" + indent + "  </style>\n";
-        String styled = withoutStyles.substring(0, head.start()) + block + withoutStyles.substring(head.start());
-        return new TemplateStylesResult.Styled(variant == TemplateVariant.ATS ? asAtsCopy(styled) : styled);
+        document.head().children().stream()
+                .filter(element -> element.normalName().equals("style")
+                        && element.attr("id").equals(LIBRARY_STYLE_ID))
+                .toList()
+                .forEach(Element::remove);
+        document.head()
+                .appendElement("style")
+                .attr("id", LIBRARY_STYLE_ID)
+                .attr("data-resume-lib", ref.get())
+                .appendChild(new DataNode("\n" + css.get().stripTrailing() + "\n"));
+        return Optional.empty();
     }
 
     private String noStyles(String ref, TemplateVariant variant) {
@@ -73,16 +90,18 @@ public class TemplateStyles {
     }
 
     /** The copy of a document that the ATS version shows: sections in ATS order, skills as text lines. */
-    private static String asAtsCopy(String html) {
-        return withSkillGroupColons(withSkillCommas(inAtsOrder(html)));
+    private static void restyleAsAtsCopy(Document document) {
+        moveIntoAtsOrder(document);
+        putCommasBetweenSkills(document);
+        putColonsAfterSkillGroupTitles(document);
     }
 
     /**
      * Each skill group's title ends with a colon ("Frontend: Angular, RxJS"), in the markup for the same reason as
      * the commas.
      */
-    private static String withSkillGroupColons(String html) {
-        return SKILL_GROUP_TITLE.matcher(html).replaceAll("$1:$2");
+    private static void putColonsAfterSkillGroupTitles(Document document) {
+        document.select("div.resume-skill-group > h3:first-child").forEach(title -> title.appendText(":"));
     }
 
     /**
@@ -91,11 +110,39 @@ public class TemplateStyles {
      * follows each comma even when the items were written without whitespace between them, or the PDF joins the
      * words.
      */
-    private static String withSkillCommas(String html) {
-        return SKILL_LIST
-                .matcher(html)
-                .replaceAll(list -> Matcher.quoteReplacement(
-                        SKILL_ITEM_END.matcher(list.group()).replaceAll(",</li> ")));
+    private static void putCommasBetweenSkills(Document document) {
+        for (Element list : document.select("ul.resume-skill-list")) {
+            List<Node> nodes = new ArrayList<>(list.childNodes());
+            List<Node> rebuilt = new ArrayList<>(nodes.size());
+            int index = 0;
+            while (index < nodes.size()) {
+                Node node = nodes.get(index);
+                rebuilt.add(node);
+                index++;
+                if (!isListItem(node)) {
+                    continue;
+                }
+                int next = index;
+                while (next < nodes.size() && !(nodes.get(next) instanceof Element)) {
+                    next++;
+                }
+                if (next < nodes.size() && isListItem(nodes.get(next))) {
+                    ((Element) node).appendText(",");
+                    rebuilt.add(new TextNode(" "));
+                    for (; index < next; index++) {
+                        if (!(nodes.get(index) instanceof TextNode text && text.isBlank())) {
+                            rebuilt.add(nodes.get(index));
+                        }
+                    }
+                }
+            }
+            list.empty();
+            list.appendChildren(rebuilt);
+        }
+    }
+
+    private static boolean isListItem(Node node) {
+        return node instanceof Element element && element.normalName().equals("li");
     }
 
     /**
@@ -103,29 +150,36 @@ public class TemplateStyles {
      * languages. In one column the page shows the document's order, so the sections are moved in the markup, not by
      * CSS. Only the shown copy changes, never the stored document.
      */
-    private static String inAtsOrder(String html) {
-        String rest = html;
-        List<String> moved = new ArrayList<>();
-        for (Pattern section : ATS_LAST_SECTIONS) {
-            Matcher found = section.matcher(rest);
-            if (found.find()) {
-                moved.add(found.group());
-                rest = rest.substring(0, found.start()) + rest.substring(found.end());
-            }
-        }
+    private static void moveIntoAtsOrder(Document document) {
+        List<Element> moved = ATS_LAST_SECTIONS.stream()
+                .map(document::selectFirst)
+                .filter(Objects::nonNull)
+                .toList();
         // The main column comes after the sidebar, so the last section left is the last one of the main column.
-        int end = rest.lastIndexOf(SECTION_CLOSE);
-        if (moved.isEmpty() || end == -1) {
-            return html;
+        Element lastLeft = document.select("section").stream()
+                .filter(section -> moved.stream().noneMatch(movedSection -> isSameOrInside(section, movedSection)))
+                .reduce((first, second) -> second)
+                .map(TemplateStyles::outermostSection)
+                .orElse(null);
+        if (lastLeft == null) {
+            return;
         }
-        int at = end + SECTION_CLOSE.length();
-        return rest.substring(0, at) + "\n" + withoutLastNewline(String.join("", moved)) + rest.substring(at);
+        Element anchor = lastLeft;
+        for (Element section : moved) {
+            section.remove();
+            anchor.after(section);
+            anchor = section;
+        }
     }
 
-    private static String withoutLastNewline(String text) {
-        if (text.endsWith("\n")) {
-            return text.substring(0, text.length() - 1);
-        }
-        return text;
+    private static boolean isSameOrInside(Element element, Element container) {
+        return element == container || element.parents().stream().anyMatch(parent -> parent == container);
+    }
+
+    private static Element outermostSection(Element section) {
+        return section.parents().stream()
+                .filter(parent -> parent.normalName().equals("section"))
+                .reduce((first, second) -> second)
+                .orElse(section);
     }
 }
