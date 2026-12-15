@@ -15,7 +15,6 @@ import org.springframework.data.repository.query.Param;
 /** The CVs of ADR-0025. A CV in the trash (deleted_at) is gone as far as the API is concerned. */
 public interface ResumeRepository extends JpaRepository<Resume, UUID> {
 
-    /** Only the columns the list shows: the revision's html is never read for a list. */
     @Query("""
             select new io.github.dshelemonchak.markupresume.resume.ResumeListRow(
                 resume.id, resume.slug, resume.title, revision.number, resume.updatedAt, resume.pinnedAt)

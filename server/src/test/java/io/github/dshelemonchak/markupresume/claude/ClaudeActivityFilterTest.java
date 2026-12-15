@@ -1,6 +1,8 @@
 package io.github.dshelemonchak.markupresume.claude;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -10,12 +12,21 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -24,7 +35,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 class ClaudeActivityFilterTest {
 
     private static final UUID ALEX = UUID.randomUUID();
+    private static final UUID SAM = UUID.randomUUID();
     private static final int READ_BUFFER = 8192;
+    private static final byte[] TOOL_CALL = "{\"method\":\"tools/call\"}".getBytes(StandardCharsets.UTF_8);
 
     private final ClaudeSessions claudeSessions = mock(ClaudeSessions.class);
     private final ClaudeActivityFilter filter = new ClaudeActivityFilter(claudeSessions);
@@ -32,9 +45,20 @@ class ClaudeActivityFilterTest {
 
     @BeforeEach
     void alexIsSignedIn() {
-        CurrentUser alex = new CurrentUser(ALEX, "Alex");
+        signIn(ALEX);
+    }
+
+    private static void signIn(UUID id) {
+        CurrentUser user = new CurrentUser(id, "User");
         SecurityContextHolder.getContext()
-                .setAuthentication(UsernamePasswordAuthenticationToken.authenticated(alex, null, List.of()));
+                .setAuthentication(UsernamePasswordAuthenticationToken.authenticated(user, null, List.of()));
+    }
+
+    private static MockHttpServletRequest jsonPost(byte[] body) {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/mcp");
+        request.setContentType("application/json");
+        request.setContent(body);
+        return request;
     }
 
     @AfterEach
@@ -44,8 +68,7 @@ class ClaudeActivityFilterTest {
 
     @Test
     void refusesADeclaredBodyOverTheCapWithoutCallingTheChain() throws Exception {
-        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/mcp");
-        request.setContent(new byte[ClaudeActivityFilter.MAX_BODY_BYTES + 1]);
+        MockHttpServletRequest request = jsonPost(new byte[ClaudeActivityFilter.MAX_BODY_BYTES + 1]);
         FilterChain chain = mock(FilterChain.class);
 
         filter.doFilter(request, response, chain);
@@ -62,9 +85,7 @@ class ClaudeActivityFilterTest {
 
         filter.doFilter(request, response, (in, out) -> {
             byte[] buffer = new byte[READ_BUFFER];
-            while (in.getInputStream().read(buffer) != -1) {
-                // the MCP server reads the whole body
-            }
+            while (in.getInputStream().read(buffer) != -1) {}
         });
 
         assertThat(response.getStatus()).isEqualTo(413);
@@ -75,8 +96,7 @@ class ClaudeActivityFilterTest {
 
     @Test
     void passesASmallToolCallOnAndReportsTheActivity() throws Exception {
-        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/mcp");
-        request.setContent("{\"method\":\"tools/call\"}".getBytes(StandardCharsets.UTF_8));
+        MockHttpServletRequest request = jsonPost(TOOL_CALL);
         AtomicInteger read = new AtomicInteger();
 
         filter.doFilter(
@@ -87,6 +107,165 @@ class ClaudeActivityFilterTest {
         verify(claudeSessions).toolCalled(ALEX, ClaudeSessions.LOCAL_CONNECTION);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"application/json", "Application/JSON", "application/json; charset=UTF-8"})
+    void acceptsAJsonPost(String contentType) throws Exception {
+        MockHttpServletRequest request = jsonPost(TOOL_CALL);
+        request.setContentType(contentType);
+        FilterChain chain = mock(FilterChain.class);
+
+        filter.doFilter(request, response, chain);
+
+        verify(chain).doFilter(any(), any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"application/x-www-form-urlencoded", "text/plain", "multipart/form-data; boundary=x", "?"})
+    void refusesAPostThatIsNotJsonWithoutReadingIt(String contentType) throws Exception {
+        MockHttpServletRequest request = jsonPost("text=1".getBytes(StandardCharsets.UTF_8));
+        request.setContentType(contentType);
+        FilterChain chain = mock(FilterChain.class);
+
+        filter.doFilter(request, response, chain);
+
+        assertThat(response.getStatus()).isEqualTo(415);
+        assertThat(response.getContentAsString()).isEqualTo("{\"error\":\"unsupported-media-type\"}");
+        verifyNoInteractions(chain);
+    }
+
+    @Test
+    void refusesAPostWithABodyAndNoContentType() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/mcp");
+        request.setContent(TOOL_CALL);
+        FilterChain chain = mock(FilterChain.class);
+
+        filter.doFilter(request, response, chain);
+
+        assertThat(response.getStatus()).isEqualTo(415);
+        verifyNoInteractions(chain);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"GET", "DELETE", "OPTIONS"})
+    void passesOtherMethodsWithoutAContentType(String method) throws Exception {
+        FilterChain chain = mock(FilterChain.class);
+
+        filter.doFilter(new MockHttpServletRequest(method, "/mcp"), response, chain);
+
+        verify(chain).doFilter(any(), any());
+    }
+
+    @Test
+    void answersBusyToTheRequestOverTheServerWideLimit() throws Exception {
+        try (HeldRequests held = new HeldRequests(ClaudeActivityFilter.MAX_IN_FLIGHT)) {
+            for (int i = 0; i < ClaudeActivityFilter.MAX_IN_FLIGHT; i++) {
+                held.start(UUID.randomUUID());
+            }
+            held.awaitAllInside();
+            signIn(UUID.randomUUID());
+            FilterChain chain = mock(FilterChain.class);
+
+            filter.doFilter(jsonPost(TOOL_CALL), response, chain);
+
+            assertThat(response.getStatus()).isEqualTo(503);
+            assertThat(response.getHeader("Retry-After")).isEqualTo("2");
+            assertThat(response.getContentAsString()).isEqualTo("{\"error\":\"busy\"}");
+            verifyNoInteractions(chain);
+        }
+        assertThat(filter.inFlightByUser).isEmpty();
+        assertThat(passes(ALEX)).isTrue();
+    }
+
+    @Test
+    void answersBusyToTheUsersRequestOverTheirLimitWhileAnotherUserPasses() throws Exception {
+        try (HeldRequests held = new HeldRequests(ClaudeActivityFilter.MAX_IN_FLIGHT_PER_USER)) {
+            for (int i = 0; i < ClaudeActivityFilter.MAX_IN_FLIGHT_PER_USER; i++) {
+                held.start(ALEX);
+            }
+            held.awaitAllInside();
+
+            assertThat(passes(ALEX)).isFalse();
+            assertThat(passes(SAM)).isTrue();
+        }
+        assertThat(filter.inFlightByUser).isEmpty();
+        assertThat(passes(ALEX)).isTrue();
+    }
+
+    @Test
+    void releasesThePermitsWhenTheChainThrows() throws Exception {
+        for (int i = 0; i <= ClaudeActivityFilter.MAX_IN_FLIGHT; i++) {
+            assertThatThrownBy(() -> filter.doFilter(jsonPost(TOOL_CALL), new MockHttpServletResponse(), (in, out) -> {
+                        throw new IllegalStateException("broken");
+                    }))
+                    .hasMessage("broken");
+        }
+
+        assertThat(filter.inFlightByUser).isEmpty();
+        assertThat(passes(ALEX)).isTrue();
+    }
+
+    @Test
+    void releasesThePermitsAfterAnOverflowingBody() throws Exception {
+        for (int i = 0; i <= ClaudeActivityFilter.MAX_IN_FLIGHT; i++) {
+            MockHttpServletResponse overflowed = new MockHttpServletResponse();
+            filter.doFilter(
+                    new CountingRequest(new byte[2 * ClaudeActivityFilter.MAX_BODY_BYTES]),
+                    overflowed,
+                    (in, out) -> in.getInputStream().readAllBytes());
+            assertThat(overflowed.getStatus()).isEqualTo(413);
+        }
+
+        assertThat(filter.inFlightByUser).isEmpty();
+        assertThat(passes(ALEX)).isTrue();
+    }
+
+    private boolean passes(UUID user) throws Exception {
+        signIn(user);
+        AtomicBoolean reached = new AtomicBoolean();
+        filter.doFilter(jsonPost(TOOL_CALL), new MockHttpServletResponse(), (in, out) -> reached.set(true));
+        return reached.get();
+    }
+
+    private final class HeldRequests implements AutoCloseable {
+
+        private final CountDownLatch inside;
+        private final CountDownLatch release = new CountDownLatch(1);
+        private final ExecutorService threads = Executors.newCachedThreadPool();
+        private final List<Future<?>> requests = new ArrayList<>();
+
+        HeldRequests(int count) {
+            inside = new CountDownLatch(count);
+        }
+
+        void start(UUID user) {
+            requests.add(threads.submit(() -> {
+                signIn(user);
+                filter.doFilter(jsonPost(TOOL_CALL), new MockHttpServletResponse(), (in, out) -> {
+                    inside.countDown();
+                    try {
+                        release.await();
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                    }
+                });
+                return null;
+            }));
+        }
+
+        void awaitAllInside() throws InterruptedException {
+            assertThat(inside.await(5, TimeUnit.SECONDS)).isTrue();
+        }
+
+        @Override
+        public void close() throws Exception {
+            release.countDown();
+            for (Future<?> request : requests) {
+                request.get(5, TimeUnit.SECONDS);
+            }
+            threads.shutdown();
+        }
+    }
+
     private static final class CountingRequest extends MockHttpServletRequest {
 
         final AtomicInteger consumed = new AtomicInteger();
@@ -94,6 +273,7 @@ class ClaudeActivityFilterTest {
 
         CountingRequest(byte[] body) {
             super("POST", "/mcp");
+            setContentType("application/json");
             this.body = body;
         }
 
