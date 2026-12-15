@@ -277,6 +277,23 @@ class AuthorizationServerIT {
     }
 
     @Test
+    void limitsAuthorizationRequestsOfOneUserToThirtyAnHourHoweverThePathIsWritten() throws Exception {
+        String query = authorizationQuery(registeredClient(), codeVerifier(), "");
+        for (int request = 1; request <= 30; request++) {
+            assertThat(send(get("/oauth/authorize?" + query).header("Cookie", SESSION))
+                            .statusCode())
+                    .isNotEqualTo(429);
+        }
+
+        assertThat(send(get("/oauth/authorize?" + query).header("Cookie", SESSION))
+                        .statusCode())
+                .isEqualTo(429);
+        assertThat(send(get("/oauth/%61uthorize?" + query).header("Cookie", SESSION))
+                        .statusCode())
+                .isEqualTo(429);
+    }
+
+    @Test
     void limitsRegistrationsToTenAnHourFromOneAddress() throws Exception {
         String body = "{\"redirect_uris\":[\"" + REDIRECT_URI + "\"]}";
         for (int registration = 1; registration <= 10; registration++) {

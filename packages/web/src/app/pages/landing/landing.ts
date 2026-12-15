@@ -29,7 +29,7 @@ const PDF_CHECKS: readonly string[] = [
 
 /**
  * Start page: what the product does and the way to sign in. A signed-in visitor goes straight on to the CVs; this is
- * also where GitHub's callback sends the browser, with `?signIn=failed` or `?signIn=not-allowed` when signing in did
+ * also where GitHub's callback sends the browser, with `?signIn=failed`, `?signIn=not-allowed` or `?signIn=closed` when signing in did
  * not work (ADR-0027).
  */
 @Component({
@@ -49,6 +49,7 @@ export class Landing {
   protected readonly signInFailed = this.signInOutcome === 'failed';
   /** The GitHub account is not on this server's allowlist. */
   protected readonly signInNotAllowed = this.signInOutcome === 'not-allowed';
+  protected readonly signInClosed = this.signInOutcome === 'closed';
 
   protected readonly tools = TOOLS;
   protected readonly pdfChecks = PDF_CHECKS;

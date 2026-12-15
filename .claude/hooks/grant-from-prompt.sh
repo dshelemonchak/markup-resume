@@ -2,12 +2,12 @@
 set -euo pipefail
 
 input=$(cat)
-if jq -e '.prompt // "" | test("<agent-message|<task-notification|SYSTEM NOTIFICATION")' <<<"$input" >/dev/null; then
+if jq -e '.prompt // "" | test("<agent-message|<cross-session-message|<side-sessions-event|<task-notification|SYSTEM NOTIFICATION")' <<<"$input" >/dev/null; then
   exit 0
 fi
 
 cd "${CLAUDE_PROJECT_DIR:-$(jq -r '.cwd' <<<"$input")}"
-stamps=$("$(dirname "$0")/stamp-dir.sh")
+grant=$("$(dirname "$0")/grant-file.sh" "$input")
 
 decision=$(jq -r '
   (.prompt // "") as $prompt
@@ -24,7 +24,7 @@ decision=$(jq -r '
 
 # A message that names no git operation keeps the grant until the operation runs (consume-grant.sh).
 if [[ $decision == revoke ]]; then
-  : >"$stamps/grant"
+  : >"$grant"
 elif [[ -n $decision ]]; then
-  printf '%s\n' "$decision" >"$stamps/grant"
+  printf '%s\n' "$decision" >"$grant"
 fi

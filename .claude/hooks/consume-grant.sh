@@ -6,7 +6,7 @@ source "$(dirname "$0")/command-patterns.sh"
 command=$(jq -r '.tool_input.command // ""' <<<"$input")
 
 cd "${CLAUDE_PROJECT_DIR:-$(jq -r '.cwd' <<<"$input")}"
-grant="$("$(dirname "$0")/stamp-dir.sh")/grant"
+grant=$("$(dirname "$0")/grant-file.sh" "$input")
 if [[ ! -s $grant ]]; then
   exit 0
 fi

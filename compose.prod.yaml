@@ -8,6 +8,14 @@
 
 name: markup-resume-prod
 
+# Docker's json-file driver never rotates by default, and a request flood logs a line (or a stack trace) per request:
+# the logs of each service stay within 30 MB, so they cannot fill the 20 GB root disk.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
 services:
   db:
     image: postgres:18-alpine
@@ -22,6 +30,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+    logging: *logging
     restart: unless-stopped
 
   # The Java server (server/README.md). Caddy sends it the API, sign-in, the OAuth server and MCP.
@@ -33,10 +42,13 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-}
       APP_ORIGIN: https://${SITE_ADDRESS:-}
       MCP_URL: https://${SITE_ADDRESS:-}/mcp
-      # GitHub sign-in, with the app's OAuth App; https: the server refuses to start without ALLOWED_GITHUB_IDS.
+      # GitHub sign-in, with the app's OAuth App. Comma-separated GitHub user ids, or * for anyone; https: the server
+      # refuses to start when it is empty.
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
       ALLOWED_GITHUB_IDS: ${ALLOWED_GITHUB_IDS:-}
+      # The cap on registered users; changed in SSM without a deploy (deploy/app.env.example).
+      MAX_USERS: ${MAX_USERS:-100}
     # The JVM's heap is half of it (Dockerfile); Chromium takes the rest during a PDF export.
     mem_limit: 1g
     # Chromium needs more shared memory than Docker's 64 MB default.
@@ -52,6 +64,7 @@ services:
       timeout: 5s
       retries: 6
       start_period: 30s
+    logging: *logging
     restart: unless-stopped
 
   web:
@@ -69,6 +82,7 @@ services:
     depends_on:
       server:
         condition: service_healthy
+    logging: *logging
     restart: unless-stopped
 
 volumes:

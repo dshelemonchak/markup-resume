@@ -46,7 +46,7 @@ if [[ $tool == Bash ]]; then
       decide deny "git commit, merge, push and gh pr create are reserved for the git-ops agent."
     fi
     cd "${CLAUDE_PROJECT_DIR:-$(jq -r '.cwd' <<<"$input")}"
-    granted=$(cat "$("$(dirname "$0")/stamp-dir.sh")/grant" 2>/dev/null || true)
+    granted=$(cat "$("$(dirname "$0")/grant-file.sh" "$input")" 2>/dev/null || true)
     for operation in $wanted; do
       if ! grep -qx "$operation" <<<"$granted"; then
         decide deny "The developer's last message did not ask for $operation."

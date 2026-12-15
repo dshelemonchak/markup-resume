@@ -55,8 +55,11 @@ markup:
   app-origin: ${APP_ORIGIN:http://localhost:4200}
   # The MCP endpoint's public URL (MCP_URL in Node): the only resource OAuth tokens are issued for.
   mcp-url: ${MCP_URL:http://localhost:8080/mcp}
-  # Comma-separated GitHub user ids that may sign in; empty lets anyone in, which an https app-origin refuses.
+  # Comma-separated GitHub user ids that may sign in, or * for anyone; empty lets anyone in, which an https app-origin
+  # refuses.
   allowed-github-ids: ${ALLOWED_GITHUB_IDS:}
+  # How many users may exist; a first sign-in past it is turned away and nothing about that person is stored.
+  max-users: ${MAX_USERS:100}
   # The user MCP acts for in a local run (http MCP_URL on localhost): their GitHub user id.
   owner-github-id: ${OWNER_GITHUB_ID:}
   assets:

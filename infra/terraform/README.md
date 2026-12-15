@@ -53,8 +53,11 @@ unset key
 ```bash
 cd ../server
 terraform init -backend-config=../platform/backend.hcl
-terraform apply
+terraform apply -var budget_email=<your email>
 ```
+
+The monthly AWS Budget ($25) mails that address at 80 % of actual and 100 % of forecast spend. Every later `plan` and
+`apply` takes the same `-var`.
 
 On its first boot the instance sets up swap, the data volume and Docker (`server/files/first-boot.sh`), then waits
 for `compose.prod.yaml`. Then, in this order:
@@ -68,13 +71,18 @@ for `compose.prod.yaml`. Then, in this order:
    aws ssm put-parameter --overwrite --name /markup-resume/POSTGRES_PASSWORD --value "$(openssl rand -hex 32)"
    aws ssm put-parameter --overwrite --name /markup-resume/GITHUB_CLIENT_ID --value <client id>
    aws ssm put-parameter --overwrite --name /markup-resume/GITHUB_CLIENT_SECRET --value <client secret>
-   aws ssm put-parameter --overwrite --name /markup-resume/ALLOWED_GITHUB_IDS --value <id,id>
+   aws ssm put-parameter --overwrite --name /markup-resume/ALLOWED_GITHUB_IDS --value <id,id|*>
    aws ssm put-parameter --overwrite --name /markup-resume/OWNER_GITHUB_ID --value <id>
    ```
 
-   The GitHub OAuth App is the production one, with the callback `https://<domain>/auth/github/callback`. Postgres
+   `ALLOWED_GITHUB_IDS` is a list of GitHub user ids, or `*` to let anyone sign in; empty makes the server refuse
+   to start. The GitHub OAuth App is the production one, with the callback `https://<domain>/auth/github/callback`. Postgres
    takes `POSTGRES_PASSWORD` when it creates the database on first start; changing it later takes an `ALTER USER` as
    well.
+
+   `MAX_USERS` (the cap on registered users, 100) already has a value; change it with
+   `aws ssm put-parameter --overwrite --name /markup-resume/MAX_USERS --value <n>` and restart the unit
+   (`systemctl restart markup-resume`).
 
 3. **Deploy:** Actions → Deploy → Run workflow. It builds and pushes the images, sets `APP_IMAGE` and `WEB_IMAGE`,
    puts `compose.prod.yaml` on the server and restarts the unit, which assembles `/etc/markup-resume/app.env` from the
