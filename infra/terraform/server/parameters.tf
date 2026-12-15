@@ -11,6 +11,7 @@ resource "aws_ssm_parameter" "site_address" {
 # Terraform writes the placeholder "unset" once, through a write-only argument: it never reads a value back, so the
 # real ones, secrets included, never reach the state. (A plain value with ignore_changes would not do: every refresh
 # reads the parameter, decrypted, into the state.) The server refuses to start while any of them is still "unset".
+# ALLOWED_GITHUB_IDS: GitHub user ids, comma-separated, or * to let anyone sign in.
 locals {
   manual_parameters = {
     POSTGRES_PASSWORD    = "SecureString"
@@ -21,6 +22,18 @@ locals {
     APP_IMAGE            = "String"
     WEB_IMAGE            = "String"
     SERVER_IMAGE         = "String"
+  }
+}
+
+# Has a real value from the start and is changed by hand (aws ssm put-parameter --overwrite): the cap on registered
+# users. ignore_changes keeps a later apply from putting 100 back.
+resource "aws_ssm_parameter" "max_users" {
+  name  = "/markup-resume/MAX_USERS"
+  type  = "String"
+  value = "100"
+
+  lifecycle {
+    ignore_changes = [value]
   }
 }
 

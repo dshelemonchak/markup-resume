@@ -6,6 +6,11 @@
 	# The Java server (server/README.md): the API, sign-in, the OAuth server, its discovery documents and MCP.
 	@server path /api/* /auth/* /oauth/* /.well-known/* /mcp /mcp/*
 	handle @server {
+		# The server's heap is small: a larger body is answered with 413 here, before it reaches the JVM. Above the
+		# server's CV document limit (256 KiB) with room for JSON escaping.
+		request_body {
+			max_size 2MB
+		}
 		reverse_proxy server:8080
 	}
 
