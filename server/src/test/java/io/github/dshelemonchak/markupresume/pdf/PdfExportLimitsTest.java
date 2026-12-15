@@ -52,8 +52,8 @@ class PdfExportLimitsTest {
     }
 
     @Test
-    void refusesTheSixthExportInTheWindowWithTheWholeWindowToWait() throws Exception {
-        for (int i = 0; i < 5; i++) {
+    void refusesTheEleventhExportInTheWindowWithTheWholeWindowToWait() throws Exception {
+        for (int i = 0; i < 10; i++) {
             assertThat(export(alex)).isInstanceOf(PdfExportResult.Exported.class);
         }
 
@@ -63,11 +63,12 @@ class PdfExportLimitsTest {
 
     @Test
     void countsAttemptBeforeReadingTheDocument() throws Exception {
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 11; i++) {
             export(alex);
         }
 
-        org.mockito.Mockito.verify(resumeService, org.mockito.Mockito.times(5)).readDocument(any(), anyString(), any());
+        org.mockito.Mockito.verify(resumeService, org.mockito.Mockito.times(10))
+                .readDocument(any(), anyString(), any());
     }
 
     @Test

@@ -33,7 +33,7 @@ public class PdfExportService {
     /** Control characters, and what file systems refuse in a name. */
     private static final Pattern UNSAFE_IN_FILE_NAMES = Pattern.compile("[\\p{Cc}\\\\/:*?\"<>|]+");
 
-    private static final int EXPORTS_PER_WINDOW = 5;
+    private static final int EXPORTS_PER_WINDOW = 10;
     private static final Duration EXPORT_WINDOW = Duration.ofMinutes(10);
     private static final Duration WAIT_FOR_RENDER = Duration.ofSeconds(3);
     private static final Duration RETRY_WHEN_BUSY = Duration.ofSeconds(5);

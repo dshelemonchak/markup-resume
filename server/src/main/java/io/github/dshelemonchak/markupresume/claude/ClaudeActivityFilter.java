@@ -8,6 +8,11 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Semaphore;
+import org.springframework.http.InvalidMediaTypeException;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -26,9 +31,19 @@ public class ClaudeActivityFilter extends OncePerRequestFilter {
 
     public static final int MAX_BODY_BYTES = 4 * ResumeService.MAX_DOCUMENT_BYTES;
 
+    public static final int MAX_IN_FLIGHT = 16;
+
+    public static final int MAX_IN_FLIGHT_PER_USER = 4;
+
+    static final String RETRY_WHEN_BUSY_SECONDS = "2";
+
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final ClaudeSessions claudeSessions;
+
+    private final Semaphore inFlight = new Semaphore(MAX_IN_FLIGHT);
+
+    final ConcurrentHashMap<UUID, Integer> inFlightByUser = new ConcurrentHashMap<>();
 
     public ClaudeActivityFilter(ClaudeSessions claudeSessions) {
         this.claudeSessions = claudeSessions;
@@ -38,10 +53,39 @@ public class ClaudeActivityFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         Authentication caller = SecurityContextHolder.getContext().getAuthentication();
+        if (isPostWithoutJson(request)) {
+            JsonErrors.refuse(response, 415, "unsupported-media-type");
+            return;
+        }
         if (request.getContentLengthLong() > MAX_BODY_BYTES) {
             JsonErrors.refuse(response, 413, "payload-too-large");
             return;
         }
+        UUID userId = caller != null && caller.getPrincipal() instanceof CurrentUser user ? user.id() : null;
+        if (!inFlight.tryAcquire()) {
+            refuseBusy(response);
+            return;
+        }
+        try {
+            if (userId != null && !tryAcquireFor(userId)) {
+                refuseBusy(response);
+                return;
+            }
+            try {
+                filterBounded(request, response, chain, caller);
+            } finally {
+                if (userId != null) {
+                    releaseFor(userId);
+                }
+            }
+        } finally {
+            inFlight.release();
+        }
+    }
+
+    private void filterBounded(
+            HttpServletRequest request, HttpServletResponse response, FilterChain chain, Authentication caller)
+            throws ServletException, IOException {
         BoundedRequest cached = new BoundedRequest(request);
         ContentCachingResponseWrapper held = new ContentCachingResponseWrapper(response);
         try {
@@ -79,6 +123,43 @@ public class ClaudeActivityFilter extends OncePerRequestFilter {
             }
             case "tools/call" -> claudeSessions.toolCalled(user.id(), connection);
             default -> claudeSessions.seen(user.id(), connection);
+        }
+    }
+
+    private boolean tryAcquireFor(UUID userId) {
+        boolean[] acquired = {false};
+        inFlightByUser.compute(userId, (id, count) -> {
+            int current = count == null ? 0 : count;
+            if (current >= MAX_IN_FLIGHT_PER_USER) {
+                return count;
+            }
+            acquired[0] = true;
+            return current + 1;
+        });
+        return acquired[0];
+    }
+
+    private void releaseFor(UUID userId) {
+        inFlightByUser.computeIfPresent(userId, (id, count) -> count > 1 ? count - 1 : null);
+    }
+
+    private static void refuseBusy(HttpServletResponse response) throws IOException {
+        response.setHeader("Retry-After", RETRY_WHEN_BUSY_SECONDS);
+        JsonErrors.refuse(response, 503, "busy");
+    }
+
+    private static boolean isPostWithoutJson(HttpServletRequest request) {
+        if (!"POST".equals(request.getMethod())) {
+            return false;
+        }
+        String contentType = request.getContentType();
+        if (contentType == null) {
+            return request.getContentLengthLong() != 0;
+        }
+        try {
+            return !MediaType.APPLICATION_JSON.equalsTypeAndSubtype(MediaType.parseMediaType(contentType));
+        } catch (InvalidMediaTypeException unreadable) {
+            return true;
         }
     }
 

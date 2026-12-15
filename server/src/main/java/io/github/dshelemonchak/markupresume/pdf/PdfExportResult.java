@@ -23,9 +23,7 @@ public sealed interface PdfExportResult {
      */
     record Exported(byte[] pdf, String fileName, List<PdfProblem> problems) implements PdfExportResult {}
 
-    /** The user has used up their exports for now. */
     record RateLimited(Duration retryAfter) implements PdfExportResult {}
 
-    /** Another export is rendering and did not finish in time. */
     record Busy(Duration retryAfter) implements PdfExportResult {}
 }

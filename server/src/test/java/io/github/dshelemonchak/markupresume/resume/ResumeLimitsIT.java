@@ -181,7 +181,6 @@ class ResumeLimitsIT {
         return jdbc.queryForObject("select count(*) from " + table, int.class);
     }
 
-    /** Revision sizes no larger than the per-revision check allows, adding up to the bytes given. */
     private static List<Integer> chunksOf(long bytes) {
         List<Integer> sizes = new ArrayList<>();
         for (long left = bytes; left > 0; left -= MAX_REVISION_BYTES) {
@@ -190,7 +189,6 @@ class ResumeLimitsIT {
         return sizes;
     }
 
-    /** A CV straight in the database, with one revision of 'x' characters per size, numbered from 1. */
     private void seedCv(String slug, List<Integer> revisionSizes) {
         String sizes = revisionSizes.stream().map(String::valueOf).collect(Collectors.joining(",", "{", "}"));
         jdbc.update("""
