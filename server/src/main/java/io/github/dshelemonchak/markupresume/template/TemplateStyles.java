@@ -1,5 +1,6 @@
 package io.github.dshelemonchak.markupresume.template;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -111,28 +112,37 @@ public class TemplateStyles {
      */
     private static void putCommasBetweenSkills(Document document) {
         for (Element list : document.select("ul.resume-skill-list")) {
-            for (Element item : list.children()) {
-                Element next = item.nextElementSibling();
-                if (item.normalName().equals("li")
-                        && next != null
-                        && next.normalName().equals("li")) {
-                    item.appendText(",");
-                    removeBlankTextBetween(item, next);
-                    item.after(new TextNode(" "));
+            List<Node> nodes = new ArrayList<>(list.childNodes());
+            List<Node> rebuilt = new ArrayList<>(nodes.size());
+            int index = 0;
+            while (index < nodes.size()) {
+                Node node = nodes.get(index);
+                rebuilt.add(node);
+                index++;
+                if (!isListItem(node)) {
+                    continue;
+                }
+                int next = index;
+                while (next < nodes.size() && !(nodes.get(next) instanceof Element)) {
+                    next++;
+                }
+                if (next < nodes.size() && isListItem(nodes.get(next))) {
+                    ((Element) node).appendText(",");
+                    rebuilt.add(new TextNode(" "));
+                    for (; index < next; index++) {
+                        if (!(nodes.get(index) instanceof TextNode text && text.isBlank())) {
+                            rebuilt.add(nodes.get(index));
+                        }
+                    }
                 }
             }
+            list.empty();
+            list.appendChildren(rebuilt);
         }
     }
 
-    private static void removeBlankTextBetween(Element item, Element next) {
-        Node between = item.nextSibling();
-        while (between != null && between != next) {
-            Node following = between.nextSibling();
-            if (between instanceof TextNode text && text.isBlank()) {
-                text.remove();
-            }
-            between = following;
-        }
+    private static boolean isListItem(Node node) {
+        return node instanceof Element element && element.normalName().equals("li");
     }
 
     /**

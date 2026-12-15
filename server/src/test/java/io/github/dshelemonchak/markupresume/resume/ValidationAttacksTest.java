@@ -192,6 +192,31 @@ class ValidationAttacksTest {
         assertTimeoutPreemptively(TIME_LIMIT, () -> templateStyles.styled(stored, TemplateVariant.ATS));
     }
 
+    @Test
+    void stylesAStoredDocumentWithAFloodOfSkillsAsAtsInTime() throws IOException {
+        String list = "<ul class=\"resume-skill-list\">";
+        String stored = validHtml(firstExample().replaceFirst(list, list + "<li>a</li>".repeat(200_000)));
+
+        assertThat(assertTimeoutPreemptively(TIME_LIMIT, () -> templateStyles.styled(stored, TemplateVariant.ATS)))
+                .isInstanceOfSatisfying(
+                        TemplateStylesResult.Styled.class,
+                        ats -> assertThat(ats.html()).contains("<li>a,</li> <li>a,</li> <li>a,</li>"));
+    }
+
+    @Test
+    void rejectsAFloodOfRepeatedTemplateClassesInTimeWithAShortProblem() throws IOException {
+        String list = "<ul class=\"resume-skill-list\">";
+        String repeated = " resume-skill-list".repeat(56_000) + " resume-skill-group".repeat(56_000);
+        String document = firstExample().replaceFirst(list, "<ul class=\"resume-skill-list" + repeated + "\">");
+
+        assertThat(assertTimeoutPreemptively(TIME_LIMIT, () -> validator.validate(document)))
+                .isInstanceOfSatisfying(
+                        ResumeDocumentValidation.Invalid.class,
+                        invalid -> assertThat(invalid.problems())
+                                .contains("<ul in .resume-skill-group> has .resume-skill-list and .resume-skill-group;"
+                                        + " use one."));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"after", "head"})
     void letsAWhitespaceFloodThroughInTime(String placement) throws IOException {
