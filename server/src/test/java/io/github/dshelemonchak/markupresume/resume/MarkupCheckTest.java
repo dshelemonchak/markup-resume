@@ -73,6 +73,21 @@ class MarkupCheckTest {
     }
 
     @Test
+    void countsARepeatedClassOnce() {
+        String html = documentWith("", """
+                <section class="resume-skills resume-skills">
+                  %s
+                  <li class="resume-contact resume-contact-email resume-contact-email"></li>
+                </section>
+                <section class="resume-skills resume-contact resume-skills resume-contact"></section>
+                """.formatted(HEADER));
+
+        assertThat(problemsIn(html))
+                .contains("<section in .resume-page> has .resume-skills and .resume-contact; use one.")
+                .noneMatch(problem -> problem.contains("kind class"));
+    }
+
+    @Test
     void keepsOutScriptsImagesOtherStylesInlineStylesHandlersAndOddLinks() {
         String html = documentWith("""
                 <style></style>

@@ -292,6 +292,6 @@ final class MarkupCheck {
         if (classes.isEmpty()) {
             return List.of();
         }
-        return Arrays.asList(WHITESPACE.split(classes));
+        return Arrays.stream(WHITESPACE.split(classes)).distinct().toList();
     }
 }
