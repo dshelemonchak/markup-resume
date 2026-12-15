@@ -71,14 +71,14 @@ for `compose.prod.yaml`. Then, in this order:
    aws ssm put-parameter --overwrite --name /markup-resume/POSTGRES_PASSWORD --value "$(openssl rand -hex 32)"
    aws ssm put-parameter --overwrite --name /markup-resume/GITHUB_CLIENT_ID --value <client id>
    aws ssm put-parameter --overwrite --name /markup-resume/GITHUB_CLIENT_SECRET --value <client secret>
-   aws ssm put-parameter --overwrite --name /markup-resume/ALLOWED_GITHUB_IDS --value <id,id|*>
+   aws ssm put-parameter --overwrite --name /markup-resume/ALLOWED_GITHUB_IDS --value '<id,id>'
    aws ssm put-parameter --overwrite --name /markup-resume/OWNER_GITHUB_ID --value <id>
    ```
 
-   `ALLOWED_GITHUB_IDS` is a list of GitHub user ids, or `*` to let anyone sign in; empty makes the server refuse
-   to start. The GitHub OAuth App is the production one, with the callback `https://<domain>/auth/github/callback`. Postgres
-   takes `POSTGRES_PASSWORD` when it creates the database on first start; changing it later takes an `ALTER USER` as
-   well.
+   `ALLOWED_GITHUB_IDS` is a list of GitHub user ids, or `*` to let anyone sign in (`--value '*'`, quoted, or the
+   shell expands it); empty makes the server refuse to start. The GitHub OAuth App is the production one, with the
+   callback `https://<domain>/auth/github/callback`. Postgres takes `POSTGRES_PASSWORD` when it creates the database
+   on first start; changing it later takes an `ALTER USER` as well.
 
    `MAX_USERS` (the cap on registered users, 100) already has a value; change it with
    `aws ssm put-parameter --overwrite --name /markup-resume/MAX_USERS --value <n>` and restart the unit
