@@ -49,8 +49,10 @@ services:
       ALLOWED_GITHUB_IDS: ${ALLOWED_GITHUB_IDS:-}
       # The cap on registered users; changed in SSM without a deploy (deploy/app.env.example).
       MAX_USERS: ${MAX_USERS:-100}
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError
     # The JVM's heap is half of it (Dockerfile); Chromium takes the rest during a PDF export.
     mem_limit: 1g
+    memswap_limit: 1g
     # Chromium needs more shared memory than Docker's 64 MB default.
     shm_size: 1gb
     # An init process reaps what is left of a Chromium the server killed; the JVM as PID 1 does not.
@@ -69,12 +71,12 @@ services:
 
   web:
     image: ${WEB_IMAGE:-}
+    mem_limit: 384m
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-}
     ports:
       - '80:80'
       - '443:443'
-      - '443:443/udp'
     volumes:
       # Certificates and Caddy's state: kept across restarts so Let's Encrypt is not asked again each time.
       - caddy-data:/data
