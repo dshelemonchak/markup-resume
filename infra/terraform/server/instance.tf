@@ -14,6 +14,12 @@ resource "aws_instance" "server" {
   user_data                   = local.user_data
   user_data_replace_on_change = true
 
+  # T4g launches in unlimited mode, which bills surplus CPU credits ($0.04 per vCPU-hour) when a flood keeps the CPU
+  # busy. Standard throttles to the baseline instead.
+  credit_specification {
+    cpu_credits = "standard"
+  }
+
   # IMDSv2 only, and one network hop: the host reaches the metadata service, containers behind Docker's bridge do not,
   # so the app cannot pick up the instance role's credentials.
   metadata_options {

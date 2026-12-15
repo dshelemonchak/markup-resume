@@ -109,6 +109,7 @@ jobs:
             "set -e",
             "echo \($compose) | base64 -d > /opt/markup-resume/compose.prod.yaml",
             "systemctl restart markup-resume || failed=1",
+            "docker image prune -af >/dev/null || true",
             "journalctl -u markup-resume -n 40 --no-pager -o cat",
             "exit ${failed:-0}"
           ]}')
