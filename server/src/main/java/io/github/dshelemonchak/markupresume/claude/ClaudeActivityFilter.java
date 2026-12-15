@@ -4,10 +4,15 @@ import io.github.dshelemonchak.markupresume.error.JsonErrors;
 import io.github.dshelemonchak.markupresume.resume.ResumeService;
 import io.github.dshelemonchak.markupresume.user.CurrentUser;
 import jakarta.servlet.FilterChain;
+import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletInputStream;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
@@ -31,6 +36,8 @@ public class ClaudeActivityFilter extends OncePerRequestFilter {
 
     public static final int MAX_BODY_BYTES = 4 * ResumeService.MAX_DOCUMENT_BYTES;
 
+    public static final Duration MAX_BODY_READ_TIME = Duration.ofSeconds(15);
+
     public static final int MAX_IN_FLIGHT = 16;
 
     public static final int MAX_IN_FLIGHT_PER_USER = 4;
@@ -41,12 +48,19 @@ public class ClaudeActivityFilter extends OncePerRequestFilter {
 
     private final ClaudeSessions claudeSessions;
 
+    private final Clock clock;
+
     private final Semaphore inFlight = new Semaphore(MAX_IN_FLIGHT);
 
     final ConcurrentHashMap<UUID, Integer> inFlightByUser = new ConcurrentHashMap<>();
 
     public ClaudeActivityFilter(ClaudeSessions claudeSessions) {
+        this(claudeSessions, Clock.systemUTC());
+    }
+
+    ClaudeActivityFilter(ClaudeSessions claudeSessions, Clock clock) {
         this.claudeSessions = claudeSessions;
+        this.clock = clock;
     }
 
     @Override
@@ -86,21 +100,24 @@ public class ClaudeActivityFilter extends OncePerRequestFilter {
     private void filterBounded(
             HttpServletRequest request, HttpServletResponse response, FilterChain chain, Authentication caller)
             throws ServletException, IOException {
-        BoundedRequest cached = new BoundedRequest(request);
+        BoundedRequest cached = new BoundedRequest(request, clock);
         ContentCachingResponseWrapper held = new ContentCachingResponseWrapper(response);
         try {
             chain.doFilter(cached, held);
         } catch (ServletException | IOException | RuntimeException failed) {
-            if (!cached.overflowed) {
+            if (!cached.overflowed && !cached.timedOut) {
                 throw failed;
             }
         }
         if (cached.overflowed) {
             held.reset();
             JsonErrors.refuse(held, 413, "payload-too-large");
+        } else if (cached.timedOut) {
+            held.reset();
+            JsonErrors.refuse(held, 408, "request-timeout");
         }
         held.copyBodyToResponse();
-        if (cached.overflowed) {
+        if (cached.overflowed || cached.timedOut) {
             return;
         }
         if (caller == null || !(caller.getPrincipal() instanceof CurrentUser user)) {
@@ -165,10 +182,71 @@ public class ClaudeActivityFilter extends OncePerRequestFilter {
 
     private static final class BoundedRequest extends ContentCachingRequestWrapper {
 
+        private final Clock clock;
+
+        private final Instant deadline;
+
         private boolean overflowed;
 
-        BoundedRequest(HttpServletRequest request) {
+        private boolean timedOut;
+
+        private ServletInputStream deadlineStream;
+
+        BoundedRequest(HttpServletRequest request, Clock clock) {
             super(request, MAX_BODY_BYTES);
+            this.clock = clock;
+            this.deadline = clock.instant().plus(MAX_BODY_READ_TIME);
+        }
+
+        @Override
+        public ServletInputStream getInputStream() throws IOException {
+            if (deadlineStream == null) {
+                deadlineStream = new DeadlineInputStream(super.getInputStream());
+            }
+            return deadlineStream;
+        }
+
+        private void checkDeadline() throws IOException {
+            if (clock.instant().isAfter(deadline)) {
+                timedOut = true;
+                throw new IOException("The request body took over " + MAX_BODY_READ_TIME.toSeconds() + " s");
+            }
+        }
+
+        private final class DeadlineInputStream extends ServletInputStream {
+
+            private final ServletInputStream body;
+
+            DeadlineInputStream(ServletInputStream body) {
+                this.body = body;
+            }
+
+            @Override
+            public int read() throws IOException {
+                checkDeadline();
+                return body.read();
+            }
+
+            @Override
+            public int read(byte[] target, int offset, int length) throws IOException {
+                checkDeadline();
+                return body.read(target, offset, length);
+            }
+
+            @Override
+            public boolean isFinished() {
+                return body.isFinished();
+            }
+
+            @Override
+            public boolean isReady() {
+                return body.isReady();
+            }
+
+            @Override
+            public void setReadListener(ReadListener listener) {
+                body.setReadListener(listener);
+            }
         }
 
         @Override

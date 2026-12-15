@@ -3,6 +3,7 @@ server:
   # Behind Caddy an absolute redirect would name this container (http://server:8080/…), not the site.
   tomcat:
     use-relative-redirects: true
+    connection-timeout: 15s
   # The client's address from Caddy's X-Forwarded-For, for the OAuth rate limits. Tomcat takes the header only from
   # private-network peers (its internal-proxies default), so only from Caddy on the Docker network.
   forward-headers-strategy: native

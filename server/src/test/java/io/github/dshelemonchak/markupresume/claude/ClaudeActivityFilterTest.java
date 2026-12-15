@@ -12,6 +12,11 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -40,7 +45,8 @@ class ClaudeActivityFilterTest {
     private static final byte[] TOOL_CALL = "{\"method\":\"tools/call\"}".getBytes(StandardCharsets.UTF_8);
 
     private final ClaudeSessions claudeSessions = mock(ClaudeSessions.class);
-    private final ClaudeActivityFilter filter = new ClaudeActivityFilter(claudeSessions);
+    private final MovingClock clock = new MovingClock();
+    private final ClaudeActivityFilter filter = new ClaudeActivityFilter(claudeSessions, clock);
     private final MockHttpServletResponse response = new MockHttpServletResponse();
 
     @BeforeEach
@@ -219,6 +225,40 @@ class ClaudeActivityFilterTest {
         assertThat(passes(ALEX)).isTrue();
     }
 
+    @Test
+    void answers408ToABodyStillDribblingInAfterTheDeadlineAndReleasesThePermits() throws Exception {
+        Duration perByte = ClaudeActivityFilter.MAX_BODY_READ_TIME.dividedBy(TOOL_CALL.length / 2);
+        for (int i = 0; i <= ClaudeActivityFilter.MAX_IN_FLIGHT; i++) {
+            MockHttpServletResponse timedOut = new MockHttpServletResponse();
+            filter.doFilter(
+                    new DribblingRequest(TOOL_CALL, perByte),
+                    timedOut,
+                    (in, out) -> in.getInputStream().readAllBytes());
+            assertThat(timedOut.getStatus()).isEqualTo(408);
+            assertThat(timedOut.getContentAsString()).isEqualTo("{\"error\":\"request-timeout\"}");
+        }
+
+        verifyNoInteractions(claudeSessions);
+        assertThat(filter.inFlightByUser).isEmpty();
+        assertThat(passes(ALEX)).isTrue();
+    }
+
+    @Test
+    void passesASlowBodyThatArrivesWithinTheDeadline() throws Exception {
+        Duration perByte = ClaudeActivityFilter.MAX_BODY_READ_TIME.dividedBy(TOOL_CALL.length + 1);
+        AtomicInteger read = new AtomicInteger();
+
+        filter.doFilter(
+                new DribblingRequest(TOOL_CALL, perByte),
+                response,
+                (in, out) -> read.set(in.getInputStream().readAllBytes().length));
+
+        assertThat(read).hasValue(TOOL_CALL.length);
+        assertThat(response.getStatus()).isEqualTo(200);
+        verify(claudeSessions).toolCalled(ALEX, ClaudeSessions.LOCAL_CONNECTION);
+        assertThat(filter.inFlightByUser).isEmpty();
+    }
+
     private boolean passes(UUID user) throws Exception {
         signIn(user);
         AtomicBoolean reached = new AtomicBoolean();
@@ -305,6 +345,86 @@ class ClaudeActivityFilterTest {
                 @Override
                 public boolean isFinished() {
                     return consumed.get() >= body.length;
+                }
+
+                @Override
+                public boolean isReady() {
+                    return true;
+                }
+
+                @Override
+                public void setReadListener(jakarta.servlet.ReadListener listener) {}
+            };
+        }
+    }
+
+    private static final class MovingClock extends Clock {
+
+        private Instant now = Instant.parse("2026-12-15T10:00:00Z");
+
+        void advance(Duration duration) {
+            now = now.plus(duration);
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+    }
+
+    private final class DribblingRequest extends MockHttpServletRequest {
+
+        private final byte[] body;
+        private final Duration perByte;
+        private int sent;
+
+        DribblingRequest(byte[] body, Duration perByte) {
+            super("POST", "/mcp");
+            setContentType("application/json");
+            this.body = body;
+            this.perByte = perByte;
+        }
+
+        @Override
+        public long getContentLengthLong() {
+            return body.length;
+        }
+
+        @Override
+        public ServletInputStream getInputStream() {
+            return new ServletInputStream() {
+                @Override
+                public int read() {
+                    if (sent >= body.length) {
+                        return -1;
+                    }
+                    clock.advance(perByte);
+                    return body[sent++] & 0xff;
+                }
+
+                @Override
+                public int read(byte[] target, int offset, int length) {
+                    int next = read();
+                    if (next == -1) {
+                        return -1;
+                    }
+                    target[offset] = (byte) next;
+                    return 1;
+                }
+
+                @Override
+                public boolean isFinished() {
+                    return sent >= body.length;
                 }
 
                 @Override
