@@ -43,7 +43,7 @@ public class ResumeService {
     /** Upper bound for one document, in UTF-8 bytes. Real CVs are tens of kilobytes; this stops runaway output. */
     public static final int MAX_DOCUMENT_BYTES = 256 * 1024;
 
-    public static final int MAX_RESUMES_PER_USER = 20;
+    public static final int MAX_RESUMES_PER_USER = 100;
     public static final int MAX_REVISIONS_PER_RESUME = 100;
     public static final long MAX_STORAGE_BYTES_PER_USER = 50L * 1024 * 1024;
 

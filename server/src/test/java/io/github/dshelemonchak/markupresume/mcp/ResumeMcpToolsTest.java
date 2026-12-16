@@ -49,10 +49,10 @@ class ResumeMcpToolsTest {
     @Test
     void tellsClaudeToWriteToAnExistingCvWhenTheUserHasTheMostCvs() {
         given(resumeService.createDocument(any(), anyString(), anyString(), any()))
-                .willReturn(new ResumeLimitReached.TooManyResumes(20));
+                .willReturn(new ResumeLimitReached.TooManyResumes(100));
 
         assertThat(failureText(tools.createResume("frontend-acme", "<html></html>")))
-                .isEqualTo("You already have 20 CVs, the maximum; nothing was created. Write to an existing CV with"
+                .isEqualTo("You already have 100 CVs, the maximum; nothing was created. Write to an existing CV with"
                         + " write_resume instead, or tell the user.");
     }
 

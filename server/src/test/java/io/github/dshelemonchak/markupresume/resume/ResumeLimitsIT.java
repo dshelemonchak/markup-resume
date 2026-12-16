@@ -79,15 +79,15 @@ class ResumeLimitsIT {
     }
 
     @Test
-    void createsTheTwentiethCvAndRefusesTheTwentyFirstCountingTrashedOnes() {
-        IntStream.rangeClosed(1, 19).forEach(n -> seedCv("seeded-" + n, List.of(1)));
+    void createsTheHundredthCvAndRefusesTheHundredFirstCountingTrashedOnes() {
+        IntStream.rangeClosed(1, 99).forEach(n -> seedCv("seeded-" + n, List.of(1)));
         jdbc.update("update resumes set deleted_at = now() where slug = 'seeded-1'");
 
-        assertThat(create("twentieth")).isEqualTo(new ResumeCreateResult.Created());
-        assertThat(create("twenty-first")).isEqualTo(new ResumeLimitReached.TooManyResumes(20));
+        assertThat(create("hundredth")).isEqualTo(new ResumeCreateResult.Created());
+        assertThat(create("hundred-first")).isEqualTo(new ResumeLimitReached.TooManyResumes(100));
 
-        assertThat(countOf("resumes")).isEqualTo(20);
-        assertThat(jdbc.queryForObject("select count(*) from resumes where slug = 'twenty-first'", int.class))
+        assertThat(countOf("resumes")).isEqualTo(100);
+        assertThat(jdbc.queryForObject("select count(*) from resumes where slug = 'hundred-first'", int.class))
                 .isZero();
     }
 
@@ -131,7 +131,7 @@ class ResumeLimitsIT {
 
     @Test
     void createsExactlyOneCvWhenParallelCreatesRaceForTheLastPlace() throws Exception {
-        IntStream.rangeClosed(1, 19).forEach(n -> seedCv("seeded-" + n, List.of(1)));
+        IntStream.rangeClosed(1, 99).forEach(n -> seedCv("seeded-" + n, List.of(1)));
 
         List<Object> results = inParallel(IntStream.rangeClosed(1, 6)
                 .<Callable<Object>>mapToObj(n -> () -> create("racing-" + n))
@@ -139,9 +139,9 @@ class ResumeLimitsIT {
 
         assertThat(results).filteredOn(new ResumeCreateResult.Created()::equals).hasSize(1);
         assertThat(results)
-                .filteredOn(new ResumeLimitReached.TooManyResumes(20)::equals)
+                .filteredOn(new ResumeLimitReached.TooManyResumes(100)::equals)
                 .hasSize(5);
-        assertThat(countOf("resumes")).isEqualTo(20);
+        assertThat(countOf("resumes")).isEqualTo(100);
     }
 
     @Test
