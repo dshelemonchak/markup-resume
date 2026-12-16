@@ -1,7 +1,8 @@
 # AGENTS.md
 
-Markup Résumé: CVs are standalone HTML documents built on templates; Claude edits them over MCP, an Angular UI
-shows them live, and PDF export is checked against the rendered page. See `README.md` for the product overview.
+Markup Résumé: CVs are JSON content built on templates, which the server renders to HTML on every read; Claude edits
+the JSON over MCP, an Angular UI shows them live, and PDF export is checked against the rendered page. See
+`README.md` for the product overview.
 
 ## Repository map
 
@@ -57,12 +58,11 @@ them; ask if a check needs one.
     values in media queries.
   - A layout holds across a whole range, not at one width: phone 320–767, tablet 768–1199, wide 1200+. Name what
     shrinks, wraps or hides at the edges of each range.
-- **Templates:** a template is `template.css`, `schema.json` (allowed classes and nesting), `rules.md` (the
-  same rules for Claude) and `example.html`; `TemplateLibraryTest` keeps them consistent. CV documents use the
-  `resume-` class and `resume:*` meta namespace. Any change to a template's files bumps its version (the
-  heading of `rules.md`, which the server reads, and the meta in `example.html`). A document that names an
-  earlier version of a template gets the latest one with the same major version, so minor and patch changes
-  must stay compatible; a breaking change takes a new major.
+- **Templates:** a template is `template.html` (Thymeleaf, with a `sections:` directive listing the section
+  `type`s it accepts), `template.css`, `rules.md` (the same rules for Claude) and `example.json`;
+  `TemplateLibraryTest` keeps them consistent. Any change to a template's files bumps its version (the heading of
+  `rules.md`, which the server reads). A CV that names an earlier version of a template gets the latest one with
+  the same major version, so minor and patch changes must stay compatible; a breaking change takes a new major.
 - **SVG:** separate `.svg` files only, never `data:` URIs.
 - **Database:** schema changes are new Flyway migrations in `server/src/main/resources/db/migration/`
   (`V<n>__description.sql`). Never edit an applied one.
