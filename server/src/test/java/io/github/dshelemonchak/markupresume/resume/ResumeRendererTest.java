@@ -29,7 +29,7 @@ class ResumeRendererTest {
         String html = render("classic", TemplateVariant.VISUAL);
 
         assertThat(html).contains("<h1 class=\"resume-name\">Alex Morgan</h1>");
-        assertThat(html).contains("<b>8 years</b>");
+        assertThat(html).contains("<b>8 years</b><span> of experience");
         assertThat(html).contains("<style id=\"resume-lib\" data-resume-lib=\"classic");
         assertThat(html)
                 .contains(Files.readString(TEMPLATES.resolve("classic/template.css"))
@@ -62,7 +62,7 @@ class ResumeRendererTest {
 
         assertThat(visual).doesNotContain(",</li>");
         assertThat(visual).contains("<h3>Frontend</h3>");
-        assertThat(ats).contains(",</li>");
+        assertThat(ats).contains("<b>Angular</b>,</li>");
         assertThat(ats).contains("<h3>Frontend:</h3>");
         assertThat(ats).doesNotContainPattern(SECTIONS_DIRECTIVE);
     }
