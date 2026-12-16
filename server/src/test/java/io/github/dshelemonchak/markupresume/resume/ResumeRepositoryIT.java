@@ -2,6 +2,8 @@ package io.github.dshelemonchak.markupresume.resume;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.dshelemonchak.markupresume.resume.migration.HtmlRevisionsToJsonMigration;
+import io.github.dshelemonchak.markupresume.template.TemplateLibrary;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
@@ -14,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -23,6 +26,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Testcontainers
+@Import({HtmlRevisionsToJsonMigration.class, ResumeDocumentValidator.class, TemplateLibrary.class})
 class ResumeRepositoryIT {
 
     @Container
@@ -127,8 +131,8 @@ class ResumeRepositoryIT {
 
         assertThat(resumeRepository.findByOwnerIdAndSlugAndDeletedAtIsNull(alex, "senior-angular"))
                 .map(Resume::getCurrentRevision)
-                .map(ResumeRevision::getHtml)
-                .contains("<html>second</html>");
+                .map(ResumeRevision::getContent)
+                .contains("\"<html>second</html>\"");
     }
 
     @Test
@@ -136,8 +140,8 @@ class ResumeRepositoryIT {
         addRevision(store(alex, "senior-angular", "Senior Angular", CHANGED_AT), 2, "<html>second</html>");
 
         assertThat(resumeRevisionRepository.findByAddress(alex, "senior-angular", 1))
-                .map(ResumeRevision::getHtml)
-                .contains("<html>first</html>");
+                .map(ResumeRevision::getContent)
+                .contains("\"<html>first</html>\"");
         assertThat(resumeRevisionRepository.findByAddress(alex, "senior-angular", 1))
                 .map(found -> found.getResume().getCurrentRevision().getNumber())
                 .contains(2);
@@ -180,11 +184,11 @@ class ResumeRepositoryIT {
         return resumeId;
     }
 
-    private void insertRevision(UUID revisionId, UUID resumeId, int number, String html) {
+    private void insertRevision(UUID revisionId, UUID resumeId, int number, String text) {
         jdbc.update("""
-                insert into resume_revisions (id, resume_id, number, author, kind, html, template_name,
-                    template_version)
-                values (?, ?, ?, 'system', 'write', ?, 'classic', '0.0.4')
-                """, revisionId, resumeId, number, html);
+                insert into resume_revisions (id, resume_id, number, author, kind, content, content_bytes,
+                    template_name, template_version)
+                values (?, ?, ?, 'system', 'write', to_jsonb(?::text), 1, 'classic', '1.0.0')
+                """, revisionId, resumeId, number, text);
     }
 }

@@ -6,6 +6,4 @@ import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
 public record Person(
-        @NotBlank String name,
-        String headline,
-        @NotNull @Valid List<Contact> contacts) {}
+        @NotBlank String name, String headline, @NotNull List<@NotNull @Valid Contact> contacts) {}

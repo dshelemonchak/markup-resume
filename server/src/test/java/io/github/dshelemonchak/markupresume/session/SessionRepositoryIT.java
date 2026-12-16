@@ -2,6 +2,9 @@ package io.github.dshelemonchak.markupresume.session;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.dshelemonchak.markupresume.resume.ResumeDocumentValidator;
+import io.github.dshelemonchak.markupresume.resume.migration.HtmlRevisionsToJsonMigration;
+import io.github.dshelemonchak.markupresume.template.TemplateLibrary;
 import io.github.dshelemonchak.markupresume.user.User;
 import java.time.Duration;
 import java.time.Instant;
@@ -15,6 +18,7 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Import;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -23,6 +27,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Testcontainers
+@Import({HtmlRevisionsToJsonMigration.class, ResumeDocumentValidator.class, TemplateLibrary.class})
 class SessionRepositoryIT {
 
     @Container

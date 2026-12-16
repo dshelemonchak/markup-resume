@@ -59,7 +59,7 @@ public interface ResumeRepository extends JpaRepository<Resume, UUID> {
     long countByOwnerId(UUID ownerId);
 
     @Query("""
-            select coalesce(sum(octet_length(revision.html)), 0) from ResumeRevision revision
+            select coalesce(sum(revision.contentBytes), 0) from ResumeRevision revision
             where revision.resume.owner.id = :ownerId
             """)
     long sumDocumentBytesByOwnerId(@Param("ownerId") UUID ownerId);

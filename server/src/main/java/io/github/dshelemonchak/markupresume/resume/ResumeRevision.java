@@ -10,11 +10,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.hibernate.annotations.ColumnTransformer;
 
 /**
- * One revision of a CV: the document as it was saved, numbered from 1 within its CV, and the revision it was
+ * One revision of a CV: its content as it was saved, numbered from 1 within its CV, and the revision it was
  * built on. Revisions are only ever added, never changed, so the user can always go back (ADR-0025).
  */
 @Entity
@@ -43,7 +44,12 @@ public class ResumeRevision {
     @ColumnTransformer(write = "?::revision_kind")
     private String kind = "write";
 
-    private String html;
+    @Column(columnDefinition = "jsonb")
+    @ColumnTransformer(write = "?::jsonb")
+    private String content;
+
+    @Column(name = "content_bytes")
+    private int contentBytes;
 
     @Column(name = "template_name")
     private String templateName;
@@ -58,14 +64,15 @@ public class ResumeRevision {
             int number,
             ResumeRevision basedOn,
             RevisionAuthor author,
-            String html,
+            String content,
             TemplateRef template) {
         this.id = UUID.randomUUID();
         this.resume = resume;
         this.number = number;
         this.basedOn = basedOn;
         this.author = author;
-        this.html = html;
+        this.content = content;
+        this.contentBytes = content.getBytes(StandardCharsets.UTF_8).length;
         this.templateName = template.name();
         this.templateVersion = template.version();
     }
@@ -82,7 +89,7 @@ public class ResumeRevision {
         return number;
     }
 
-    public String getHtml() {
-        return html;
+    public String getContent() {
+        return content;
     }
 }

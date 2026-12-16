@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.dshelemonchak.markupresume.claude.ClaudeActivityFilter;
 import io.github.dshelemonchak.markupresume.resume.ResumeService;
 import io.github.dshelemonchak.markupresume.resume.RevisionAuthor;
+import io.github.dshelemonchak.markupresume.resume.content.ResumeContent;
+import io.github.dshelemonchak.markupresume.resume.content.ResumeContentMapper;
 import io.github.dshelemonchak.markupresume.session.SessionAuthenticationFilter;
 import io.github.dshelemonchak.markupresume.session.SessionTokens;
 import io.github.dshelemonchak.markupresume.template.TemplateLibrary;
@@ -68,7 +70,7 @@ class ResumeMcpToolsIT {
 
     @Test
     void listsTheOwnersCvsAsJsonText() throws Exception {
-        String example = Files.readString(Path.of("../packages/styles/templates/classic/example.html"));
+        String example = Files.readString(Path.of("../packages/styles/templates/classic/example.json"));
         resumeService.createDocument(owner, "senior-angular", example, RevisionAuthor.CLAUDE);
 
         JsonNode result = callTool("list_resumes", "{}");
@@ -85,7 +87,7 @@ class ResumeMcpToolsIT {
 
     @Test
     void readsTheCurrentRevisionAndSaysWhichItIs() throws Exception {
-        String example = Files.readString(Path.of("../packages/styles/templates/classic/example.html"));
+        String example = Files.readString(Path.of("../packages/styles/templates/classic/example.json"));
         resumeService.createDocument(owner, "senior-angular", example, RevisionAuthor.CLAUDE);
 
         JsonNode result = callTool("read_resume", "{\"resume\":\"senior-angular\"}");
@@ -93,12 +95,12 @@ class ResumeMcpToolsIT {
         assertThat(result.path("isError").asBoolean()).isFalse();
         assertThat(result.path("content").get(0).path("text").asString())
                 .isEqualTo("This is senior-angular@1, the current revision.");
-        assertThat(result.path("content").get(1).path("text").asString()).isEqualTo(storedDocument(1));
+        assertThat(result.path("content").get(1).path("text").asString()).isEqualTo(canonicalContent(1));
     }
 
     @Test
     void namesTheCurrentRevisionWhenReadingAnEarlierOne() throws Exception {
-        String example = Files.readString(Path.of("../packages/styles/templates/classic/example.html"));
+        String example = Files.readString(Path.of("../packages/styles/templates/classic/example.json"));
         resumeService.createDocument(owner, "senior-angular", example, RevisionAuthor.CLAUDE);
         resumeService.saveDocument(
                 owner, "senior-angular", example.replace("Alex Morgan", "Alexandra Morgan"), RevisionAuthor.CLAUDE);
@@ -107,7 +109,7 @@ class ResumeMcpToolsIT {
 
         assertThat(result.path("content").get(0).path("text").asString())
                 .isEqualTo("This is senior-angular@1, an earlier revision; the current one is senior-angular@2.");
-        assertThat(result.path("content").get(1).path("text").asString()).isEqualTo(storedDocument(1));
+        assertThat(result.path("content").get(1).path("text").asString()).isEqualTo(canonicalContent(1));
     }
 
     @Test
@@ -156,7 +158,7 @@ class ResumeMcpToolsIT {
         assertThat(text(callTool("write_resume", changed)))
                 .isEqualTo("Saved as senior-angular@2; earlier revisions are kept.");
         assertThat(text(callTool("write_resume", changed)))
-                .isEqualTo("CV \"senior-angular\" already has exactly this document; nothing was written.");
+                .isEqualTo("CV \"senior-angular\" already has exactly this content; nothing was written.");
     }
 
     @Test
@@ -180,9 +182,9 @@ class ResumeMcpToolsIT {
                 .isEqualTo("CV \"senior-angular@7\" has no such revision. Read it by its slug to see the current"
                         + " revision.");
         assertThat(text(callTool("write_resume", arguments("senior-angular", "<p>no document</p>"))))
-                .startsWith("The document was not saved:\n- ");
+                .startsWith("The content was not saved:\n- ");
         assertThat(text(callTool("write_resume", arguments("senior-angular", "x".repeat(256 * 1024 + 1)))))
-                .isEqualTo("The document is 257 KiB; the limit is 256 KiB. Nothing was saved.");
+                .isEqualTo("The content is 257 KiB; the limit is 256 KiB. Nothing was saved.");
     }
 
     @Test
@@ -251,7 +253,9 @@ class ResumeMcpToolsIT {
         JsonNode result = callTool("read_template", "{\"template\":\"classic\"}");
 
         assertThat(result.path("isError").asBoolean()).isFalse();
-        assertThat(result.path("content").get(0).path("text").asString()).startsWith("# Template \"classic\"");
+        assertThat(result.path("content").get(0).path("text").asString())
+                .startsWith("# Template \"classic\"")
+                .contains("```json\n{\n  \"title\"");
     }
 
     @Test
@@ -304,21 +308,24 @@ class ResumeMcpToolsIT {
     }
 
     private static String example() throws Exception {
-        return Files.readString(Path.of("../packages/styles/templates/classic/example.html"));
+        return Files.readString(Path.of("../packages/styles/templates/classic/example.json"));
     }
 
     /** The arguments of write_resume and create_resume. */
-    private static String arguments(String resume, String html) {
-        return JSON.writeValueAsString(Map.of("resume", resume, "html", html));
+    private static String arguments(String resume, String content) {
+        return JSON.writeValueAsString(Map.of("resume", resume, "content", content));
     }
 
     private static String text(JsonNode result) {
         return result.path("content").get(0).path("text").asString();
     }
 
-    /** The document of revision number of senior-angular as storage keeps it: canonical, with the template styles. */
-    private String storedDocument(int number) {
-        return jdbc.queryForObject("select html from resume_revisions where number = ?", String.class, number);
+    /** The content of revision number of senior-angular as Claude sends it: canonical JSON, not jsonb's own text. */
+    private String canonicalContent(int number) {
+        String stored = jdbc.queryForObject(
+                "select content::text from resume_revisions where number = ?", String.class, number);
+        return ResumeContentMapper.JSON.writeValueAsString(
+                ResumeContentMapper.JSON.readValue(stored, ResumeContent.class));
     }
 
     private JsonNode callTool(String name, String arguments) throws Exception {

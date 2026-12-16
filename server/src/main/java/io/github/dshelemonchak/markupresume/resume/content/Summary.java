@@ -4,4 +4,4 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
-public record Summary(@NotBlank String title, @NotNull List<String> paragraphs) implements Section {}
+public record Summary(@NotBlank String title, @NotNull List<@NotNull String> paragraphs) implements Section {}

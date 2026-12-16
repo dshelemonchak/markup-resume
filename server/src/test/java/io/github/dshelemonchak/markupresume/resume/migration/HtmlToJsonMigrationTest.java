@@ -74,11 +74,11 @@ class HtmlToJsonMigrationTest {
     private static final List<Employer> EXPERIENCE_EMPLOYERS = List.of(new Employer(
             "Northwind Logistics - remote",
             "March 2019",
-            "Present",
+            null,
             List.of(
                     new Project(
                             "May 2021",
-                            "Present",
+                            null,
                             "Senior Frontend Engineer",
                             "Logistics · Fleet planning platform",
                             List.of(
@@ -110,9 +110,9 @@ class HtmlToJsonMigrationTest {
         List<Employer> openSource = List.of(new Employer(
                 "Route Planner - github.com/example/route-planner",
                 "February 2024",
-                "Present",
+                null,
                 List.of(new Project(
-                        "",
+                        "February 2024",
                         null,
                         "Creator & Maintainer",
                         "Delivery route optimiser · TypeScript, Node.js",

@@ -8,8 +8,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import io.github.dshelemonchak.markupresume.resume.content.Person;
+import io.github.dshelemonchak.markupresume.resume.content.ResumeContent;
 import io.github.dshelemonchak.markupresume.template.TemplateRef;
-import io.github.dshelemonchak.markupresume.template.TemplateStyles;
 import io.github.dshelemonchak.markupresume.user.User;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
@@ -29,7 +30,10 @@ import org.springframework.transaction.support.TransactionOperations;
 
 class ResumeWriteLimitsTest {
 
-    private static final String DOCUMENT = "<html>stored</html>";
+    private static final String DOCUMENT = "{\"title\":\"Senior Angular\",\"template\":\"classic\",\"person\":"
+            + "{\"name\":\"Alex\",\"headline\":null,\"contacts\":[]},\"sections\":[]}";
+    private static final ResumeContent CONTENT =
+            new ResumeContent("Senior Angular", "classic", new Person("Alex", null, List.of()), List.of());
     private static final ResumeDocumentValidation INVALID = new ResumeDocumentValidation.Invalid(List.of("bad"));
 
     private static final class MovableClock extends Clock {
@@ -63,7 +67,7 @@ class ResumeWriteLimitsTest {
     private final ResumeService resumeService = new ResumeService(
             resumeRepository,
             mock(ResumeRevisionRepository.class),
-            mock(TemplateStyles.class),
+            mock(ResumeRenderer.class),
             validator,
             clock,
             mock(EntityManager.class),
@@ -90,7 +94,7 @@ class ResumeWriteLimitsTest {
     @Test
     void countsInvalidUnchangedAndMisaddressedWritesAsAttempts() {
         given(validator.validate(anyString()))
-                .willReturn(new ResumeDocumentValidation.Valid(DOCUMENT, new TemplateRef("classic", "0.0.4")));
+                .willReturn(new ResumeDocumentValidation.Valid(CONTENT, DOCUMENT, new TemplateRef("classic", "1.0.0")));
         given(resumeRepository.findAndLockByOwnerIdAndSlug(alex, "senior-angular"))
                 .willReturn(Optional.of(seniorAngular()));
         for (int i = 0; i < 10; i++) {
@@ -155,7 +159,7 @@ class ResumeWriteLimitsTest {
         Instant now = clock.instant();
         Resume resume = new Resume(new User(alex, "Alex"), "senior-angular", "Senior Angular", now);
         resume.takeAsCurrent(
-                new ResumeRevision(resume, 1, null, RevisionAuthor.USER, DOCUMENT, new TemplateRef("classic", "0.0.4")),
+                new ResumeRevision(resume, 1, null, RevisionAuthor.USER, DOCUMENT, new TemplateRef("classic", "1.0.0")),
                 "Senior Angular",
                 now);
         return resume;

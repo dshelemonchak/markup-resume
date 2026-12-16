@@ -1,8 +1,8 @@
 package io.github.dshelemonchak.markupresume.mcp;
 
 import io.github.dshelemonchak.markupresume.resume.ResumeAddress;
+import io.github.dshelemonchak.markupresume.resume.ResumeContentResult;
 import io.github.dshelemonchak.markupresume.resume.ResumeCreateResult;
-import io.github.dshelemonchak.markupresume.resume.ResumeDocumentResult;
 import io.github.dshelemonchak.markupresume.resume.ResumeLimitReached;
 import io.github.dshelemonchak.markupresume.resume.ResumeRejection;
 import io.github.dshelemonchak.markupresume.resume.ResumeSaveResult;
@@ -14,7 +14,6 @@ import io.github.dshelemonchak.markupresume.resume.Tag;
 import io.github.dshelemonchak.markupresume.resume.TagAssignment;
 import io.github.dshelemonchak.markupresume.template.TemplateGuide;
 import io.github.dshelemonchak.markupresume.template.TemplateLibrary;
-import io.github.dshelemonchak.markupresume.template.TemplateVariant;
 import io.github.dshelemonchak.markupresume.user.CurrentUser;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import java.time.ZoneOffset;
@@ -48,7 +47,7 @@ public class ResumeMcpTools {
             "Replaces the tags of each listed CV; an empty list clears a CV's tags. Allowed tags: angular, react,"
                     + " frontend, fullstack, java. All-or-nothing: if any entry is refused, no CV is changed. This is"
                     + " the way to retag all CVs in one call: call list_resumes and read_resume first, then send every"
-                    + " CV with its full tag list. Each slug may appear once; the CV's document is not touched.";
+                    + " CV with its full tag list. Each slug may appear once; the CV's content is not touched.";
 
     private final ResumeService resumeService;
     private final TemplateLibrary templateLibrary;
@@ -74,54 +73,52 @@ public class ResumeMcpTools {
     @McpTool(
             name = "read_resume",
             title = "Read CV",
-            description = "Returns the full HTML document of one revision of a CV, the current one unless the address"
-                    + " names another. The first part says which revision it is; the second part is the document, the"
-                    + " single source of truth: content, structure and styles all live in this one file. Always read"
-                    + " the CV right before editing it, and base the edit on exactly this document. This tool returns"
-                    + " HTML only. To get a PDF, the user must select the CV in the Markup Résumé application UI and"
-                    + " click \"Export PDF\".",
+            description = "Returns the JSON content of one revision of a CV, the current one unless the address names"
+                    + " another. The first part says which revision it is; the second part is the content: the CV's"
+                    + " title, its template and all its text, in the shape read_template describes. Markup Résumé"
+                    + " renders the page from it with the template; there is no HTML or CSS to edit. Always read the CV"
+                    + " right before editing it, and base the edit on exactly this content. To get a PDF, the user must"
+                    + " select the CV in the Markup Résumé application UI and click \"Export PDF\".",
             annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
     public CallToolResult readResume(@McpToolParam(description = RESUME_ADDRESS) String resume) {
-        return switch (resumeService.readDocument(caller().id(), resume, TemplateVariant.VISUAL)) {
-            case ResumeDocumentResult.Found found ->
+        return switch (resumeService.readContent(caller().id(), resume)) {
+            case ResumeContentResult.Found found ->
                 CallToolResult.builder()
                         .addTextContent(revisionNote(
                                 ResumeAddress.parse(resume).orElseThrow().slug(), found))
-                        .addTextContent(found.html())
+                        .addTextContent(found.json())
                         .addTextContent(tagsNote(
                                 ResumeAddress.parse(resume).orElseThrow().slug()))
                         .build();
-            case ResumeDocumentResult.InvalidSlug ignored -> invalidSlug(resume);
-            case ResumeDocumentResult.NotFound ignored -> notFound(resume);
-            // The stored (visual) document is always there; only a restyled variant can be missing.
-            case ResumeDocumentResult.NoVariant noVariant -> failure(noVariant.problem());
+            case ResumeContentResult.InvalidSlug ignored -> invalidSlug(resume);
+            case ResumeContentResult.NotFound ignored -> notFound(resume);
         };
     }
 
     @McpTool(
             name = "write_resume",
             title = "Write CV",
-            description = "Replaces the whole HTML document of an existing CV; for a new CV use create_resume. There is"
-                    + " no partial update: send the complete document, with every part you did not mean to change kept"
-                    + " exactly as read_resume returned it. The document must start with <!doctype html>, end with"
-                    + " </html> and keep <meta name=\"resume:title\" content=\"…\">; the size limit is "
+            description = "Replaces the whole JSON content of an existing CV; for a new CV use create_resume. There is"
+                    + " no partial update: send the complete content, with every part you did not mean to change kept"
+                    + " exactly as read_resume returned it. The content is one JSON object in the shape read_template"
+                    + " describes, with a non-empty title; the size limit is "
                     + ResumeService.MAX_DOCUMENT_BYTES / KIB
                     + " KiB. Every write becomes a new numbered revision and the previous ones stay, so the user can go"
                     + " back; the user sees the change live in the Markup Résumé viewer. Written by slug alone, it"
-                    + " builds on the current revision and sending the same document again changes nothing. Written to"
-                    + " slug@number, it builds on that revision, as when the user asks to start again from it. A"
-                    + " rejected document is not saved; the error lists what to fix. This tool only saves HTML; it does"
-                    + " not export PDF. After saving, direct the user to select the CV in the Markup Résumé application"
-                    + " UI and click \"Export PDF\" if they need a PDF.",
+                    + " builds on the current revision and sending the same content again changes nothing. Written to"
+                    + " slug@number, it builds on that revision, as when the user asks to start again from it. Rejected"
+                    + " content is not saved; the error lists what to fix. This tool only saves the CV; it does not"
+                    + " export PDF. After saving, direct the user to select the CV in the Markup Résumé application UI"
+                    + " and click \"Export PDF\" if they need a PDF.",
             annotations =
                     @McpTool.McpAnnotations(destructiveHint = true, idempotentHint = false, openWorldHint = false))
     public CallToolResult writeResume(
             @McpToolParam(description = RESUME_ADDRESS + " Only existing CVs can be written.") String resume,
-            @McpToolParam(description = "The complete new HTML document.") String html) {
-        return switch (resumeService.saveDocument(caller().id(), resume, html, RevisionAuthor.CLAUDE)) {
+            @McpToolParam(description = "The complete new JSON content.") String content) {
+        return switch (resumeService.saveDocument(caller().id(), resume, content, RevisionAuthor.CLAUDE)) {
             case ResumeSaveResult.Saved saved -> text(savedNote(saved));
             case ResumeSaveResult.Unchanged ignored ->
-                text("CV \"" + resume + "\" already has exactly this document; nothing was written.");
+                text("CV \"" + resume + "\" already has exactly this content; nothing was written.");
             case ResumeRejection.InvalidSlug ignored -> invalidSlug(resume);
             case ResumeSaveResult.NotFound ignored -> notFound(resume);
             case ResumeSaveResult.UnknownRevision ignored ->
@@ -135,13 +132,13 @@ public class ResumeMcpTools {
     @McpTool(
             name = "create_resume",
             title = "Create CV",
-            description = "Creates a new CV from a complete HTML document, under a new slug. Use it when the user asks"
+            description = "Creates a new CV from complete JSON content, under a new slug. Use it when the user asks"
                     + " for a new CV, for example one tailored to a vacancy; to change an existing CV use write_resume"
                     + " instead. Never replaces an existing CV: if the slug is taken, nothing is written and you can"
-                    + " pick another. Build the document by the rules from read_template; the same checks as in"
-                    + " write_resume apply. Give it its own resume:title so the user can tell it apart in the Markup"
-                    + " Résumé viewer. This tool only creates the HTML CV; it does not export PDF. To get a PDF, the"
-                    + " user must select the CV in the Markup Résumé application UI and click \"Export PDF\".",
+                    + " pick another. Build the content by the rules and example from read_template; the same checks as"
+                    + " in write_resume apply. Give it its own title so the user can tell it apart in the Markup Résumé"
+                    + " viewer. This tool only creates the CV; it does not export PDF. To get a PDF, the user must"
+                    + " select the CV in the Markup Résumé application UI and click \"Export PDF\".",
             annotations =
                     @McpTool.McpAnnotations(destructiveHint = false, idempotentHint = false, openWorldHint = false))
     public CallToolResult createResume(
@@ -149,8 +146,8 @@ public class ResumeMcpTools {
                             description = "A new slug: lower-case words joined by single hyphens, describing the CV,"
                                     + " e.g. \"frontend-acme\". Must not be in list_resumes.")
                     String resume,
-            @McpToolParam(description = "The complete HTML document of the new CV.") String html) {
-        return switch (resumeService.createDocument(caller().id(), resume, html, RevisionAuthor.CLAUDE)) {
+            @McpToolParam(description = "The complete JSON content of the new CV.") String content) {
+        return switch (resumeService.createDocument(caller().id(), resume, content, RevisionAuthor.CLAUDE)) {
             case ResumeCreateResult.Created ignored ->
                 text("Created CV \"" + resume + "\". The user sees it in the Markup Résumé viewer.");
             case ResumeCreateResult.AlreadyExists ignored ->
@@ -202,16 +199,16 @@ public class ResumeMcpTools {
     @McpTool(
             name = "read_template",
             title = "Read template",
-            description = "Returns a CV template's design system: the document structure, the only class names it"
-                    + " accepts, the rules for the text, the page limits (page size, margins, block heights, and what"
-                    + " to cut when the CV is too long) and a complete example document. Call it before create_resume"
-                    + " or write_resume, for the template the CV names in resume:template (or the one you will use"
-                    + " for a new CV).",
+            description = "Returns a CV template's rules: the JSON content shape, the sections the template accepts,"
+                    + " the rules for the text, the page limits (page size, block heights, and what to cut when the CV"
+                    + " is too long) and a complete example of the content. Call it before create_resume or"
+                    + " write_resume, for the template the CV names in its template field (or the one you will use for"
+                    + " a new CV).",
             annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
     public CallToolResult readTemplate(
             @McpToolParam(
-                            description = "The template the CV names in resume:template, or for a new CV one of the"
-                                    + " templates the server instructions list.")
+                            description = "The template the CV names in its template field, or for a new CV one of"
+                                    + " the templates the server instructions list.")
                     String template) {
         Optional<TemplateGuide> guide = templateLibrary.guide(template);
         if (guide.isEmpty()) {
@@ -219,16 +216,16 @@ public class ResumeMcpTools {
                     + String.join(", ", templateLibrary.names()) + ".");
         }
         String example =
-                "## Example document\n\n```html\n" + guide.get().example().stripTrailing() + "\n```";
+                "## Example content\n\n```json\n" + guide.get().example().stripTrailing() + "\n```";
         return CallToolResult.builder()
                 .addTextContent(guide.get().rules().stripTrailing() + "\n\n" + example + "\n")
                 .build();
     }
 
     /**
-     * Which revision read_resume returned, kept apart from the document so it never ends up in a later write.
+     * Which revision read_resume returned, kept apart from the content so it never ends up in a later write.
      */
-    private static String revisionNote(String slug, ResumeDocumentResult.Found found) {
+    private static String revisionNote(String slug, ResumeContentResult.Found found) {
         String address = slug + "@" + found.number();
         if (found.number() == found.current()) {
             return "This is " + address + ", the current revision.";
@@ -266,12 +263,12 @@ public class ResumeMcpTools {
     }
 
     private static CallToolResult tooLarge(ResumeRejection.TooLarge tooLarge) {
-        return failure("The document is " + (tooLarge.bytes() + KIB - 1) / KIB + " KiB; the limit is "
+        return failure("The content is " + (tooLarge.bytes() + KIB - 1) / KIB + " KiB; the limit is "
                 + tooLarge.limitBytes() / KIB + " KiB. Nothing was saved.");
     }
 
     private static CallToolResult notSaved(ResumeRejection.InvalidDocument invalid) {
-        StringBuilder message = new StringBuilder("The document was not saved:");
+        StringBuilder message = new StringBuilder("The content was not saved:");
         invalid.problems().forEach(problem -> message.append("\n- ").append(problem));
         return failure(message.toString());
     }
@@ -288,13 +285,13 @@ public class ResumeMcpTools {
                                 + " the user.";
                     case ResumeLimitReached.StorageFull full ->
                         "The user's CVs and their revisions take " + (full.usedBytes() + KIB - 1) / KIB + " KiB of the "
-                                + full.limitBytes() / KIB + " KiB allowed, and this document does not fit. Nothing was"
+                                + full.limitBytes() / KIB + " KiB allowed, and this content does not fit. Nothing was"
                                 + " saved. Tell the user.";
                     case ResumeLimitReached.RateLimited rateLimited ->
                         "Too many writes; nothing was saved. Wait "
                                 + rateLimited.retryAfter().toSeconds() + " seconds and retry.";
                     case ResumeLimitReached.Busy busy ->
-                        "The server is busy validating other documents; nothing was saved. Retry in "
+                        "The server is busy validating other CVs; nothing was saved. Retry in "
                                 + busy.retryAfter().toSeconds() + " seconds.";
                 });
     }

@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
@@ -13,9 +14,6 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import tools.jackson.databind.DeserializationFeature;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The CSS of the style library's templates (ADR-0006), from the same folders the Node app's @markup-resume/styles
@@ -30,13 +28,10 @@ public class TemplateLibrary {
     private static final Pattern RULES_HEADING =
             Pattern.compile("# Template \"([\\w-]+)\" \\(version (\\d+\\.\\d+\\.\\d+)\\)");
 
-    /** A reference as a document names it: "classic@0.0.4". The folder of a template is its name. */
+    /** A reference as a document names it: "classic@1.0.0". The folder of a template is its name. */
     private static final Pattern REF = Pattern.compile("([\\w-]+)@(\\d+)\\.(\\d+)\\.(\\d+)");
 
-    /** A schema.json explains itself in $comment, which the record does not carry. */
-    private static final ObjectMapper JSON = JsonMapper.builder()
-            .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-            .build();
+    private static final Pattern SECTIONS_DIRECTIVE = Pattern.compile("<!--/\\*\\s*sections:([^*]*)\\*/-->");
 
     private final Path templatesDir;
     private final Path atsDir;
@@ -50,7 +45,7 @@ public class TemplateLibrary {
         this.latest = latestRefs(this.templatesDir);
     }
 
-    /** The latest version of each template, e.g. "classic@0.0.4": what a new CV names. */
+    /** The latest version of each template, e.g. "classic@1.0.0": what a new CV names. */
     public List<String> refs() {
         return latest;
     }
@@ -83,15 +78,28 @@ public class TemplateLibrary {
         Optional<String> name = names().contains(nameOrRef) ? Optional.of(nameOrRef) : nameOf(nameOrRef);
         Optional<Path> dir = name.map(templatesDir::resolve);
         Optional<String> rules = dir.flatMap(folder -> read(folder.resolve("rules.md")));
-        Optional<String> example = dir.flatMap(folder -> read(folder.resolve("example.html")));
-        return rules.flatMap(text -> example.map(html -> new TemplateGuide(text, html)));
+        Optional<String> example = dir.flatMap(folder -> read(folder.resolve("example.json")));
+        return rules.flatMap(text -> example.map(json -> new TemplateGuide(text, json)));
     }
 
-    /** The markup the template accepts, or none when there is no such template. */
-    public Optional<MarkupSchema> schema(String ref) {
-        return nameOf(ref)
-                .flatMap(name -> read(templatesDir.resolve(name).resolve("schema.json")))
-                .map(json -> JSON.readValue(json, MarkupSchema.class));
+    public Optional<TemplateRef> latest(String name) {
+        return latest.stream()
+                .map(ref -> TemplateRef.parse(ref).orElseThrow())
+                .filter(ref -> ref.name().equals(name))
+                .findFirst();
+    }
+
+    public Optional<List<String>> sections(String name) {
+        if (!names().contains(name)) {
+            return Optional.empty();
+        }
+        return read(templatesDir.resolve(name).resolve("template.html"))
+                .map(SECTIONS_DIRECTIVE::matcher)
+                .filter(Matcher::find)
+                .map(directive -> Arrays.stream(directive.group(1).split(","))
+                        .map(String::strip)
+                        .filter(type -> !type.isEmpty())
+                        .toList());
     }
 
     /**
@@ -129,7 +137,7 @@ public class TemplateLibrary {
         }
     }
 
-    /** "classic@0.0.4" from the heading of the template's rules.md: # Template "classic" (version 0.0.4). */
+    /** "classic@1.0.0" from the heading of the template's rules.md: # Template "classic" (version 1.0.0). */
     private static String refOf(Path folder) {
         String name = folder.getFileName().toString();
         Path rules = folder.resolve("rules.md");

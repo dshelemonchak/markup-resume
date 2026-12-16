@@ -9,4 +9,4 @@ public record Project(
         String toDate,
         @NotBlank String role,
         String domain,
-        @NotNull List<String> achievements) {}
+        @NotNull List<@NotNull String> achievements) {}

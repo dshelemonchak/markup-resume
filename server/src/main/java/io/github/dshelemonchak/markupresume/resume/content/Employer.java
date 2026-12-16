@@ -9,4 +9,4 @@ public record Employer(
         @NotBlank String name,
         @NotBlank String fromDate,
         String toDate,
-        @NotNull @Valid List<Project> projects) {}
+        @NotNull List<@NotNull @Valid Project> projects) {}

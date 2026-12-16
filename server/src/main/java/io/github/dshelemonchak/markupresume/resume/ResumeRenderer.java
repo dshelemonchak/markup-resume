@@ -32,8 +32,7 @@ import org.thymeleaf.templateresolver.FileTemplateResolver;
 
 /**
  * Renders a {@link ResumeContent} to HTML through its template's {@code template.html} (ADR-0031), then puts the
- * template's CSS into the rendered document the same way {@code TemplateStyles} does for the stored HTML path —
- * a deliberate, temporary duplication until that class is retired.
+ * template's CSS into the rendered document.
  */
 @Component
 public class ResumeRenderer {
@@ -190,8 +189,7 @@ public class ResumeRenderer {
         return lines.stream().map(RichText::fragments).toList();
     }
 
-    /** Puts the template's CSS into {@code <style id="resume-lib">} at the end of the head, the same mechanism as
-     * {@code TemplateStyles.putStylesInto} today, fed the just-rendered DOM. */
+    /** Puts the template's CSS into {@code <style id="resume-lib">} at the end of the head. */
     private void putStylesInto(Document document, String templateName, TemplateVariant variant) {
         String ref = templateLibrary.refs().stream()
                 .filter(known -> known.startsWith(templateName + "@"))
@@ -213,8 +211,7 @@ public class ResumeRenderer {
                 .appendChild(new DataNode("\n" + css.stripTrailing() + "\n"));
     }
 
-    /** The ATS version's section reorder, comma-joined skills and colon-suffixed group titles — a copy of
-     * {@code TemplateStyles.restyleAsAtsCopy} over this renderer's own jsoup tree. */
+    /** The ATS version's section reorder, comma-joined skills and colon-suffixed group titles. */
     private static void restyleAsAtsCopy(Document document) {
         moveIntoAtsOrder(document);
         putCommasBetweenSkills(document);

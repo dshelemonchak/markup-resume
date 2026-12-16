@@ -92,9 +92,9 @@ class ResumeListIT {
                 Timestamp.from(updatedAt));
         for (int number = 1; number <= revisions; number++) {
             jdbc.update("""
-                    insert into resume_revisions (id, resume_id, number, author, kind, html, template_name,
-                        template_version)
-                    values (?, ?, ?, 'system', 'write', '<html>big</html>', 'classic', '0.0.4')
+                    insert into resume_revisions (id, resume_id, number, author, kind, content, content_bytes,
+                        template_name, template_version)
+                    values (?, ?, ?, 'system', 'write', '{"big": true}', 13, 'classic', '1.0.0')
                     """, number == revisions ? lastRevisionId : UUID.randomUUID(), resumeId, number);
         }
         for (String tag : tags) {

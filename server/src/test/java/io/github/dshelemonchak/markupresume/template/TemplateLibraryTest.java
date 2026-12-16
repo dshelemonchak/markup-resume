@@ -9,7 +9,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -25,13 +24,13 @@ class TemplateLibraryTest {
 
     @Test
     void answersTheTemplateCssOfAKnownReference() throws IOException {
-        assertThat(templates.styles("classic@0.0.4", TemplateVariant.VISUAL))
+        assertThat(templates.styles("classic@1.0.0", TemplateVariant.VISUAL))
                 .contains(Files.readString(TEMPLATES.resolve("classic/template.css")));
     }
 
     @Test
     void appendsTheAtsCssToTheTemplateCssForTheAtsVersion() throws IOException {
-        assertThat(templates.styles("classic@0.0.4", TemplateVariant.ATS))
+        assertThat(templates.styles("classic@1.0.0", TemplateVariant.ATS))
                 .contains(Files.readString(TEMPLATES.resolve("classic/template.css")) + "\n"
                         + Files.readString(ATS.resolve("classic.css")));
     }
@@ -51,50 +50,42 @@ class TemplateLibraryTest {
     }
 
     @Test
-    void readsTheMarkupSchemaOfATemplateInTheOrderTheFileHasIt() {
-        MarkupSchema schema = templates.schema("classic@0.0.4").orElseThrow();
-
-        assertThat(schema.plainElements()).contains("p", "ul", "li", "a", "strong", "time", "span");
-        assertThat(schema.classes().keySet().iterator().next()).isEqualTo("resume-page");
-        assertThat(schema.classes().get("resume-page"))
-                .isEqualTo(new MarkupSchema.ClassRule(List.of("main"), List.of(), null, List.of()));
-        assertThat(schema.classes().get("resume-contact").oneOf()).contains("resume-contact-email");
+    void readsTheSectionsATemplateDeclaresInItsTemplateHtml() {
+        assertThat(templates.sections("classic"))
+                .contains(List.of("summary", "skills", "education", "experience", "languages"));
+        assertThat(templates.sections("dev-classic"))
+                .contains(List.of("summary", "skills", "education", "experience", "projects", "languages"));
+        assertThat(templates.sections("modern")).isEmpty();
     }
 
     @Test
-    void knowsTheMarkupSchemaOfNoOtherTemplate() {
-        assertThat(templates.schema("modern@1.0.0")).isEmpty();
+    void answersTheLatestVersionOfATemplateByItsName() {
+        assertThat(templates.latest("classic")).contains(new TemplateRef("classic", "1.0.0"));
+        assertThat(templates.latest("modern")).isEmpty();
     }
 
     @Test
-    void answersTheLatestVersionOfTheSameMajorToADocumentWrittenAgainstAnEarlierOne() {
-        for (String latest : templates.refs()) {
-            String earlier = latest.substring(0, latest.indexOf('@')) + "@0.0.1";
-            assertThat(earlier).isNotEqualTo(latest);
+    void answersTheLatestVersionOfTheSameMajorToAReferenceToAnEarlierOne(@TempDir Path library) throws IOException {
+        writeRules(library, "classic", "# Template \"classic\" (version 1.2.3)");
+        Files.writeString(library.resolve("classic/template.css"), "body {}");
+        TemplateLibrary later = new TemplateLibrary(library.toString(), library.toString());
 
-            for (TemplateVariant variant : TemplateVariant.values()) {
-                assertThat(templates.styles(earlier, variant))
-                        .as(earlier + " " + variant)
-                        .isPresent()
-                        .isEqualTo(templates.styles(latest, variant));
-            }
-            assertThat(templates.schema(earlier)).as(earlier).isPresent().isEqualTo(templates.schema(latest));
-            assertThat(templates.guide(earlier)).as(earlier).isPresent().isEqualTo(templates.guide(latest));
-            assertThat(templates.refs()).as(earlier).doesNotContain(earlier);
-        }
+        assertThat(later.styles("classic@1.0.0", TemplateVariant.VISUAL)).contains("body {}");
+        assertThat(later.styles("classic@1.2.4", TemplateVariant.VISUAL)).isEmpty();
     }
 
     @Test
     void knowsNoLaterVersionAndNoOtherMajor() {
-        assertThat(templates.styles("classic@0.0.5", TemplateVariant.VISUAL)).isEmpty();
-        assertThat(templates.styles("classic@1.0.0", TemplateVariant.VISUAL)).isEmpty();
+        assertThat(templates.styles("classic@1.0.1", TemplateVariant.VISUAL)).isEmpty();
+        assertThat(templates.styles("classic@2.0.0", TemplateVariant.VISUAL)).isEmpty();
+        assertThat(templates.styles("classic@0.0.4", TemplateVariant.VISUAL)).isEmpty();
     }
 
     @Test
     void knowsNeitherAnUnknownTemplateNorAReferenceThatIsNotOne() {
         assertThat(templates.styles("modern@0.0.1", TemplateVariant.VISUAL)).isEmpty();
         assertThat(templates.styles("classic", TemplateVariant.VISUAL)).isEmpty();
-        assertThat(templates.styles("../classic@0.0.4", TemplateVariant.VISUAL)).isEmpty();
+        assertThat(templates.styles("../classic@1.0.0", TemplateVariant.VISUAL)).isEmpty();
     }
 
     @Test
@@ -132,7 +123,7 @@ class TemplateLibraryTest {
                     .contains(".resume-page");
             TemplateGuide guide = templates.guide(ref).orElseThrow();
             assertThat(guide.rules()).as(ref).contains("version " + ref.split("@")[1]);
-            assertThat(guide.example()).as(ref).contains("<meta name=\"resume:template\" content=\"" + ref + "\" />");
+            assertThat(guide.example()).as(ref).contains("\"template\": \"" + ref.split("@")[0] + "\"");
         }
     }
 
@@ -182,15 +173,31 @@ class TemplateLibraryTest {
     }
 
     @Test
-    void explainsInTheRulesEveryClassTheSchemaAccepts() {
-        for (String ref : templates.refs()) {
-            String rules = templates.guide(ref).orElseThrow().rules();
-            List<String> unexplained = templates.schema(ref).orElseThrow().classes().entrySet().stream()
-                    .flatMap(rule -> Stream.concat(Stream.of(rule.getKey()), rule.getValue().oneOf().stream()))
-                    .filter(name -> !rules.contains(name))
+    void listsInTheRulesExactlyTheSectionsTheTemplateDeclares() {
+        for (String name : templates.names()) {
+            String rules = templates.guide(name).orElseThrow().rules();
+            List<String> listed = Pattern.compile("`(\\w+)`")
+                    .matcher(firstGroup(rules, "(?m)^Section types: (.*)\\.$"))
+                    .results()
+                    .map(type -> type.group(1))
                     .toList();
 
-            assertThat(unexplained).as(ref).isEmpty();
+            assertThat(listed).as(name).isEqualTo(templates.sections(name).orElseThrow());
+        }
+    }
+
+    @Test
+    void usesInTheExampleOnlyTheSectionsTheTemplateDeclares() {
+        for (String name : templates.names()) {
+            String example = templates.guide(name).orElseThrow().example();
+            List<String> used = Pattern.compile("\"type\": \"(\\w+)\"")
+                    .matcher(example)
+                    .results()
+                    .map(type -> type.group(1))
+                    .toList();
+
+            assertThat(used).as(name).isNotEmpty();
+            assertThat(templates.sections(name).orElseThrow()).as(name).containsAll(used);
         }
     }
 
@@ -198,7 +205,7 @@ class TemplateLibraryTest {
     void holdsInTheAssetFoldersTheFontsAndIconsTheClassicTemplateLoads() {
         Matcher urls = Pattern.compile("url\\('/api/v1/(fonts|icons)/([\\w.-]+)'\\)")
                 .matcher(templates
-                        .styles("classic@0.0.4", TemplateVariant.VISUAL)
+                        .styles("classic@1.0.0", TemplateVariant.VISUAL)
                         .orElseThrow());
         int found = 0;
         while (urls.find()) {
