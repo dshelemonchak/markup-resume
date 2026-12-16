@@ -6,7 +6,11 @@
     "headline": "Senior Frontend Engineer · Lisbon, Portugal · Remote",
     "contacts": [
       { "kind": "EMAIL", "label": "alex.morgan@example.com", "href": "mailto:alex.morgan@example.com" },
-      { "kind": "LINKEDIN", "label": "linkedin.com/in/example", "href": "https://www.linkedin.com/in/example" },
+      {
+        "kind": "LINKEDIN",
+        "label": "linkedin.com/in/example",
+        "href": "https://www.linkedin.com/in/example"
+      },
       { "kind": "GITHUB", "label": "github.com/example", "href": "https://github.com/example" },
       { "kind": "PHONE", "label": "+351 000 000 000", "href": "tel:+351000000000" }
     ]
@@ -44,7 +48,11 @@
         {
           "name": "Example University of Technology",
           "degrees": [
-            { "fromDate": "September 2014", "toDate": "June 2016", "degreeName": "Master's degree, Computer Science" },
+            {
+              "fromDate": "September 2014",
+              "toDate": "June 2016",
+              "degreeName": "Master's degree, Computer Science"
+            },
             {
               "fromDate": "September 2010",
               "toDate": "June 2014",
