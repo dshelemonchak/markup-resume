@@ -79,7 +79,7 @@ class HostedMcpIT {
         jdbc.update("delete from resumes");
         jdbc.update("delete from users");
         alex = jdbc.queryForObject("insert into users (name) values ('Alex') returning id", UUID.class);
-        String example = Files.readString(Path.of("../packages/styles/templates/classic/example.html"));
+        String example = Files.readString(Path.of("../packages/styles/templates/classic/example.json"));
         resumeService.createDocument(alex, "senior-angular", example, RevisionAuthor.CLAUDE);
         client = RegisteredClient.withId(UUID.randomUUID().toString())
                 .clientId(UUID.randomUUID().toString())

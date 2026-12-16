@@ -5,9 +5,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import io.github.dshelemonchak.markupresume.resume.content.Person;
+import io.github.dshelemonchak.markupresume.resume.content.ResumeContent;
 import io.github.dshelemonchak.markupresume.template.TemplateRef;
-import io.github.dshelemonchak.markupresume.template.TemplateStyles;
-import io.github.dshelemonchak.markupresume.template.TemplateStylesResult;
 import io.github.dshelemonchak.markupresume.template.TemplateVariant;
 import io.github.dshelemonchak.markupresume.user.User;
 import java.time.Instant;
@@ -34,7 +34,7 @@ class ResumeServiceTest {
     private ResumeRevisionRepository resumeRevisionRepository;
 
     @Mock
-    private TemplateStyles templateStyles;
+    private ResumeRenderer resumeRenderer;
 
     @InjectMocks
     private ResumeService resumeService;
@@ -54,19 +54,36 @@ class ResumeServiceTest {
     }
 
     @Test
-    void readsTheCurrentRevisionForASlugAlone() {
+    void rendersTheCurrentRevisionForASlugAlone() {
         given(resumeRepository.findByOwnerIdAndSlugAndDeletedAtIsNull(ALEX, "senior-angular"))
-                .willReturn(Optional.of(seniorAngular(2, "<html>second</html>")));
+                .willReturn(Optional.of(seniorAngular(2, json("Second"))));
+        given(resumeRenderer.render(content("Second"), TemplateVariant.VISUAL))
+                .willReturn(new RenderedResume("<html>second</html>"));
 
         assertThat(read("senior-angular")).isEqualTo(new ResumeDocumentResult.Found("<html>second</html>", 2, 2));
     }
 
     @Test
-    void readsTheRevisionAnAddressNames() {
+    void rendersTheRevisionAnAddressNames() {
         given(resumeRevisionRepository.findByAddress(ALEX, "senior-angular", 1))
-                .willReturn(Optional.of(revisionOf(seniorAngular(2, "<html>second</html>"), 1, "<html>first</html>")));
+                .willReturn(Optional.of(revisionOf(seniorAngular(2, json("Second")), 1, json("First"))));
+        given(resumeRenderer.render(content("First"), TemplateVariant.VISUAL))
+                .willReturn(new RenderedResume("<html>first</html>"));
 
         assertThat(read("senior-angular@1")).isEqualTo(new ResumeDocumentResult.Found("<html>first</html>", 1, 2));
+    }
+
+    @Test
+    void readsTheStoredContentBackAsCanonicalJson() {
+        String asPostgresGivesIt = """
+                {"person": {"name": "Alex", "contacts": [], "headline": null}, "title": "First",
+                 "sections": [], "template": "classic"}""";
+        given(resumeRepository.findByOwnerIdAndSlugAndDeletedAtIsNull(ALEX, "senior-angular"))
+                .willReturn(Optional.of(seniorAngular(3, asPostgresGivesIt)));
+
+        assertThat(resumeService.readContent(ALEX, "senior-angular"))
+                .isEqualTo(new ResumeContentResult.Found(json("First"), 3, 3));
+        assertThat(resumeService.readContent(ALEX, "Senior Angular")).isEqualTo(new ResumeContentResult.InvalidSlug());
     }
 
     @Test
@@ -87,20 +104,11 @@ class ResumeServiceTest {
     }
 
     @Test
-    void answersTheStoredDocumentUntouchedForTheVisualVersion() {
+    void rendersTheAtsVersionFromTheSameContent() {
         given(resumeRepository.findByOwnerIdAndSlugAndDeletedAtIsNull(ALEX, "senior-angular"))
-                .willReturn(Optional.of(seniorAngular(1, "<html>stored</html>")));
-
-        assertThat(read("senior-angular")).isEqualTo(new ResumeDocumentResult.Found("<html>stored</html>", 1, 1));
-        verifyNoInteractions(templateStyles);
-    }
-
-    @Test
-    void restylesTheDocumentForTheAtsVersion() {
-        given(resumeRepository.findByOwnerIdAndSlugAndDeletedAtIsNull(ALEX, "senior-angular"))
-                .willReturn(Optional.of(seniorAngular(1, "<html>stored</html>")));
-        given(templateStyles.styled("<html>stored</html>", TemplateVariant.ATS))
-                .willReturn(new TemplateStylesResult.Styled("<html>ats</html>"));
+                .willReturn(Optional.of(seniorAngular(1, json("Stored"))));
+        given(resumeRenderer.render(content("Stored"), TemplateVariant.ATS))
+                .willReturn(new RenderedResume("<html>ats</html>"));
 
         assertThat(resumeService.readDocument(ALEX, "senior-angular", TemplateVariant.ATS))
                 .isEqualTo(new ResumeDocumentResult.Found("<html>ats</html>", 1, 1));
@@ -109,9 +117,9 @@ class ResumeServiceTest {
     @Test
     void answersNoVariantWhenTheTemplateHasNoStylesForTheVersionAsked() {
         given(resumeRepository.findByOwnerIdAndSlugAndDeletedAtIsNull(ALEX, "senior-angular"))
-                .willReturn(Optional.of(seniorAngular(1, "<html>stored</html>")));
-        given(templateStyles.styled(any(), any()))
-                .willReturn(new TemplateStylesResult.Problem("The template has no ATS version."));
+                .willReturn(Optional.of(seniorAngular(1, json("Stored"))));
+        given(resumeRenderer.render(any(), any()))
+                .willThrow(new IllegalStateException("The template has no ATS version."));
 
         assertThat(resumeService.readDocument(ALEX, "senior-angular", TemplateVariant.ATS))
                 .isEqualTo(new ResumeDocumentResult.NoVariant("The template has no ATS version."));
@@ -121,14 +129,23 @@ class ResumeServiceTest {
         return resumeService.readDocument(ALEX, address, TemplateVariant.VISUAL);
     }
 
-    /** A CV whose current revision has this number and document. */
-    private static Resume seniorAngular(int number, String html) {
+    /** A CV whose current revision has this number and content. */
+    private static Resume seniorAngular(int number, String json) {
         Resume resume = new Resume(new User(ALEX, "Alex"), "senior-angular", "Senior Angular", CHANGED_AT);
-        resume.takeAsCurrent(revisionOf(resume, number, html), "Senior Angular", CHANGED_AT);
+        resume.takeAsCurrent(revisionOf(resume, number, json), "Senior Angular", CHANGED_AT);
         return resume;
     }
 
-    private static ResumeRevision revisionOf(Resume resume, int number, String html) {
-        return new ResumeRevision(resume, number, null, RevisionAuthor.USER, html, new TemplateRef("classic", "0.0.4"));
+    private static ResumeRevision revisionOf(Resume resume, int number, String json) {
+        return new ResumeRevision(resume, number, null, RevisionAuthor.USER, json, new TemplateRef("classic", "1.0.0"));
+    }
+
+    private static ResumeContent content(String title) {
+        return new ResumeContent(title, "classic", new Person("Alex", null, List.of()), List.of());
+    }
+
+    private static String json(String title) {
+        return "{\"title\":\"" + title + "\",\"template\":\"classic\",\"person\":{\"name\":\"Alex\",\"headline\":null,"
+                + "\"contacts\":[]},\"sections\":[]}";
     }
 }

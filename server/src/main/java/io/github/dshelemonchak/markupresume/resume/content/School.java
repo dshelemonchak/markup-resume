@@ -5,4 +5,4 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
-public record School(@NotBlank String name, @NotNull @Valid List<Degree> degrees) {}
+public record School(@NotBlank String name, @NotNull List<@NotNull @Valid Degree> degrees) {}

@@ -5,4 +5,4 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
-public record Skills(@NotBlank String title, @NotNull @Valid List<SkillGroup> items) implements Section {}
+public record Skills(@NotBlank String title, @NotNull List<@NotNull @Valid SkillGroup> items) implements Section {}

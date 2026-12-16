@@ -4,4 +4,4 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
-public record SkillGroup(@NotBlank String heading, @NotNull List<String> skills) {}
+public record SkillGroup(@NotBlank String heading, @NotNull List<@NotNull String> skills) {}

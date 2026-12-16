@@ -1,17 +1,18 @@
 package io.github.dshelemonchak.markupresume.resume;
 
+import io.github.dshelemonchak.markupresume.resume.content.ResumeContent;
 import io.github.dshelemonchak.markupresume.template.TemplateRef;
 import java.util.List;
 
-/** What the checks of an incoming CV document end in (ADR-0024). */
+/** What the checks of an incoming CV's content end in (ADR-0024). */
 public sealed interface ResumeDocumentValidation {
 
     /**
-     * The document as it will be stored: canonical, with the template styles in, and the template it names. Only
-     * {@link ResumeDocumentValidator} builds one, so nothing unchecked reaches storage.
+     * The content as it will be stored: parsed, its canonical JSON, and the latest version of the template it names.
+     * Only {@link ResumeDocumentValidator} builds one, so nothing unchecked reaches storage.
      */
-    record Valid(String html, TemplateRef template) implements ResumeDocumentValidation {}
+    record Valid(ResumeContent content, String json, TemplateRef template) implements ResumeDocumentValidation {}
 
-    /** Everything wrong with the document, phrased for whoever sent it. */
+    /** Everything wrong with the content, phrased for whoever sent it. */
     record Invalid(List<String> problems) implements ResumeDocumentValidation {}
 }

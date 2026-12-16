@@ -160,9 +160,9 @@ class EventStreamIT {
                     values (?, ?, ?, ?, ?)
                     """, resumeId, userId, slug, name + "'s CV", revisionId);
             jdbc.update("""
-                    insert into resume_revisions (id, resume_id, number, author, kind, html, template_name,
-                        template_version)
-                    values (?, ?, 1, 'system', 'write', '<html></html>', 'classic', '0.0.4')
+                    insert into resume_revisions (id, resume_id, number, author, kind, content, content_bytes,
+                        template_name, template_version)
+                    values (?, ?, 1, 'system', 'write', '{}', 2, 'classic', '1.0.0')
                     """, revisionId, resumeId);
         });
     }

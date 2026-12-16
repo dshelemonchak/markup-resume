@@ -41,8 +41,8 @@ class PdfRouteIT {
 
     private static final String TOKEN = "A".repeat(43);
     private static final byte[] PDF = {37, 80, 68, 70};
-    private static final String DOCUMENT = "<!doctype html>\n<html>\n  <head>\n"
-            + "    <meta name=\"resume:template\" content=\"classic@0.0.4\" />\n  </head>\n  <body>CV</body>\n</html>\n";
+    private static final String CONTENT = "{\"title\":\"CV\",\"template\":\"classic\",\"person\":{\"name\":\"Alex\","
+            + "\"headline\":null,\"contacts\":[]},\"sections\":[]}";
 
     @LocalServerPort
     int port;
@@ -81,7 +81,7 @@ class PdfRouteIT {
 
     @Test
     void servesTheCheckedPdfAsAnUncachedDownloadNamedAfterTheTitle() throws Exception {
-        createResume("senior-angular", DOCUMENT);
+        createResume("senior-angular", CONTENT);
 
         HttpResponse<byte[]> response = get("/api/v1/resumes/senior-angular/pdf", true);
 
@@ -95,7 +95,7 @@ class PdfRouteIT {
 
     @Test
     void holdsBackAPdfWithProblemsUnlessForced() throws Exception {
-        createResume("senior-angular", DOCUMENT);
+        createResume("senior-angular", CONTENT);
         given(inspector.inspect(any())).willReturn(new PdfFacts(List.of(), "", List.of()));
 
         HttpResponse<byte[]> held = get("/api/v1/resumes/senior-angular/pdf", true);
@@ -112,7 +112,7 @@ class PdfRouteIT {
 
     @Test
     void refusesTheAtsVersionOfACvWhoseTemplateIsUnknown() throws Exception {
-        createResume("senior-angular", DOCUMENT.replace("classic@0.0.4", "modern@9.9.9"));
+        createResume("senior-angular", CONTENT.replace("\"classic\"", "\"modern\""));
 
         HttpResponse<byte[]> response = get("/api/v1/resumes/senior-angular/pdf?mode=ats", true);
 
@@ -122,7 +122,7 @@ class PdfRouteIT {
 
     @Test
     void answers400ForAMalformedSlugOrARevisionAnd404ForAMissingCv() throws Exception {
-        createResume("senior-angular", DOCUMENT);
+        createResume("senior-angular", CONTENT);
 
         assertThat(get("/api/v1/resumes/Bad_Id/pdf", true).statusCode()).isEqualTo(400);
         HttpResponse<byte[]> revision = get("/api/v1/resumes/senior-angular@1/pdf", true);
@@ -145,7 +145,7 @@ class PdfRouteIT {
 
     @Test
     void answers401WithoutASession() throws Exception {
-        createResume("senior-angular", DOCUMENT);
+        createResume("senior-angular", CONTENT);
 
         assertThat(get("/api/v1/resumes/senior-angular/pdf", false).statusCode())
                 .isEqualTo(401);
@@ -160,7 +160,7 @@ class PdfRouteIT {
     }
 
     /** A CV with its first revision, in one transaction: the CV points at a revision that is written after it. */
-    private void createResume(String slug, String html) {
+    private void createResume(String slug, String json) {
         UUID resumeId = UUID.randomUUID();
         UUID revisionId = UUID.randomUUID();
         new TransactionTemplate(transactions).executeWithoutResult(status -> {
@@ -169,10 +169,10 @@ class PdfRouteIT {
                     values (?, ?, ?, 'Senior Angular', ?, ?)
                     """, resumeId, alex, slug, revisionId, Timestamp.from(Instant.now()));
             jdbc.update("""
-                    insert into resume_revisions (id, resume_id, number, author, kind, html, template_name,
-                        template_version)
-                    values (?, ?, 1, 'system', 'write', ?, 'classic', '0.0.4')
-                    """, revisionId, resumeId, html);
+                    insert into resume_revisions (id, resume_id, number, author, kind, content, content_bytes,
+                        template_name, template_version)
+                    values (?, ?, 1, 'system', 'write', ?::jsonb, octet_length(?), 'classic', '1.0.0')
+                    """, revisionId, resumeId, json, json);
         });
     }
 }

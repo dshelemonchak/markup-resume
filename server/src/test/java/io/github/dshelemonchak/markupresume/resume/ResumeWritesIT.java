@@ -2,7 +2,10 @@ package io.github.dshelemonchak.markupresume.resume;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.dshelemonchak.markupresume.resume.content.ResumeContent;
+import io.github.dshelemonchak.markupresume.resume.content.ResumeContentMapper;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -41,7 +44,7 @@ class ResumeWritesIT {
         jdbc.update("delete from resumes");
         jdbc.update("delete from users");
         alex = jdbc.queryForObject("insert into users (name) values ('Alex') returning id", UUID.class);
-        exampleDocument = Files.readString(Path.of("../packages/styles/templates/classic/example.html"));
+        exampleDocument = Files.readString(Path.of("../packages/styles/templates/classic/example.json"));
     }
 
     @Test
@@ -59,10 +62,14 @@ class ResumeWritesIT {
                 .containsEntry("author", "claude")
                 .containsEntry("kind", "write")
                 .containsEntry("template_name", "classic")
-                .containsEntry("template_version", "0.0.4");
-        // What is stored is what the validation boundary made of the document: the template styles are in it.
-        assertThat((String) revision.get("html"))
-                .contains("<style id=\"resume-lib\" data-resume-lib=\"classic@0.0.4\">");
+                .containsEntry("template_version", "1.0.0");
+        String canonical = jdbc.queryForObject("select content::text from resume_revisions", String.class);
+        assertThat(canonical).contains("\"name\": \"Alex Morgan\"");
+        String sentCanonically = ResumeContentMapper.JSON.writeValueAsString(
+                ResumeContentMapper.JSON.readValue(exampleDocument, ResumeContent.class));
+        assertThat(revision.get("content_bytes")).isEqualTo(sentCanonically.getBytes(StandardCharsets.UTF_8).length);
+        assertThat(resumeService.readContent(alex, "senior-angular"))
+                .isEqualTo(new ResumeContentResult.Found(sentCanonically, 1, 1));
     }
 
     @Test
@@ -108,10 +115,13 @@ class ResumeWritesIT {
     }
 
     @Test
-    void writesNothingWhenTheDocumentIsTheOneTheCvAlreadyHas() {
+    void writesNothingWhenTheContentIsTheOneTheCvAlreadyHasHoweverItIsFormatted() {
         resumeService.createDocument(alex, "senior-angular", exampleDocument, RevisionAuthor.CLAUDE);
 
         assertThat(resumeService.saveDocument(alex, "senior-angular", exampleDocument, RevisionAuthor.CLAUDE))
+                .isEqualTo(new ResumeSaveResult.Unchanged());
+        assertThat(resumeService.saveDocument(
+                        alex, "senior-angular", exampleDocument.replace("\n", " "), RevisionAuthor.CLAUDE))
                 .isEqualTo(new ResumeSaveResult.Unchanged());
         assertThat(numbersOfRevisions()).containsExactly(1);
     }
@@ -209,6 +219,12 @@ class ResumeWritesIT {
                 .isInstanceOf(ResumeRejection.TooLarge.class);
         assertThat(resumeService.createDocument(alex, "senior-angular", "<p>not a CV</p>", RevisionAuthor.CLAUDE))
                 .isInstanceOf(ResumeRejection.InvalidDocument.class);
+        assertThat(resumeService.createDocument(
+                        alex,
+                        "senior-angular",
+                        exampleDocument.replace("\"experience\"", "\"projects\""),
+                        RevisionAuthor.CLAUDE))
+                .isInstanceOf(ResumeRejection.InvalidDocument.class);
         assertThat(resumeService.saveDocument(alex, "senior-angular@0", exampleDocument, RevisionAuthor.CLAUDE))
                 .isEqualTo(new ResumeRejection.InvalidSlug());
 
@@ -223,7 +239,7 @@ class ResumeWritesIT {
                 slug);
     }
 
-    /** The same document with one word changed: still a CV the boundary accepts, but not the stored one. */
+    /** The same content with one word changed: still a CV the boundary accepts, but not the stored one. */
     private String changedExample() {
         return exampleDocument.replace("Alex Morgan", "Alexandra Morgan");
     }

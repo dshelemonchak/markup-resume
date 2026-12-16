@@ -56,7 +56,7 @@ class ResumeLimitsIT {
         jdbc.update("delete from resumes");
         jdbc.update("delete from users");
         alex = jdbc.queryForObject("insert into users (name) values ('Alex') returning id", UUID.class);
-        exampleDocument = Files.readString(Path.of("../packages/styles/templates/classic/example.html"));
+        exampleDocument = Files.readString(Path.of("../packages/styles/templates/classic/example.json"));
     }
 
     @Test
@@ -95,8 +95,9 @@ class ResumeLimitsIT {
     void writesTheHundredthRevisionAndRefusesTheNextOneByAnyAddress() {
         create("senior-angular");
         jdbc.update("""
-                insert into resume_revisions (resume_id, number, author, kind, html, template_name, template_version)
-                select id, n, 'claude', 'write', 'x', 'classic', '0.0.4' from resumes, generate_series(2, 99) n
+                insert into resume_revisions
+                    (resume_id, number, author, kind, content, content_bytes, template_name, template_version)
+                select id, n, 'claude', 'write', '{}', 2, 'classic', '1.0.0' from resumes, generate_series(2, 99) n
                 """);
 
         assertThat(resumeService.saveDocument(alex, "senior-angular", changed("Alexa"), RevisionAuthor.CLAUDE))
@@ -122,7 +123,7 @@ class ResumeLimitsIT {
         assertThat(create("second")).isInstanceOf(ResumeLimitReached.StorageFull.class);
         assertThat(countOf("resumes")).isEqualTo(2);
 
-        jdbc.update("update resume_revisions set html = substr(html, 2) where number = 1 and resume_id ="
+        jdbc.update("update resume_revisions set content_bytes = content_bytes - 1 where number = 1 and resume_id ="
                 + " (select id from resumes where slug = 'padding')");
         assertThat(resumeService.saveDocument(alex, "senior-angular@1", exampleDocument, RevisionAuthor.CLAUDE))
                 .isEqualTo(new ResumeSaveResult.Saved("senior-angular", 2, 1, true));
@@ -174,7 +175,7 @@ class ResumeLimitsIT {
     }
 
     private long storedBytes() {
-        return jdbc.queryForObject("select coalesce(sum(octet_length(html)), 0) from resume_revisions", long.class);
+        return jdbc.queryForObject("select coalesce(sum(content_bytes), 0) from resume_revisions", long.class);
     }
 
     private int countOf(String table) {
@@ -198,9 +199,9 @@ class ResumeLimitsIT {
                     returning id, current_revision_id
                 )
                 insert into resume_revisions
-                    (id, resume_id, number, author, kind, html, template_name, template_version)
+                    (id, resume_id, number, author, kind, content, content_bytes, template_name, template_version)
                 select case when size.number = 1 then resume.current_revision_id else gen_random_uuid() end,
-                    resume.id, size.number, 'claude', 'write', repeat('x', size.bytes), 'classic', '0.0.4'
+                    resume.id, size.number, 'claude', 'write', '{}', size.bytes, 'classic', '1.0.0'
                 from resume, unnest(?::int[]) with ordinality as size(bytes, number)
                 """, alex, slug, slug, sizes);
     }

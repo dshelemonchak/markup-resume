@@ -1,50 +1,54 @@
 package io.github.dshelemonchak.markupresume.resume;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.lenient;
 
-import io.github.dshelemonchak.markupresume.template.MarkupSchema;
-import io.github.dshelemonchak.markupresume.template.MarkupSchema.ClassRule;
+import io.github.dshelemonchak.markupresume.resume.content.Contact;
+import io.github.dshelemonchak.markupresume.resume.content.ContactKind;
+import io.github.dshelemonchak.markupresume.resume.content.Person;
+import io.github.dshelemonchak.markupresume.resume.content.ResumeContent;
+import io.github.dshelemonchak.markupresume.resume.content.Summary;
 import io.github.dshelemonchak.markupresume.template.TemplateLibrary;
 import io.github.dshelemonchak.markupresume.template.TemplateRef;
-import io.github.dshelemonchak.markupresume.template.TemplateStyles;
-import io.github.dshelemonchak.markupresume.template.TemplateVariant;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.function.Consumer;
-import org.jsoup.nodes.DataNode;
-import org.jsoup.nodes.Document;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-/** The same documents as validateResumeDocument in packages/app. */
 @ExtendWith(MockitoExtension.class)
 class ResumeDocumentValidatorTest {
 
-    private static final String REF = "classic@0.0.3";
-
-    private static final MarkupSchema SCHEMA = new MarkupSchema(
-            List.of("p"), Map.of("resume-page", new ClassRule(List.of("main"), List.of(), null, null)));
+    private static final TemplateRef CLASSIC = new TemplateRef("classic", "1.0.0");
 
     private static final String SENT = """
-            <!doctype html><html><head>\
-            <meta name="resume:title" content="CV"><meta name="resume:template" content="classic@0.0.3">\
-            </head><body><main class="resume-page"><p>Hi</main></body></html>""";
+            {
+              "sections": [{"type": "summary", "title": "Summary", "paragraphs": ["Hi"]}],
+              "title": "CV",
+              "template": "classic",
+              "person": {"name": "Alex", "headline": null, "contacts": [
+                {"kind": "EMAIL", "label": "a@example.com", "href": "mailto:a@example.com"},
+                {"kind": "LOCATION", "label": "Lisbon", "href": null}
+              ]}
+            }
+            """;
 
-    /** What the template styles make of it: the document the checks and the canonical form are taken from. */
-    private static final String STYLED =
-            SENT.replace("</head>", "<style id=\"resume-lib\" data-resume-lib=\"classic@0.0.3\">p {}</style></head>");
-
-    @Mock
-    private TemplateStyles templateStyles;
+    private static final ResumeContent PARSED = new ResumeContent(
+            "CV",
+            "classic",
+            new Person(
+                    "Alex",
+                    null,
+                    List.of(
+                            new Contact(ContactKind.EMAIL, "a@example.com", "mailto:a@example.com"),
+                            new Contact(ContactKind.LOCATION, "Lisbon", null))),
+            List.of(new Summary("Summary", List.of("Hi"))));
 
     @Mock
     private TemplateLibrary templateLibrary;
@@ -52,82 +56,135 @@ class ResumeDocumentValidatorTest {
     @InjectMocks
     private ResumeDocumentValidator validator;
 
-    @Test
-    void returnsTheStyledDocumentAsItWillBeStoredAndTheTemplateItNames() {
-        givenTheTemplateStylesDo(document -> {});
-        given(templateLibrary.schema(REF)).willReturn(Optional.of(SCHEMA));
+    @BeforeEach
+    void knowTheClassicTemplate() {
+        lenient().when(templateLibrary.latest("classic")).thenReturn(Optional.of(CLASSIC));
+        lenient().when(templateLibrary.names()).thenReturn(List.of("classic"));
+        lenient()
+                .when(templateLibrary.sections("classic"))
+                .thenReturn(Optional.of(List.of("summary", "skills", "experience")));
+    }
 
+    @Test
+    void returnsTheParsedContentItsCanonicalJsonAndTheLatestTemplate() {
         ResumeDocumentValidation result = validator.validate(SENT);
 
-        // The canonical form of the parse the checks ran on: the unclosed <p> is closed where a browser closes it.
         assertThat(result)
                 .isEqualTo(new ResumeDocumentValidation.Valid(
-                        STYLED.replace("<p>Hi</main>", "<p>Hi</p></main>"), new TemplateRef("classic", "0.0.3")));
+                        PARSED,
+                        "{\"title\":\"CV\",\"template\":\"classic\",\"person\":{\"name\":\"Alex\",\"headline\":null,"
+                                + "\"contacts\":[{\"kind\":\"EMAIL\",\"label\":\"a@example.com\","
+                                + "\"href\":\"mailto:a@example.com\"},{\"kind\":\"LOCATION\",\"label\":\"Lisbon\","
+                                + "\"href\":null}]},\"sections\":[{\"type\":\"summary\",\"title\":\"Summary\","
+                                + "\"paragraphs\":[\"Hi\"]}]}",
+                        CLASSIC));
     }
 
     @Test
-    void checksTheDocumentTheTemplateStylesWentInto() {
-        givenTheTemplateStylesDo(document -> document.selectFirst("main").attr("onclick", "x()"));
-        given(templateLibrary.schema(REF)).willReturn(Optional.of(SCHEMA));
+    void givesTheSameCanonicalJsonBackForItsOwnOutput() {
+        ResumeDocumentValidation.Valid first = (ResumeDocumentValidation.Valid) validator.validate(SENT);
 
-        ResumeDocumentValidation result = validator.validate(SENT);
-
-        assertThat(result)
-                .isEqualTo(new ResumeDocumentValidation.Invalid(
-                        List.of("The onclick attribute on <main> is not allowed.")));
+        assertThat(validator.validate(first.json())).isEqualTo(first);
     }
 
     @Test
-    void wantsTheTemplateNamed() {
-        String untemplated = SENT.replace("<meta name=\"resume:template\" content=\"classic@0.0.3\">", "");
+    void rejectsTextThatIsNotJson() {
+        assertThat(validator.validate("<!doctype html><html></html>"))
+                .isInstanceOfSatisfying(
+                        ResumeDocumentValidation.Invalid.class,
+                        invalid -> assertThat(invalid.problems())
+                                .singleElement()
+                                .asString()
+                                .startsWith("The content is not a CV in the expected JSON shape"));
+    }
 
-        ResumeDocumentValidation result = validator.validate(untemplated);
+    @Test
+    void rejectsJsonCutOffOrFollowedByMore() {
+        assertThat(validator.validate(SENT.substring(0, SENT.length() / 2)))
+                .isInstanceOf(ResumeDocumentValidation.Invalid.class);
+        assertThat(validator.validate(SENT + "{}")).isInstanceOf(ResumeDocumentValidation.Invalid.class);
+    }
 
-        assertThat(result)
+    @Test
+    void rejectsAnUnknownFieldAndAnUnknownSectionType() {
+        assertThat(validator.validate(SENT.replace("\"title\": \"CV\",", "\"title\": \"CV\", \"style\": \"x\",")))
+                .isInstanceOf(ResumeDocumentValidation.Invalid.class);
+        assertThat(validator.validate(SENT.replace("\"type\": \"summary\"", "\"type\": \"awards\"")))
+                .isInstanceOf(ResumeDocumentValidation.Invalid.class);
+    }
+
+    @Test
+    void reportsEveryMissingFieldAtOnce() {
+        String empty = """
+                {"title": " ", "template": "classic", "person": {"name": "", "contacts": [null]}, "sections": []}
+                """;
+
+        assertThat(validator.validate(empty))
                 .isEqualTo(new ResumeDocumentValidation.Invalid(List.of(
-                        "The document must name its template in <meta name=\"resume:template\" " + "content=\"…\">.")));
-        // Nothing to check the markup against, so no schema is read.
-        verify(templateLibrary, never()).schema(any());
+                        "person.contacts[0].<list element> must not be null.",
+                        "person.name must not be blank.",
+                        "title must not be blank.")));
     }
 
     @Test
     void wantsTheTemplateKnown() {
-        String unknown = SENT.replace(REF, "modern@1");
-        given(templateStyles.putStylesInto(any(Document.class), eq(TemplateVariant.VISUAL)))
-                .willReturn(Optional.of(
-                        "Unknown template \"modern@1\" in resume:template; use one of: \"classic@0.0.3\"."));
+        given(templateLibrary.latest("modern")).willReturn(Optional.empty());
 
-        ResumeDocumentValidation result = validator.validate(unknown);
-
-        assertThat(result)
+        assertThat(validator.validate(SENT.replace("\"classic\"", "\"modern\"")))
                 .isEqualTo(new ResumeDocumentValidation.Invalid(
-                        List.of("Unknown template \"modern@1\" in resume:template; use one of: \"classic@0.0.3\".")));
-        verify(templateLibrary, never()).schema(any());
+                        List.of("Unknown template \"modern\"; use one of: classic.")));
     }
 
     @Test
-    void reportsEveryDocumentProblemAtOnce() {
-        String notADocument = "<p>no document</p>";
+    void rejectsASectionTheTemplateDoesNotDeclare() {
+        String withProjects = SENT.replace(
+                "\"sections\": [",
+                "\"sections\": [{\"type\": \"projects\", \"title\": \"Open Source\", \"items\": []}, ");
 
-        ResumeDocumentValidation result = validator.validate(notADocument);
-
-        assertThat(result)
-                .isInstanceOfSatisfying(
-                        ResumeDocumentValidation.Invalid.class,
-                        invalid -> assertThat(invalid.problems()).hasSize(4));
+        assertThat(validator.validate(withProjects))
+                .isEqualTo(new ResumeDocumentValidation.Invalid(List.of(
+                        "sections[0]: the template \"classic\" has no \"projects\" section; it accepts summary, skills,"
+                                + " experience.")));
     }
 
-    private void givenTheTemplateStylesDo(Consumer<Document> alsoDone) {
-        given(templateStyles.putStylesInto(any(Document.class), eq(TemplateVariant.VISUAL)))
-                .willAnswer(call -> {
-                    Document document = call.getArgument(0);
-                    document.head()
-                            .appendElement("style")
-                            .attr("id", "resume-lib")
-                            .attr("data-resume-lib", REF)
-                            .appendChild(new DataNode("p {}"));
-                    alsoDone.accept(document);
-                    return Optional.empty();
-                });
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "EMAIL|tel:+351000",
+                "EMAIL|https://example.com",
+                "PHONE|mailto:a@example.com",
+                "GITHUB|mailto:a@example.com",
+                "WEBSITE|javascript:alert(1)",
+                "WEBSITE|JaVaScRiPt:alert(1)",
+                "WEBSITE| javascript:alert(1)",
+                "LINKEDIN|data:text/html,<script>alert(1)</script>",
+                "TELEGRAM|//evil.example",
+                "LOCATION|https://maps.example"
+            })
+    void rejectsALinkWithASchemeItsKindDoesNotAllow(ContactKind kind, String href) {
+        String sent = SENT.replace(
+                "{\"kind\": \"LOCATION\", \"label\": \"Lisbon\", \"href\": null}",
+                "{\"kind\": \"" + kind + "\", \"label\": \"x\", \"href\": \"" + href.replace("\"", "\\\"") + "\"}");
+
+        assertThat(validator.validate(sent))
+                .isInstanceOfSatisfying(
+                        ResumeDocumentValidation.Invalid.class,
+                        invalid -> assertThat(invalid.problems())
+                                .singleElement()
+                                .asString()
+                                .startsWith("person.contacts[1].href: "));
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = '|',
+            value = {"WEBSITE|https://example.com", "GITHUB|http://github.com/x", "PHONE|tel:+351000"})
+    void letsALinkWithItsKindsSchemeThrough(ContactKind kind, String href) {
+        String sent = SENT.replace(
+                "{\"kind\": \"LOCATION\", \"label\": \"Lisbon\", \"href\": null}",
+                "{\"kind\": \"" + kind + "\", \"label\": \"x\", \"href\": \"" + href + "\"}");
+
+        assertThat(validator.validate(sent)).isInstanceOf(ResumeDocumentValidation.Valid.class);
     }
 }

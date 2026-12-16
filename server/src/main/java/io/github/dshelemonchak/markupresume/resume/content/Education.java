@@ -5,5 +5,4 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
-public record Education(
-        @NotBlank String title, @NotNull @Valid List<School> items) implements Section {}
+public record Education(@NotBlank String title, @NotNull List<@NotNull @Valid School> items) implements Section {}

@@ -195,18 +195,18 @@ public final class HtmlToJsonMigration {
             String[] dates =
                     parseDates(requiredElement(employerHeader.selectFirst("> p.resume-dates"), "an employer's dates"));
             List<Project> projects = article.select("> div.resume-project").stream()
-                    .map(HtmlToJsonMigration::mapProject)
+                    .map(project -> mapProject(project, dates))
                     .toList();
             employers.add(new Employer(name, dates[0], dates[1], projects));
         }
         return employers;
     }
 
-    private static Project mapProject(Element project) {
+    private static Project mapProject(Element project, String[] employerDates) {
         Element projectHeader = requiredElement(project.selectFirst("> div.resume-project-header"), "a project header");
         Element datesElement = projectHeader.selectFirst("> p.resume-dates");
-        String fromDate = "";
-        String toDate = null;
+        String fromDate = employerDates[0];
+        String toDate = employerDates[1];
         if (datesElement != null) {
             String[] dates = parseDates(datesElement);
             fromDate = dates[0];
@@ -226,7 +226,8 @@ public final class HtmlToJsonMigration {
         if (!matcher.matches()) {
             throw new HtmlToJsonMigrationException("Dates \"" + text + "\" must look like \"<from> - <to>\".");
         }
-        return new String[] {matcher.group(1), matcher.group(2)};
+        String toDate = matcher.group(2);
+        return new String[] {matcher.group(1), "Present".equals(toDate) ? null : toDate};
     }
 
     private static HtmlToJsonMigrationException unrecognizedSection(Element child) {

@@ -51,7 +51,7 @@ class ResumeMcpToolsTest {
         given(resumeService.createDocument(any(), anyString(), anyString(), any()))
                 .willReturn(new ResumeLimitReached.TooManyResumes(100));
 
-        assertThat(failureText(tools.createResume("frontend-acme", "<html></html>")))
+        assertThat(failureText(tools.createResume("frontend-acme", "{}")))
                 .isEqualTo("You already have 100 CVs, the maximum; nothing was created. Write to an existing CV with"
                         + " write_resume instead, or tell the user.");
     }
@@ -61,7 +61,7 @@ class ResumeMcpToolsTest {
         given(resumeService.saveDocument(any(), anyString(), anyString(), any()))
                 .willReturn(new ResumeLimitReached.TooManyRevisions(100));
 
-        assertThat(failureText(tools.writeResume("senior-angular", "<html></html>")))
+        assertThat(failureText(tools.writeResume("senior-angular", "{}")))
                 .isEqualTo("CV \"senior-angular\" has reached 100 revisions; no more can be written to it. Nothing"
                         + " was saved. Create a new CV with create_resume to continue, or tell the user.");
     }
@@ -71,9 +71,9 @@ class ResumeMcpToolsTest {
         given(resumeService.saveDocument(any(), anyString(), anyString(), any()))
                 .willReturn(new ResumeLimitReached.StorageFull(50 * 1024 * 1024 - 100, 50 * 1024 * 1024));
 
-        assertThat(failureText(tools.writeResume("senior-angular", "<html></html>")))
+        assertThat(failureText(tools.writeResume("senior-angular", "{}")))
                 .isEqualTo("The user's CVs and their revisions take 51200 KiB of the 51200 KiB allowed, and this"
-                        + " document does not fit. Nothing was saved. Tell the user.");
+                        + " content does not fit. Nothing was saved. Tell the user.");
     }
 
     @Test
@@ -83,10 +83,10 @@ class ResumeMcpToolsTest {
         given(resumeService.saveDocument(any(), anyString(), anyString(), any()))
                 .willReturn(new ResumeLimitReached.Busy(Duration.ofSeconds(5)));
 
-        assertThat(failureText(tools.createResume("frontend-acme", "<html></html>")))
+        assertThat(failureText(tools.createResume("frontend-acme", "{}")))
                 .isEqualTo("Too many writes; nothing was saved. Wait 42 seconds and retry.");
-        assertThat(failureText(tools.writeResume("senior-angular", "<html></html>")))
-                .isEqualTo("The server is busy validating other documents; nothing was saved. Retry in 5 seconds.");
+        assertThat(failureText(tools.writeResume("senior-angular", "{}")))
+                .isEqualTo("The server is busy validating other CVs; nothing was saved. Retry in 5 seconds.");
     }
 
     private static String failureText(CallToolResult result) {

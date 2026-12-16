@@ -2,9 +2,8 @@ package io.github.dshelemonchak.markupresume.resume;
 
 import io.github.dshelemonchak.markupresume.events.ResumeChanged;
 import io.github.dshelemonchak.markupresume.ratelimit.FixedWindowCounter;
-import io.github.dshelemonchak.markupresume.template.MetaTags;
-import io.github.dshelemonchak.markupresume.template.TemplateStyles;
-import io.github.dshelemonchak.markupresume.template.TemplateStylesResult;
+import io.github.dshelemonchak.markupresume.resume.content.ResumeContent;
+import io.github.dshelemonchak.markupresume.resume.content.ResumeContentMapper;
 import io.github.dshelemonchak.markupresume.template.TemplateVariant;
 import io.github.dshelemonchak.markupresume.user.User;
 import jakarta.persistence.EntityManager;
@@ -40,7 +39,7 @@ import org.springframework.transaction.support.TransactionOperations;
 @Transactional(readOnly = true)
 public class ResumeService {
 
-    /** Upper bound for one document, in UTF-8 bytes. Real CVs are tens of kilobytes; this stops runaway output. */
+    /** Upper bound for one CV's content, in UTF-8 bytes. Real CVs are a few kilobytes; this stops runaway output. */
     public static final int MAX_DOCUMENT_BYTES = 256 * 1024;
 
     public static final int MAX_RESUMES_PER_USER = 100;
@@ -54,7 +53,7 @@ public class ResumeService {
 
     private final ResumeRepository resumeRepository;
     private final ResumeRevisionRepository resumeRevisionRepository;
-    private final TemplateStyles templateStyles;
+    private final ResumeRenderer resumeRenderer;
     private final ResumeDocumentValidator validator;
     private final Clock clock;
 
@@ -72,7 +71,7 @@ public class ResumeService {
     ResumeService(
             ResumeRepository resumeRepository,
             ResumeRevisionRepository resumeRevisionRepository,
-            TemplateStyles templateStyles,
+            ResumeRenderer resumeRenderer,
             ResumeDocumentValidator validator,
             Clock clock,
             EntityManager entityManager,
@@ -81,7 +80,7 @@ public class ResumeService {
         this(
                 resumeRepository,
                 resumeRevisionRepository,
-                templateStyles,
+                resumeRenderer,
                 validator,
                 clock,
                 entityManager,
@@ -93,7 +92,7 @@ public class ResumeService {
     ResumeService(
             ResumeRepository resumeRepository,
             ResumeRevisionRepository resumeRevisionRepository,
-            TemplateStyles templateStyles,
+            ResumeRenderer resumeRenderer,
             ResumeDocumentValidator validator,
             Clock clock,
             EntityManager entityManager,
@@ -102,7 +101,7 @@ public class ResumeService {
             Duration waitForValidation) {
         this.resumeRepository = resumeRepository;
         this.resumeRevisionRepository = resumeRevisionRepository;
-        this.templateStyles = templateStyles;
+        this.resumeRenderer = resumeRenderer;
         this.validator = validator;
         this.clock = clock;
         this.entityManager = entityManager;
@@ -147,13 +146,28 @@ public class ResumeService {
         return document(revision.get(), variant);
     }
 
+    public ResumeContentResult readContent(UUID ownerId, String address) {
+        Optional<ResumeAddress> parsed = ResumeAddress.parse(address);
+        if (parsed.isEmpty()) {
+            return new ResumeContentResult.InvalidSlug();
+        }
+        Optional<ResumeRevision> revision = storedRevision(ownerId, parsed.get());
+        if (revision.isEmpty()) {
+            return new ResumeContentResult.NotFound();
+        }
+        return new ResumeContentResult.Found(
+                ResumeContentMapper.JSON.writeValueAsString(contentOf(revision.get())),
+                revision.get().getNumber(),
+                revision.get().getResume().getCurrentRevision().getNumber());
+    }
+
     /**
      * Writes the next revision of an existing CV. "senior-angular" builds on the current revision, and a document
      * identical to it writes nothing. "senior-angular@7" builds on revision 7, which the user asked for, and
      * always writes a new revision.
      */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public ResumeSaveResult saveDocument(UUID ownerId, String address, String html, RevisionAuthor author) {
+    public ResumeSaveResult saveDocument(UUID ownerId, String address, String json, RevisionAuthor author) {
         Optional<Duration> refusedFor = writesPerOwner.countAttempt(ownerId);
         if (refusedFor.isPresent()) {
             return new ResumeLimitReached.RateLimited(refusedFor.get());
@@ -162,8 +176,7 @@ public class ResumeService {
         if (parsed.isEmpty()) {
             return new ResumeRejection.InvalidSlug();
         }
-        Optional<CheckedResumeDocument> checked =
-                checkIncomingDocumentInTurn(parsed.get().slug(), html);
+        Optional<CheckedResumeDocument> checked = checkIncomingDocumentInTurn(json);
         if (checked.isEmpty()) {
             return new ResumeLimitReached.Busy(RETRY_WHEN_BUSY);
         }
@@ -176,12 +189,15 @@ public class ResumeService {
 
     /** Stores a new CV under a new slug, with the same checks as a write; never replaces an existing CV. */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public ResumeCreateResult createDocument(UUID ownerId, String slug, String html, RevisionAuthor author) {
+    public ResumeCreateResult createDocument(UUID ownerId, String slug, String json, RevisionAuthor author) {
         Optional<Duration> refusedFor = writesPerOwner.countAttempt(ownerId);
         if (refusedFor.isPresent()) {
             return new ResumeLimitReached.RateLimited(refusedFor.get());
         }
-        Optional<CheckedResumeDocument> checked = checkIncomingDocumentInTurn(slug, html);
+        if (!ResumeAddress.isSlug(slug)) {
+            return new ResumeRejection.InvalidSlug();
+        }
+        Optional<CheckedResumeDocument> checked = checkIncomingDocumentInTurn(json);
         if (checked.isEmpty()) {
             return new ResumeLimitReached.Busy(RETRY_WHEN_BUSY);
         }
@@ -262,7 +278,7 @@ public class ResumeService {
         }
         Resume resume = found.get();
         ResumeRevision current = resume.getCurrentRevision();
-        if (address.number().isEmpty() && current.getHtml().equals(ready.html())) {
+        if (address.number().isEmpty() && contentOf(current).equals(ready.content())) {
             return new ResumeSaveResult.Unchanged();
         }
         Optional<ResumeRevision> base = address.number().isPresent()
@@ -280,9 +296,9 @@ public class ResumeService {
         if (storageFull.isPresent()) {
             return storageFull.get();
         }
-        ResumeRevision written = new ResumeRevision(resume, number, base.get(), author, ready.html(), ready.template());
+        ResumeRevision written = new ResumeRevision(resume, number, base.get(), author, ready.json(), ready.template());
         entityManager.persist(written);
-        resume.takeAsCurrent(written, ready.title(), clock.instant());
+        resume.takeAsCurrent(written, ready.content().title(), clock.instant());
         changes.publishEvent(new ResumeChanged(ownerId));
         return new ResumeSaveResult.Saved(
                 address.slug(), number, base.get().getNumber(), base.get().getNumber() == current.getNumber());
@@ -302,11 +318,11 @@ public class ResumeService {
             return storageFull.get();
         }
         Instant now = clock.instant();
-        Resume resume = new Resume(owner, slug, ready.title(), now);
-        ResumeRevision first = new ResumeRevision(resume, 1, null, author, ready.html(), ready.template());
+        Resume resume = new Resume(owner, slug, ready.content().title(), now);
+        ResumeRevision first = new ResumeRevision(resume, 1, null, author, ready.json(), ready.template());
         // The CV row is written first and points at a revision that is not there yet, which the foreign key
         // allows until the transaction commits (ADR-0025).
-        resume.takeAsCurrent(first, ready.title(), now);
+        resume.takeAsCurrent(first, ready.content().title(), now);
         entityManager.persist(resume);
         entityManager.persist(first);
         changes.publishEvent(new ResumeChanged(ownerId));
@@ -315,13 +331,13 @@ public class ResumeService {
 
     private Optional<ResumeLimitReached.StorageFull> storageFullFor(UUID ownerId, CheckedResumeDocument.Ready ready) {
         long used = resumeRepository.sumDocumentBytesByOwnerId(ownerId);
-        if (used + ready.html().getBytes(StandardCharsets.UTF_8).length > MAX_STORAGE_BYTES_PER_USER) {
+        if (used + ready.json().getBytes(StandardCharsets.UTF_8).length > MAX_STORAGE_BYTES_PER_USER) {
             return Optional.of(new ResumeLimitReached.StorageFull(used, MAX_STORAGE_BYTES_PER_USER));
         }
         return Optional.empty();
     }
 
-    private Optional<CheckedResumeDocument> checkIncomingDocumentInTurn(String slug, String html) {
+    private Optional<CheckedResumeDocument> checkIncomingDocumentInTurn(String json) {
         try {
             if (!validationTurns.tryAcquire(waitForValidation.toMillis(), TimeUnit.MILLISECONDS)) {
                 return Optional.empty();
@@ -331,28 +347,21 @@ public class ResumeService {
             return Optional.empty();
         }
         try {
-            return Optional.of(checkIncomingDocument(slug, html));
+            return Optional.of(checkIncomingDocument(json));
         } finally {
             validationTurns.release();
         }
     }
 
-    private CheckedResumeDocument checkIncomingDocument(String slug, String html) {
-        if (!ResumeAddress.isSlug(slug)) {
-            return new ResumeRejection.InvalidSlug();
-        }
-        int bytes = html.getBytes(StandardCharsets.UTF_8).length;
+    private CheckedResumeDocument checkIncomingDocument(String json) {
+        int bytes = json.getBytes(StandardCharsets.UTF_8).length;
         if (bytes > MAX_DOCUMENT_BYTES) {
             return new ResumeRejection.TooLarge(bytes, MAX_DOCUMENT_BYTES);
         }
-        return switch (validator.validate(html)) {
+        return switch (validator.validate(json)) {
             case ResumeDocumentValidation.Invalid invalid -> new ResumeRejection.InvalidDocument(invalid.problems());
-            // The boundary requires resume:title, so the fallback to the slug never shows in practice.
             case ResumeDocumentValidation.Valid valid ->
-                new CheckedResumeDocument.Ready(
-                        valid.html(),
-                        valid.template(),
-                        MetaTags.read(valid.html(), "resume:title").orElse(slug));
+                new CheckedResumeDocument.Ready(valid.content(), valid.json(), valid.template());
         };
     }
 
@@ -367,18 +376,21 @@ public class ResumeService {
     }
 
     /**
-     * Storage holds the visual version, which is answered as it is. The ATS version is the same document restyled
-     * for this request (ADR-0005) and is never stored.
+     * Storage holds the content only; both versions are rendered from it for this request (ADR-0005, ADR-0031) and
+     * neither is stored.
      */
     private ResumeDocumentResult document(ResumeRevision stored, TemplateVariant variant) {
         int number = stored.getNumber();
         int current = stored.getResume().getCurrentRevision().getNumber();
-        if (variant == TemplateVariant.VISUAL) {
-            return new ResumeDocumentResult.Found(stored.getHtml(), number, current);
+        try {
+            return new ResumeDocumentResult.Found(
+                    resumeRenderer.render(contentOf(stored), variant).html(), number, current);
+        } catch (IllegalArgumentException | IllegalStateException unrenderable) {
+            return new ResumeDocumentResult.NoVariant(unrenderable.getMessage());
         }
-        return switch (templateStyles.styled(stored.getHtml(), variant)) {
-            case TemplateStylesResult.Styled styled -> new ResumeDocumentResult.Found(styled.html(), number, current);
-            case TemplateStylesResult.Problem problem -> new ResumeDocumentResult.NoVariant(problem.problem());
-        };
+    }
+
+    private static ResumeContent contentOf(ResumeRevision revision) {
+        return ResumeContentMapper.JSON.readValue(revision.getContent(), ResumeContent.class);
     }
 }

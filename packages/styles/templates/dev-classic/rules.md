@@ -1,141 +1,68 @@
-# Template "dev-classic" (version 0.0.2)
+# Template "dev-classic" (version 1.0.0)
 
 The "classic" design with a section for developers' own projects: name and headline, a summary across the page, then
-a narrow sidebar (contacts, skills, education, languages) next to the main column (experience, then open source). The design comes from the template; the document only holds
-content and the class names below.
+a narrow sidebar (contacts, skills, education, languages) next to the main column (experience, then open source). A CV is JSON content; Markup Résumé renders the page from it with
+this template, so the layout and styles come from the template and the content only holds text.
 
-## The document
+## The content
 
-- `<head>` keeps `<meta charset="utf-8">`, `<title>`, `<meta name="resume:title">` and
-  `<meta name="resume:template" content="dev-classic@0.0.2">`.
-- Do not write CSS. Markup Résumé inserts the template's styles as `<style id="resume-lib">` on every save; send it back
-  unchanged or leave it out. No `style` attributes, scripts, images or external resources.
+- One JSON object: `title`, `template` (`"dev-classic"`), `person` and `sections`, as in the example at the end. Send
+  only the fields shown there; an unknown field, an unknown section type or a missing required field is rejected,
+  and the error lists each problem to fix.
+- `title` names the CV in the Markup Résumé viewer; it is not printed on the page.
+- No HTML, CSS or `style` anywhere: every value is plain text.
 - The CV must fit one A4 page; see Page limits at the end for the sizes and what to cut.
-- Use only the classes listed here, on the elements and in the nesting shown. Sections may be left out; their
-  order inside a column may change.
-- Markup Résumé checks the markup on every save: an unknown class, a class on the wrong element or in the wrong place,
-  or anything outside the page is rejected, and the error lists each problem to fix.
-- Elements without a class: only `p`, `ul`, `li`, `a`, `strong`, `time`, `h3` and `span`, as in the blocks below.
-  Links go to `https://`, `mailto:` or `tel:` addresses.
 
-## Structure
+## Sections
 
-```
-main.resume-page
-├── header.resume-header
-│   ├── h1.resume-name                      full name
-│   └── p.resume-headline                   "Role · Location · Remote"
-├── section.resume-summary                  h2.resume-summary-header, then one or more p
-└── div.resume-columns
-    ├── aside.resume-sidebar
-    │   ├── section.resume-contacts         h2.resume-contacts-header, then ul.resume-contact-list
-    │   ├── section.resume-skills           h2.resume-skills-header, then div.resume-skill-group …
-    │   ├── section.resume-education        h2.resume-education-header, then article.resume-school …
-    │   └── section.resume-languages        h2.resume-languages-header, then ul.resume-language-list
-    └── div.resume-main
-        ├── section.resume-experience       h2.resume-experience-header, then article.resume-employer …
-        └── section.resume-projects         h2.resume-projects-header, then article.resume-employer …
-```
+Section types: `summary`, `skills`, `education`, `experience`, `projects`, `languages`.
 
-Every section starts with its heading: an `<h2>` with the section's own header class, e.g.
-`<h2 class="resume-skills-header">Skills</h2>`. Its text is the section title.
+Each entry of `sections` has a `type` and a `title`, the heading printed above it. `summary` goes across the page;
+`skills`, `education` and `languages` go into the sidebar, `experience` and `projects` into the main column. Within a column the
+sections print in the order of the array. Sections may be left out.
 
 ## Blocks
 
-**Contacts** — one `li.resume-contact` per contact, with exactly one kind class that picks the icon, and a link:
+**Person** — `name`, `headline` (`"Role · Location · Remote"`, may be `null`) and `contacts`, printed at the top of
+the sidebar under a fixed "Contacts" heading. Each contact has a `kind`, which picks the icon, a `label` and an
+`href`:
 
-```html
-<li class="resume-contact resume-contact-email"><a href="mailto:name@example.com">name@example.com</a></li>
+```json
+{ "kind": "EMAIL", "label": "name@example.com", "href": "mailto:name@example.com" }
 ```
 
-Kinds: `resume-contact-email`, `resume-contact-phone`, `resume-contact-linkedin`, `resume-contact-github`, `resume-contact-telegram`,
-`resume-contact-website`, `resume-contact-location` (location: plain text in a `<span>` instead of a link). Show web
-links without `https://`.
+Kinds: `EMAIL` (`href` starts with `mailto:`), `PHONE` (`tel:`), `LINKEDIN`, `GITHUB`, `TELEGRAM`, `WEBSITE`
+(`https://` or `http://`), and `LOCATION`, which is plain text with no `href`. Show web links in `label` without
+`https://`.
 
-**Skills** — groups of a `<h3>` title and a bulleted list. Wrap the skills that matter most for the vacancy in
-`<strong>`.
+**Summary** — `paragraphs`, one string per paragraph.
 
-```html
-<div class="resume-skill-group">
-  <h3>Frontend</h3>
-  <ul class="resume-skill-list">
-    <li><strong>Angular</strong></li>
-    <li>RxJS</li>
-  </ul>
-</div>
-```
+**Skills** — `items`, groups of a `heading` and a list of `skills`, each printed as one bullet. Mark the skills that
+matter most for the vacancy bold with `**…**`.
 
-**Education** — one `article.resume-school` per institution, one `div.resume-degree` per degree, newest first:
+**Education** — `items`, one school per institution with its `name` and `degrees`, newest first; each degree has
+`fromDate`, `toDate` and `degreeName`.
 
-```html
-<article class="resume-school">
-  <h3 class="resume-school-name">University name</h3>
-  <div class="resume-degree">
-    <p class="resume-dates">
-      <time datetime="2014-09">September 2014</time> - <time datetime="2016-06">June 2016</time>
-    </p>
-    <p class="resume-degree-name">Master's degree, Computer Science</p>
-  </div>
-</article>
-```
+**Experience** — `items`, one employer per company with its `name`, `fromDate`, `toDate` and `projects`, newest
+first; each project is a role or project there, with `fromDate`, `toDate`, `role`, `domain` (`"Industry · Product"`,
+may be `null`) and `achievements`. Each achievement is one string, starting with a short bold lead that ends with a
+colon: `"**Lead:** what was done and its result."`
 
-**Experience** — one `article.resume-employer` per employer, one `div.resume-project` per role or project there, newest
-first. Each achievement is one `<li>`, starting with a short bold lead that ends with a colon:
+**Open source** — a `projects` section, after the experience: your own projects, kept apart from employment so
+applicant tracking systems do not read them as a job. Its `items` are shaped like employers: the project and its
+link in `name`, the dates once in `fromDate` and `toDate`, and one entry in `projects` with your `role` (e.g.
+`"Creator & Maintainer"`), what it is in `domain` and the `achievements`. That entry's own dates are not printed;
+repeat the project's.
 
-```html
-<article class="resume-employer">
-  <div class="resume-employer-header">
-    <h3 class="resume-employer-name">Company - remote</h3>
-    <p class="resume-dates"><time datetime="2019-03">March 2019</time> - Present</p>
-  </div>
-  <div class="resume-project">
-    <div class="resume-project-header">
-      <p class="resume-dates"><time datetime="2021-05">May 2021</time> - Present</p>
-      <h4 class="resume-role">Senior Frontend Engineer</h4>
-      <p class="resume-domain">Industry · Product</p>
-    </div>
-    <ul class="resume-achievements">
-      <li><strong>Lead:</strong> what was done and its result.</li>
-    </ul>
-  </div>
-</article>
-```
-
-**Open source** — `section.resume-projects`, after the experience: your own projects, kept apart from employment so
-applicant tracking systems do not read them as a job. Each project is an `article.resume-employer` like an employer:
-the project and its link in `h3.resume-employer-name`, your role (e.g. "Creator & Maintainer") in `h4.resume-role`,
-what it is in `p.resume-domain`. Give the dates once, in the employer header.
-
-```html
-<section class="resume-projects">
-  <h2 class="resume-projects-header">Open Source</h2>
-  <article class="resume-employer">
-    <div class="resume-employer-header">
-      <h3 class="resume-employer-name">Project name - github.com/you/project</h3>
-      <p class="resume-dates"><time datetime="2026-10">October 2026</time> - Present</p>
-    </div>
-    <div class="resume-project">
-      <div class="resume-project-header">
-        <h4 class="resume-role">Creator &amp; Maintainer</h4>
-        <p class="resume-domain">What it is · Stack</p>
-      </div>
-      <ul class="resume-achievements">
-        <li><strong>Lead:</strong> what was done.</li>
-      </ul>
-    </div>
-  </article>
-</section>
-```
-
-**Languages** — `ul.resume-language-list`, one `<li>` per language: `English (C1)`.
+**Languages** — `items`, one string per language: `"English (C1)"`.
 
 ## Text
 
-- Dates: full month name and year, joined by `" - "`; `Present` for ongoing work. Each date in
-  `<time datetime="YYYY-MM">`.
+- Dates: full month name and year, `"March 2019"`. `toDate` is `null` for ongoing work, printed as "Present".
 - Plain text only: no emoji, icon characters or decorative symbols; `·` separates parts of the headline and
   domain lines.
-- `<strong>` is the only inline emphasis.
+- `**double asterisks**` around a phrase make it bold, in summary paragraphs, skills and achievements; it is the
+  only inline emphasis.
 
 ## Page limits
 
@@ -162,7 +89,7 @@ Keep about 60 px spare.
 **Sidebar blocks**
 
 - Contacts: 36 + 28 per contact − 8 px.
-- Skills: 37 px + per group 20 (title) + 20 per list item, 20 between groups. Several skills may share one `<li>`
+- Skills: 37 px + per group 20 (heading) + 20 per skill, 20 between groups. Several skills may share one string
   (see below): that costs 20 px, not 20 px per skill.
 - Education: 36 px + per school 17 + per degree 59 (one line of degree name; 20 more per extra line).
 - Languages: 36 + 28 per language − 8 px.
@@ -170,21 +97,21 @@ Keep about 60 px spare.
 
 **Main column blocks**
 
-- Section heading, for experience and for open source: 51 px (`<h2>` and the gap under it).
+- Section heading, for experience and for open source: 51 px (the heading and the gap under it).
 - Employer: 34 px header + 31 + its projects. A project costs 73 px + 20 per line of achievements; 23 px between
   projects, 29 px between employers. An achievement of 150 characters takes two lines, 40 px.
-- An open-source project is an employer block: the same costs.
 - An employer with one project and four two-line achievements: 34 + 31 + 73 + 160 = 298 px.
+- An open-source project is an employer block: the same costs.
 
 ## When it does not fit
 
-Never shrink fonts, spacing or margins and never write CSS or `style` attributes: the template fixes them. Cut content.
-Take these steps in order, and stop as soon as the budget fits:
+Never shrink fonts, spacing or margins: the template fixes them, and the content has no way to change them. Cut
+content. Take these steps in order, and stop as soon as the budget fits:
 
-1. **Merge skills.** One `<li>` per group of related skills, separated by commas, instead of one `<li>` per skill:
-   `<li><strong>Angular</strong>, TypeScript, RxJS, Signals</li>` is 20 px; four items on their own lines are 80 px.
-   Fill a line to about 38 characters, and fold small groups into one: a group costs 40 px before its first skill
-   (title and gap). Keep `<strong>` on the skills the vacancy asks for.
+1. **Merge skills.** One string per group of related skills, separated by commas, instead of one string per skill:
+   `"**Angular**, TypeScript, RxJS, Signals"` is 20 px; four skills on their own lines are 80 px. Fill a line to
+   about 38 characters, and fold small groups into one: a group costs 40 px before its first skill (heading and
+   gap). Keep the skills the vacancy asks for bold.
 2. **Shorten achievements** to one line, 75 characters, each with its result. Drop the second sentence first.
 3. **Remove the least relevant content**, from the least important up: minor skills (the ones the vacancy does not
    mention), the weakest achievements of recent roles (keep 3 to 5 per role), all but one or two achievements of

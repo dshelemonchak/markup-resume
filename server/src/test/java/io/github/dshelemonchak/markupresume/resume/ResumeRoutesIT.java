@@ -37,9 +37,9 @@ class ResumeRoutesIT {
     private static final String TOKEN = "A".repeat(43);
     private static final Instant CHANGED_AT = Instant.parse("2026-11-02T10:00:00.123Z");
 
-    private static String document(String template) {
-        return "<!doctype html>\n<html>\n  <head>\n    <meta name=\"resume:template\" content=\"" + template
-                + "\" />\n  </head>\n  <body>CV</body>\n</html>\n";
+    private static String content(String template, String name) {
+        return "{\"title\":\"CV\",\"template\":\"" + template + "\",\"person\":{\"name\":\"" + name
+                + "\",\"headline\":null,\"contacts\":[]},\"sections\":[]}";
     }
 
     @LocalServerPort
@@ -68,7 +68,7 @@ class ResumeRoutesIT {
 
     @Test
     void listsTheUsersCvs() throws Exception {
-        createResume("senior-angular", "Senior Angular", document("classic@0.0.4"));
+        createResume("senior-angular", "Senior Angular", content("classic", "Alex"));
 
         HttpResponse<String> response = get("/api/v1/resumes");
 
@@ -80,7 +80,7 @@ class ResumeRoutesIT {
 
     @Test
     void listsTheTagsOfACvInEnumOrder() throws Exception {
-        createResume("senior-angular", "Senior Angular", document("classic@0.0.4"));
+        createResume("senior-angular", "Senior Angular", content("classic", "Alex"));
         jdbc.update("insert into resume_tags (resume_id, tag) select id, 'fullstack' from resumes");
         jdbc.update("insert into resume_tags (resume_id, tag) select id, 'angular' from resumes");
 
@@ -89,7 +89,7 @@ class ResumeRoutesIT {
 
     @Test
     void servesADocumentAsSandboxedUncachedHtml() throws Exception {
-        createResume("senior-angular", "Senior Angular", document("classic@0.0.4"));
+        createResume("senior-angular", "Senior Angular", content("classic", "Alex"));
 
         HttpResponse<String> response = get("/api/v1/resumes/senior-angular/document");
 
@@ -98,35 +98,39 @@ class ResumeRoutesIT {
         assertThat(response.headers().firstValue("Content-Security-Policy"))
                 .hasValue(ResumeControllerTest.DOCUMENT_POLICY);
         assertThat(response.headers().firstValue("Cache-Control")).hasValue("no-store");
-        assertThat(response.body()).isEqualTo(document("classic@0.0.4"));
+        assertThat(response.body()).contains("<h1 class=\"resume-name\">Alex</h1>");
+        assertThat(response.body()).contains("<style id=\"resume-lib\" data-resume-lib=\"classic@1.0.0\">");
     }
 
     @Test
-    void servesTheSameDocumentRestyledAsAtsWithoutChangingWhatIsStored() throws Exception {
-        createResume("senior-angular", "Senior Angular", document("classic@0.0.4"));
+    void rendersTheAtsVersionFromTheSameStoredContent() throws Exception {
+        createResume("senior-angular", "Senior Angular", content("classic", "Alex"));
 
         HttpResponse<String> ats = get("/api/v1/resumes/senior-angular/document?mode=ats");
 
         assertThat(ats.statusCode()).isEqualTo(200);
-        assertThat(ats.body()).contains("<style id=\"resume-lib\" data-resume-lib=\"classic@0.0.4\">");
-        assertThat(ats.body()).contains("<body>CV</body>");
-        assertThat(get("/api/v1/resumes/senior-angular/document").body()).isEqualTo(document("classic@0.0.4"));
+        assertThat(ats.body()).contains("<style id=\"resume-lib\" data-resume-lib=\"classic@1.0.0\">");
+        assertThat(ats.body()).contains("<h1 class=\"resume-name\">Alex</h1>");
+        assertThat(ats.body())
+                .isNotEqualTo(get("/api/v1/resumes/senior-angular/document").body());
     }
 
     @Test
     void servesTheRevisionTheSlugNames() throws Exception {
-        UUID resumeId = createResume("senior-angular", "Senior Angular", document("classic@0.0.4"));
+        UUID resumeId = createResume("senior-angular", "Senior Angular", content("classic", "Alex"));
         UUID revisionId = UUID.randomUUID();
-        insertRevision(revisionId, resumeId, 2, "<html>second</html>");
+        insertRevision(revisionId, resumeId, 2, content("classic", "Sam"));
         jdbc.update("update resumes set current_revision_id = ? where id = ?", revisionId, resumeId);
 
-        assertThat(get("/api/v1/resumes/senior-angular@1/document").body()).isEqualTo(document("classic@0.0.4"));
-        assertThat(get("/api/v1/resumes/senior-angular/document").body()).isEqualTo("<html>second</html>");
+        assertThat(get("/api/v1/resumes/senior-angular@1/document").body())
+                .contains("<h1 class=\"resume-name\">Alex</h1>");
+        assertThat(get("/api/v1/resumes/senior-angular/document").body())
+                .contains("<h1 class=\"resume-name\">Sam</h1>");
     }
 
     @Test
-    void refusesTheAtsVersionOfADocumentWhoseTemplateIsUnknown() throws Exception {
-        createResume("senior-angular", "Senior Angular", document("modern@9.9.9"));
+    void refusesTheAtsVersionOfAContentWhoseTemplateIsUnknown() throws Exception {
+        createResume("senior-angular", "Senior Angular", content("modern", "Alex"));
 
         HttpResponse<String> response = get("/api/v1/resumes/senior-angular/document?mode=ats");
 
@@ -144,7 +148,7 @@ class ResumeRoutesIT {
 
     @Test
     void pinsAndUnpinsACv() throws Exception {
-        createResume("senior-angular", "Senior Angular", document("classic@0.0.4"));
+        createResume("senior-angular", "Senior Angular", content("classic", "Alex"));
 
         HttpResponse<String> pinned = post("/api/v1/resumes/senior-angular/pin");
 
@@ -179,7 +183,7 @@ class ResumeRoutesIT {
     }
 
     /** A CV with its first revision, in one transaction: the CV points at a revision that is written after it. */
-    private UUID createResume(String slug, String title, String html) {
+    private UUID createResume(String slug, String title, String json) {
         UUID resumeId = UUID.randomUUID();
         UUID revisionId = UUID.randomUUID();
         new TransactionTemplate(transactions).executeWithoutResult(status -> {
@@ -187,16 +191,16 @@ class ResumeRoutesIT {
                     insert into resumes (id, owner_id, slug, title, current_revision_id, updated_at)
                     values (?, ?, ?, ?, ?, ?)
                     """, resumeId, alex, slug, title, revisionId, Timestamp.from(CHANGED_AT));
-            insertRevision(revisionId, resumeId, 1, html);
+            insertRevision(revisionId, resumeId, 1, json);
         });
         return resumeId;
     }
 
-    private void insertRevision(UUID revisionId, UUID resumeId, int number, String html) {
+    private void insertRevision(UUID revisionId, UUID resumeId, int number, String json) {
         jdbc.update("""
-                insert into resume_revisions (id, resume_id, number, author, kind, html, template_name,
-                    template_version)
-                values (?, ?, ?, 'system', 'write', ?, 'classic', '0.0.4')
-                """, revisionId, resumeId, number, html);
+                insert into resume_revisions (id, resume_id, number, author, kind, content, content_bytes,
+                    template_name, template_version)
+                values (?, ?, ?, 'system', 'write', ?::jsonb, octet_length(?), 'classic', '1.0.0')
+                """, revisionId, resumeId, number, json, json);
     }
 }

@@ -9,4 +9,4 @@ public record ResumeContent(
         @NotBlank String title,
         @NotBlank String template,
         @NotNull @Valid Person person,
-        @NotNull @Valid List<Section> sections) {}
+        @NotNull List<@NotNull @Valid Section> sections) {}

@@ -2,7 +2,7 @@ package io.github.dshelemonchak.markupresume.template;
 
 import java.util.Optional;
 
-/** The template a document names in {@code resume:template}: "classic@0.0.4" split at the last "@". */
+/** A template and its version, "classic@1.0.0" split at the last "@". */
 public record TemplateRef(String name, String version) {
 
     /** The reference as a document carries it, or none when it is not in that form. */
