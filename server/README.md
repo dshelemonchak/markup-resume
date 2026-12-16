@@ -37,11 +37,11 @@ A package per feature, as a Spring application is usually laid out: the entity, 
 - `signin` — sign-in with GitHub on Spring Security's `oauth2Login`, without an HttpSession: the state and the PKCE
   code verifier live in short-lived cookies (`CookieAuthorizationRequestRepository`), and `GitHubSignIn` checks the allowlist, starts the
   session and sets its cookie; `SignOutController` ends it.
-- `resume` — the CVs and their revisions (`@Entity` each), their repositories, `ResumeService`, the routes that
-  list CVs, serve one document and pin one, and the validation boundary every write goes through
-  (`ResumeDocumentValidator`, `MarkupCheck`).
-- `template` — the style library's template CSS (`TemplateLibrary`) and `TemplateStyles`, which puts it into a
-  document and builds the ATS copy (ADR-0005).
+- `resume` — the CVs and their revisions (`@Entity` each, storing JSON content), their repositories,
+  `ResumeService`, the routes that list CVs, serve one document and pin one, the validation boundary every write
+  goes through (`ResumeDocumentValidator`), and `ResumeRenderer`, which renders the JSON to HTML with Thymeleaf and
+  builds the ATS copy.
+- `template` — the style library's templates (`TemplateLibrary`): each one's Thymeleaf markup, CSS and rules.
 - `pdf` — PDF export: `ChromePdfRenderer` drives one headless Chromium per export over the DevTools protocol
   (`ChromeDevTools`, on the JDK's WebSocket), `PopplerPdfInspector` reads the PDF back, `PdfCheck` compares it with
   the page, and `PdfExportService` and the route tie them together.
