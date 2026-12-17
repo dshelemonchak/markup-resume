@@ -4,7 +4,6 @@ import { Router, type CanActivateFn } from '@angular/router';
 import { filter, map, take } from 'rxjs';
 import { ResumeApi } from './resume-api';
 
-/** Lets a signed-in user through once the current user is known; a signed-out one goes to the landing page. */
 export const signedInGuard: CanActivateFn = () => {
   const api = inject(ResumeApi);
   const router = inject(Router);

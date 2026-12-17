@@ -5,7 +5,7 @@ import { DummyMark } from '../../ui/dummy-mark/dummy-mark';
 import { APPLICATION_STATUSES, type Application } from '../application';
 import { ApplicationStatusChip } from '../application-status-chip/application-status-chip';
 
-/** t(applications.details.stack) t(applications.details.salary) t(applications.details.employment) t(applications.details.nextStep) */
+/** t(applications.details.stack) t(applications.details.salary) t(applications.details.employment) t(applications.details.nextStep) t(applications.details.comment) */
 
 let nextId = 0;
 

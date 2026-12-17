@@ -54,9 +54,3 @@ th {
     display: none;
   }
 }
-
-@include media-breakpoint-down(xxl) {
-  .xxl-only {
-    display: none;
-  }
-}
