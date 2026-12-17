@@ -3,6 +3,8 @@ package io.github.dshelemonchak.markupresume.events;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.dshelemonchak.markupresume.application.ApplicationDraft;
+import io.github.dshelemonchak.markupresume.application.ApplicationService;
 import io.github.dshelemonchak.markupresume.session.SessionAuthenticationFilter;
 import io.github.dshelemonchak.markupresume.session.SessionTokens;
 import java.io.BufferedReader;
@@ -55,10 +57,14 @@ class EventStreamIT {
     @Autowired
     PlatformTransactionManager transactions;
 
+    @Autowired
+    ApplicationService applicationService;
+
     private final List<BufferedReader> openStreams = new ArrayList<>();
 
     @BeforeEach
     void twoUsersWithACvEach() {
+        jdbc.update("delete from applications");
         jdbc.update("delete from resumes");
         jdbc.update("delete from users");
         signIn("Alex", ALEX_TOKEN, "senior-angular");
@@ -98,6 +104,26 @@ class EventStreamIT {
 
         // Bob has his change, so it has been sent: whatever Alex's stream holds now is all it is going to get.
         assertThat(nextEvent(bobStream)).isEqualTo("resume-changed");
+        assertThat(alexStream.ready()).isFalse();
+    }
+
+    @Test
+    void sendsAChangeOnlyToTheOwnerOfImportedApplications() throws Exception {
+        BufferedReader alexStream = openStream(ALEX_TOKEN);
+        BufferedReader bobStream = openStream(BOB_TOKEN);
+        assertThat(nextEvent(alexStream)).isEqualTo("ready");
+        assertThat(nextEvent(bobStream)).isEqualTo("ready");
+        UUID alex = jdbc.queryForObject("select id from users where name = 'Alex'", UUID.class);
+        UUID bob = jdbc.queryForObject("select id from users where name = 'Bob'", UUID.class);
+        ApplicationDraft row = new ApplicationDraft(
+                "Acme", "Dev", null, null, "2026-03-05", null, null, null, null, null, null, null, null);
+
+        applicationService.importApplications(alex, List.of(row));
+        assertThat(nextEvent(alexStream)).isEqualTo("applications-changed");
+
+        applicationService.importApplications(alex, List.of(row));
+        applicationService.importApplications(bob, List.of(row));
+        assertThat(nextEvent(bobStream)).isEqualTo("applications-changed");
         assertThat(alexStream.ready()).isFalse();
     }
 

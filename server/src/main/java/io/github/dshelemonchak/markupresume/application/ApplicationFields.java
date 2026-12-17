@@ -60,11 +60,30 @@ record ApplicationFields(
         return canBeMatchedByKey()
                 && sameCompanyAs(row)
                 && Objects.equals(normalized(position), normalized(row.position()))
-                && row.appliedAt() != null
+                && sameDayAs(row.appliedAt());
+    }
+
+    boolean providedFieldsMatch(ApplicationRow row) {
+        return sameCompanyAs(row)
+                && (position == null || Objects.equals(normalized(position), normalized(row.position())))
+                && (appliedAt == null || sameDayAs(row.appliedAt()))
+                && (vacancyUrl == null || vacancyUrl.equals(row.vacancyUrl()))
+                && (status == null || status == row.status())
+                && (stack == null || stack.equals(row.stack()))
+                && (salaryText == null || salaryText.equals(row.salaryText()))
+                && (employmentNote == null || employmentNote.equals(row.employmentNote()))
+                && (nextStep == null || nextStep.equals(row.nextStep()))
+                && (comment == null || comment.equals(row.comment()))
+                && (hasLetter == null || hasLetter == row.hasLetter())
+                && (sentRevision == null || sentRevision.equals(row.sentRevision()));
+    }
+
+    private boolean sameDayAs(Instant other) {
+        return other != null
                 && appliedAt
                         .atOffset(ZoneOffset.UTC)
                         .toLocalDate()
-                        .equals(row.appliedAt().atOffset(ZoneOffset.UTC).toLocalDate());
+                        .equals(other.atOffset(ZoneOffset.UTC).toLocalDate());
     }
 
     boolean sameContentAs(ApplicationRow row) {

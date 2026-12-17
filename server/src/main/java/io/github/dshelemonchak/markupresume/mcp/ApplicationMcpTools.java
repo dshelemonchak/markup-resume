@@ -30,8 +30,10 @@ public class ApplicationMcpTools {
             description = "Lists the user's job applications in Markup Résumé, newest application date first. Each"
                     + " entry has its id (use it as resolution.id in import_applications), company, position,"
                     + " vacancyUrl, status (saved, applied, interview, offer, rejected, noReply), sentRevision (the CV"
-                    + " revision that was sent, as slug@number, when known), appliedAt, stack, salaryText,"
-                    + " employmentNote, nextStep, comment and hasLetter. Applications are independent of any CV.",
+                    + " revision that was sent, as slug@number, when known), appliedAt, updatedAt, stack, salaryText,"
+                    + " employmentNote, nextStep, comment and hasLetter. appliedAt and updatedAt come back as ISO"
+                    + " timestamps (e.g. 2026-12-01T00:00:00.000Z) while import_applications takes yyyy-MM-dd: use the"
+                    + " date part. Applications are independent of any CV.",
             annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
     public ApplicationList listApplications() {
         return new ApplicationList(applicationService.list(caller().id()).stream()
@@ -44,19 +46,28 @@ public class ApplicationMcpTools {
             title = "Import applications",
             description = "Adds job applications to Markup Résumé, up to " + ApplicationService.MAX_ROWS_PER_IMPORT
                     + " rows per call and " + ApplicationService.MAX_APPLICATIONS_PER_USER + " per user. Only company"
-                    + " is required. status is one of saved, applied, interview, offer, rejected, noReply (default"
-                    + " saved). appliedAt is yyyy-MM-dd, or MM-dd for the current year; a future date is rejected."
-                    + " sentRevision is slug@number of an existing CV revision. A row counts as already stored when"
-                    + " company, position and the day of appliedAt match a stored application (case and surrounding"
-                    + " spaces ignored). Per row the answer is: created (written); unchanged (already stored with the"
-                    + " same fields, nothing written); conflict (stored with different fields: both versions and the"
-                    + " stored id are returned, nothing written); ambiguous (position or appliedAt is missing and the"
-                    + " company is already stored: the stored rows are returned, nothing written). Ask the user what to"
-                    + " do with each conflict or ambiguous row, then call again with only those rows, each with a"
-                    + " resolution: {action: update, id: <stored id>} overwrites the given fields of that application,"
-                    + " {action: skip} drops the row, {action: createAnyway} adds it as a new application. All-or-nothing"
-                    + " validation: if any row is invalid, nothing is written and every problem is listed. The whole"
-                    + " call is one transaction.",
+                    + " is required. status must be exactly one of saved, applied, interview, offer, rejected, noReply"
+                    + " (default saved); anything else rejects the call. appliedAt is yyyy-MM-dd, or MM-dd for the"
+                    + " current year; a future date is rejected. sentRevision is slug@number of an existing CV"
+                    + " revision. A row counts as already stored when company, position and the day of appliedAt match"
+                    + " a stored application (case and surrounding spaces ignored). Per row the answer is one of:"
+                    + " created (written); unchanged (already stored with the same fields, nothing written); conflict"
+                    + " (stored with different fields: both versions and the stored id are returned, nothing written);"
+                    + " ambiguous (position or appliedAt is missing, the company is already stored and the fields the"
+                    + " row does give differ from every stored row of that company: those rows are returned, nothing"
+                    + " written); updated (a resolution update was applied); skipped (a"
+                    + " resolution skip dropped the row). A row without position or appliedAt is unchanged when every"
+                    + " field it does give equals a stored row of that company (a row with only company matches any"
+                    + " stored row of that company). Ask"
+                    + " the user what to do with each conflict or ambiguous row, then call again with only those rows,"
+                    + " each with a resolution whose action must be exactly one of update, skip, createAnyway (anything"
+                    + " else rejects the call): {action: update, id: <stored id>} changes only the fields given in the"
+                    + " row and keeps the others (an omitted status stays as stored); {action: skip} drops the row;"
+                    + " {action: createAnyway} adds it as a new application (without status it is created as saved)."
+                    + " All-or-nothing validation: if any row is invalid, nothing is written and every problem is"
+                    + " listed in one answer, including a sentRevision that does not exist. Rows are matched in order,"
+                    + " so a later row sees what an earlier row of the same call wrote. The whole call is one"
+                    + " transaction.",
             annotations =
                     @McpTool.McpAnnotations(destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public CallToolResult importApplications(

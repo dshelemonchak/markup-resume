@@ -2,6 +2,7 @@ package io.github.dshelemonchak.markupresume.application;
 
 import io.github.dshelemonchak.markupresume.application.ApplicationDraftParser.ParsedRow;
 import io.github.dshelemonchak.markupresume.application.ApplicationImportResult.Outcome;
+import io.github.dshelemonchak.markupresume.events.ApplicationsChanged;
 import io.github.dshelemonchak.markupresume.resume.ResumeAddress;
 import io.github.dshelemonchak.markupresume.resume.ResumeRevision;
 import io.github.dshelemonchak.markupresume.resume.ResumeRevisionRepository;
@@ -15,6 +16,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
@@ -30,16 +32,19 @@ public class ApplicationService {
     private final ResumeRevisionRepository resumeRevisionRepository;
     private final EntityManager entityManager;
     private final Clock clock;
+    private final ApplicationEventPublisher changes;
 
     ApplicationService(
             ApplicationRepository applicationRepository,
             ResumeRevisionRepository resumeRevisionRepository,
             EntityManager entityManager,
-            Clock clock) {
+            Clock clock,
+            ApplicationEventPublisher changes) {
         this.applicationRepository = applicationRepository;
         this.resumeRevisionRepository = resumeRevisionRepository;
         this.entityManager = entityManager;
         this.clock = clock;
+        this.changes = changes;
     }
 
     public List<ApplicationRow> list(UUID ownerId) {
@@ -52,6 +57,8 @@ public class ApplicationService {
             return new ApplicationImportResult.Rejected(
                     List.of("Give between 1 and " + MAX_ROWS_PER_IMPORT + " rows per call; got " + drafts.size()));
         }
+        applicationRepository.findAndLockOwner(ownerId).orElseThrow();
+        List<ApplicationRow> working = new ArrayList<>(applicationRepository.listRowsByOwnerId(ownerId));
         List<String> problems = new ArrayList<>();
         LocalDate today = LocalDate.now(clock);
         List<ParsedRow> parsed = new ArrayList<>();
@@ -61,11 +68,6 @@ public class ApplicationService {
                 parsed.add(row);
             }
         }
-        if (!problems.isEmpty()) {
-            return new ApplicationImportResult.Rejected(problems);
-        }
-        applicationRepository.findAndLockOwner(ownerId).orElseThrow();
-        List<ApplicationRow> working = new ArrayList<>(applicationRepository.listRowsByOwnerId(ownerId));
         List<ParsedRow> resolved = withSentRevisions(ownerId, parsed, working, problems);
         if (!problems.isEmpty()) {
             return new ApplicationImportResult.Rejected(problems);
@@ -80,6 +82,9 @@ public class ApplicationService {
                         + " applications; the maximum is " + MAX_APPLICATIONS_PER_USER + ". Nothing was written."));
             }
             results.add(result.get());
+        }
+        if (results.stream().anyMatch(row -> row.outcome() == Outcome.CREATED || row.outcome() == Outcome.UPDATED)) {
+            changes.publishEvent(new ApplicationsChanged(ownerId));
         }
         return new ApplicationImportResult.Processed(results);
     }
@@ -120,6 +125,8 @@ public class ApplicationService {
             Application application =
                     applicationRepository.findById(row.resolutionId()).orElseThrow();
             application.changeTo(fields, now);
+            working.clear();
+            working.addAll(applicationRepository.listRowsByOwnerId(ownerId));
             return Optional.of(answer(row, Outcome.UPDATED, application.getId(), List.of()));
         }
         if (row.resolutionAction() == ApplicationResolutionAction.CREATE_ANYWAY) {
@@ -143,6 +150,11 @@ public class ApplicationService {
                 working.stream().filter(fields::sameCompanyAs).toList();
         if (sameCompany.isEmpty()) {
             return create(ownerId, row, working, now);
+        }
+        Optional<ApplicationRow> matching =
+                sameCompany.stream().filter(fields::providedFieldsMatch).findFirst();
+        if (matching.isPresent()) {
+            return Optional.of(answer(row, Outcome.UNCHANGED, matching.get().id(), List.of()));
         }
         return Optional.of(answer(row, Outcome.AMBIGUOUS, null, sameCompany));
     }
