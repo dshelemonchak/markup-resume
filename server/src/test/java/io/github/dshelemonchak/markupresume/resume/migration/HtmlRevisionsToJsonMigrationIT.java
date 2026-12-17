@@ -164,7 +164,7 @@ class HtmlRevisionsToJsonMigrationIT {
     }
 
     private UUID sentRevisionOf(UUID vacancy) {
-        return jdbc.queryForObject("select sent_revision_id from vacancies where id = ?", UUID.class, vacancy);
+        return jdbc.queryForObject("select sent_revision_id from applications where id = ?", UUID.class, vacancy);
     }
 
     private ResumeContent contentOf(UUID revision) {
