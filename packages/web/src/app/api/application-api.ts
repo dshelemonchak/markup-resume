@@ -1,5 +1,5 @@
 import { httpResource } from '@angular/common/http';
-import { Injectable, effect, inject } from '@angular/core';
+import { Injectable, effect, inject, untracked } from '@angular/core';
 import type { Application } from '../pages/application';
 import { ResumeApi } from './resume-api';
 
@@ -12,10 +12,17 @@ export class ApplicationApi {
   private readonly resumeApi = inject(ResumeApi);
 
   readonly applications = httpResource<readonly Application[]>(() =>
-    this.resumeApi.currentUser.hasValue() ? { url: '/api/v1/applications', timeout: REQUEST_TIMEOUT_MS } : undefined,
+    this.resumeApi.currentUser.hasValue()
+      ? { url: '/api/v1/applications', timeout: REQUEST_TIMEOUT_MS }
+      : undefined,
   );
 
   constructor() {
+    effect(() => {
+      if (this.resumeApi.applicationsRevision() > 0) {
+        untracked(() => this.applications.reload());
+      }
+    });
     effect((onCleanup) => {
       if (this.applications.status() !== 'error') {
         return;

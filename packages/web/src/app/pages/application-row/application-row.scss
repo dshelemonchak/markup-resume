@@ -28,6 +28,13 @@ td {
   color: var(--bs-secondary-color);
 }
 
+.stack {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .muted,
 .updated {
   color: var(--mr-text-muted);
@@ -47,6 +54,18 @@ td {
 
 @include media-breakpoint-down(xl) {
   .wide-only {
+    display: none;
+  }
+}
+
+@include media-breakpoint-down(xxl) {
+  .xxl-only {
+    display: none;
+  }
+}
+
+@include media-breakpoint-down(xxl) {
+  .xxl-only {
     display: none;
   }
 }

@@ -19,7 +19,8 @@
 }
 
 .company,
-.position {
+.position,
+.stack {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -30,7 +31,8 @@
   min-width: 0;
 }
 
-.position {
+.position,
+.stack {
   color: var(--bs-secondary-color);
 }
 

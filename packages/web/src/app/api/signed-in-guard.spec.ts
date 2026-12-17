@@ -26,7 +26,9 @@ describe('signedInGuard', () => {
     const result = TestBed.runInInjectionContext(() =>
       signedInGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
     );
-    return new Promise((resolve) => (result as import('rxjs').Observable<boolean | UrlTree>).subscribe(resolve));
+    return new Promise((resolve) =>
+      (result as import('rxjs').Observable<boolean | UrlTree>).subscribe(resolve),
+    );
   }
 
   it('waits for the current user before deciding', async () => {

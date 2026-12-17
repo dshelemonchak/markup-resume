@@ -1,28 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import type { Application } from '../application';
+import { anApplication } from '../application-fixture';
 import { ApplicationsTable } from './applications-table';
 
 const APPLICATIONS: readonly Application[] = [
-  {
-    id: 'a',
-    company: 'Company A',
-    position: 'Senior Angular Developer',
-    vacancyUrl: 'https://example.com/jobs/senior-angular',
-    status: 'interview',
-    sentRevision: 'angular-senior@7',
-    hasLetter: true,
-    updatedAt: '2026-11-09',
-  },
-  {
-    id: 'c',
-    company: 'Company C',
-    position: 'Frontend Lead',
-    vacancyUrl: 'https://example.com/jobs/frontend-lead',
-    status: 'saved',
-    sentRevision: null,
-    hasLetter: false,
-    updatedAt: '2026-11-08',
-  },
+  anApplication(),
+  anApplication({ id: 'c', company: 'Company C', status: 'saved', sentRevision: null, hasLetter: false }),
 ];
 
 async function render() {

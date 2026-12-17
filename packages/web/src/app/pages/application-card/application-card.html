@@ -1,12 +1,20 @@
 <mr-button variant="plain" haspopup="dialog" [fullWidth]="true">
   <span class="body">
     <span class="top">
-      <span class="company mr-text-card-title">{{ application().company }}</span>
-      <time class="muted mr-text-caption" [attr.datetime]="application().updatedAt">
-        {{ application().updatedAt | date: 'd MMM' }}
+      <span class="company mr-text-card-title">{{
+        application().company ?? ('applications.noCompany' | transloco)
+      }}</span>
+      <time
+        class="muted mr-text-caption"
+        [attr.datetime]="application().appliedAt ?? application().updatedAt"
+      >
+        {{ application().appliedAt ?? application().updatedAt | date: 'd MMM' }}
       </time>
     </span>
     <span class="position mr-text-body">{{ application().position }}</span>
+    @if (application().stack; as stack) {
+      <span class="stack mr-text-caption">{{ stack }}</span>
+    }
     <span class="meta mr-text-caption">
       <mr-application-status-chip [status]="application().status" />
       @if (application().sentRevision; as revision) {

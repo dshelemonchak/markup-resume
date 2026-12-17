@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Button } from '../../ui/button/button';
 import { DummyMark } from '../../ui/dummy-mark/dummy-mark';
 import { APPLICATION_STATUSES, type Application } from '../application';
 import { ApplicationStatusChip } from '../application-status-chip/application-status-chip';
+
+/** t(applications.details.stack) t(applications.details.salary) t(applications.details.employment) t(applications.details.nextStep) */
 
 let nextId = 0;
 
@@ -27,4 +29,14 @@ export class ApplicationDetails {
 
   protected readonly id = `application-details-${nextId++}`;
   protected readonly statuses = APPLICATION_STATUSES;
+  protected readonly notes = computed(() => {
+    const { stack, salaryText, employmentNote, nextStep, comment } = this.application();
+    return [
+      { key: 'stack', text: stack },
+      { key: 'salary', text: salaryText },
+      { key: 'employment', text: employmentNote },
+      { key: 'nextStep', text: nextStep },
+      { key: 'comment', text: comment },
+    ].filter((note) => note.text);
+  });
 }

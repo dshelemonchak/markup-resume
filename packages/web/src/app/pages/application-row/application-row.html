@@ -1,12 +1,13 @@
 <td>
   <mr-button variant="plain" [fullWidth]="true" [current]="selected()">
     <span class="open-text">
-      <span class="company">{{ application().company }}</span>
+      <span class="company">{{ application().company ?? ('applications.noCompany' | transloco) }}</span>
       <span class="position tablet-only mr-text-small">{{ application().position }}</span>
     </span>
   </mr-button>
 </td>
 <td class="wide-only">{{ application().position }}</td>
+<td class="wide-only xxl-only stack">{{ application().stack }}</td>
 <td><mr-application-status-chip [status]="application().status" /></td>
 <td>
   @if (application().sentRevision; as revision) {
@@ -19,5 +20,7 @@
   {{ (application().hasLetter ? 'applications.letter.written' : 'applications.letter.none') | transloco }}
 </td>
 <td class="updated">
-  <time [attr.datetime]="application().updatedAt">{{ application().updatedAt | date: 'd MMM' }}</time>
+  <time [attr.datetime]="application().appliedAt ?? application().updatedAt">{{
+    application().appliedAt ?? application().updatedAt | date: 'd MMM'
+  }}</time>
 </td>

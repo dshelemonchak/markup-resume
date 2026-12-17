@@ -1,4 +1,5 @@
 import type { Routes } from '@angular/router';
+import { signedInGuard } from './api/signed-in-guard';
 import type { Section } from './pages/in-development-section';
 
 /** A screen that is not built yet, shown by the stand-in page for its section. */
@@ -16,6 +17,7 @@ export const routes: Routes = [
   },
   {
     path: '',
+    canActivate: [signedInGuard],
     loadComponent: () => import('./layout/shell/shell').then((m) => m.Shell),
     children: [
       {

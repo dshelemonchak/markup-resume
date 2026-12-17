@@ -27,15 +27,23 @@
       "company": "Company",
       "position": "Position",
       "companyPosition": "Company · position",
+      "stack": "Stack",
       "status": "Status",
       "cvSent": "CV sent",
       "letter": "Letter",
       "updated": "Updated"
     },
     "notSent": "Not sent yet",
+    "noCompany": "No company",
+    "loading": "Loading applications…",
+    "failed": "The server could not load your applications. Trying again every few seconds.",
     "letter": {
       "written": "Written",
       "none": "None"
+    },
+    "none": {
+      "title": "No applications yet",
+      "text": "Ask Claude to import your applications from a spreadsheet, and they will show up here."
     },
     "empty": {
       "title": "No applications match",
@@ -45,6 +53,12 @@
       "label": "Application details",
       "close": "Close details",
       "vacancy": "Vacancy",
+      "stack": "Stack",
+      "salary": "Salary",
+      "employment": "Employment",
+      "nextStep": "Next step",
+      "comment": "Comment",
+      "resumeDeleted": "this CV was deleted",
       "status": "Status",
       "cvSent": "CV sent with this application",
       "frozen": "frozen at the moment you applied",
