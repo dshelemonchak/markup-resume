@@ -14,10 +14,9 @@ import io.github.dshelemonchak.markupresume.resume.Tag;
 import io.github.dshelemonchak.markupresume.resume.TagAssignment;
 import io.github.dshelemonchak.markupresume.template.TemplateGuide;
 import io.github.dshelemonchak.markupresume.template.TemplateLibrary;
+import io.github.dshelemonchak.markupresume.time.WireTime;
 import io.github.dshelemonchak.markupresume.user.CurrentUser;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -33,9 +32,6 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class ResumeMcpTools {
-
-    private static final DateTimeFormatter ISO_MILLIS =
-            DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSSXXX").withZone(ZoneOffset.UTC);
 
     private static final int KIB = 1024;
 
@@ -337,7 +333,7 @@ public class ResumeMcpTools {
             return new ResumeListItem(
                     resume.slug(),
                     resume.title(),
-                    ISO_MILLIS.format(resume.updatedAt()),
+                    WireTime.ISO_MILLIS.format(resume.updatedAt()),
                     resume.revision(),
                     resume.slug() + "@" + resume.revision(),
                     resume.pinned(),

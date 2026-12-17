@@ -2,10 +2,9 @@ package io.github.dshelemonchak.markupresume.resume;
 
 import io.github.dshelemonchak.markupresume.error.JsonErrors;
 import io.github.dshelemonchak.markupresume.template.TemplateVariant;
+import io.github.dshelemonchak.markupresume.time.WireTime;
 import io.github.dshelemonchak.markupresume.user.CurrentUser;
 import java.nio.charset.StandardCharsets;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -21,10 +20,6 @@ import org.springframework.web.bind.annotation.RestController;
 /** The CVs of the signed-in user, as the Node app's /api/v1/resumes routes answer them. */
 @RestController
 class ResumeController {
-
-    /** Dates on the wire are what JavaScript's Date.toISOString() writes, milliseconds and all. */
-    private static final DateTimeFormatter ISO_MILLIS =
-            DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSSXXX").withZone(ZoneOffset.UTC);
 
     private static final MediaType HTML = new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8);
 
@@ -98,7 +93,7 @@ class ResumeController {
                     resume.slug(),
                     resume.title(),
                     resume.revision(),
-                    ISO_MILLIS.format(resume.updatedAt()),
+                    WireTime.ISO_MILLIS.format(resume.updatedAt()),
                     resume.pinned(),
                     resume.tags());
         }
