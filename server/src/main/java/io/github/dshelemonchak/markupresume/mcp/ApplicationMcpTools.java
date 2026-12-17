@@ -69,7 +69,7 @@ public class ApplicationMcpTools {
                     + " so a later row sees what an earlier row of the same call wrote. The whole call is one"
                     + " transaction.",
             annotations =
-                    @McpTool.McpAnnotations(destructiveHint = false, idempotentHint = true, openWorldHint = false))
+                    @McpTool.McpAnnotations(destructiveHint = false, idempotentHint = false, openWorldHint = false))
     public CallToolResult importApplications(
             @McpToolParam(description = "The rows to import, in the order of the source.")
                     List<ApplicationDraft> applications) {

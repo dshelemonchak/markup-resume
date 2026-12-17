@@ -5,8 +5,6 @@ import { ResumeApi } from './resume-api';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 const RETRY_MS = 5_000;
-
-/** The signed-in user's applications, GET /api/v1/applications; a failed request is tried again every few seconds. */
 @Injectable({ providedIn: 'root' })
 export class ApplicationApi {
   private readonly resumeApi = inject(ResumeApi);

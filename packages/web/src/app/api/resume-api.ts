@@ -87,7 +87,6 @@ export class ResumeApi {
   );
   /** Increases on every change notification from the server. */
   readonly revision = signal(0);
-  /** Increases when the server reports changed applications, and when the stream is back after a restart. */
   readonly applicationsRevision = signal(0);
 
   constructor() {
