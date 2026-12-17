@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { ApplicationApi } from '../../api/application-api';
 import { WIDE_SCREEN } from '../../ui/breakpoints';
 import { Button } from '../../ui/button/button';
 import { DummyMark } from '../../ui/dummy-mark/dummy-mark';
@@ -15,80 +16,6 @@ import { ApplicationsTable } from '../applications-table/applications-table';
 /** t(applications.status.all) */
 
 type StatusFilter = ApplicationStatus | 'all';
-
-// shortcut: placeholder data until the applications API exists; replace with a request then.
-const APPLICATIONS: readonly Application[] = [
-  {
-    id: 'a',
-    company: 'Company A',
-    position: 'Senior Angular Developer',
-    vacancyUrl: 'https://example.com/jobs/senior-angular',
-    status: 'interview',
-    sentRevision: 'angular-senior@7',
-    hasLetter: true,
-    updatedAt: '2026-11-09',
-  },
-  {
-    id: 'b',
-    company: 'Company B',
-    position: 'Fullstack Engineer (Node, Angular)',
-    vacancyUrl: 'https://example.com/jobs/fullstack',
-    status: 'applied',
-    sentRevision: 'fullstack@3',
-    hasLetter: true,
-    updatedAt: '2026-11-08',
-  },
-  {
-    id: 'c',
-    company: 'Company C',
-    position: 'Frontend Lead',
-    vacancyUrl: 'https://example.com/jobs/frontend-lead',
-    status: 'saved',
-    sentRevision: null,
-    hasLetter: false,
-    updatedAt: '2026-11-08',
-  },
-  {
-    id: 'd',
-    company: 'Company D',
-    position: 'Node.js Backend Developer',
-    vacancyUrl: 'https://example.com/jobs/node-backend',
-    status: 'noReply',
-    sentRevision: 'node-backend@2',
-    hasLetter: true,
-    updatedAt: '2026-11-03',
-  },
-  {
-    id: 'e',
-    company: 'Company E',
-    position: 'Angular Developer',
-    vacancyUrl: 'https://example.com/jobs/angular',
-    status: 'rejected',
-    sentRevision: 'angular-senior@5',
-    hasLetter: false,
-    updatedAt: '2026-10-30',
-  },
-  {
-    id: 'f',
-    company: 'Company F',
-    position: 'Senior Frontend Engineer',
-    vacancyUrl: 'https://example.com/jobs/senior-frontend',
-    status: 'offer',
-    sentRevision: 'angular-senior@6',
-    hasLetter: true,
-    updatedAt: '2026-10-24',
-  },
-  {
-    id: 'g',
-    company: 'Company G',
-    position: 'TypeScript Developer',
-    vacancyUrl: 'https://example.com/jobs/typescript',
-    status: 'applied',
-    sentRevision: 'fullstack@2',
-    hasLetter: true,
-    updatedAt: '2026-10-22',
-  },
-];
 
 /**
  * The applications tracker: every vacancy applied to, its status and the CV revision sent.
@@ -114,13 +41,25 @@ const APPLICATIONS: readonly Application[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Applications {
+  private readonly api = inject(ApplicationApi);
+
+  protected readonly applications = computed(() =>
+    this.api.applications.hasValue() ? this.api.applications.value() : [],
+  );
+  protected readonly loadState = computed<'loading' | 'failed' | 'ready'>(() => {
+    if (this.api.applications.error() !== undefined) {
+      return 'failed';
+    }
+    return this.api.applications.hasValue() ? 'ready' : 'loading';
+  });
+
   protected readonly query = signal('');
   protected readonly statusFilter = signal<StatusFilter>('all');
 
   private readonly matching = computed(() => {
     const query = this.query().trim().toLowerCase();
-    return APPLICATIONS.filter((application) =>
-      `${application.company} ${application.position}`.toLowerCase().includes(query),
+    return this.applications().filter((application) =>
+      `${application.company ?? ''} ${application.position ?? ''}`.toLowerCase().includes(query),
     );
   });
 

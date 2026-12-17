@@ -25,7 +25,16 @@
       </mr-filter-chips>
     </div>
 
-    @if (visible().length) {
+    @if (loadState() === 'loading') {
+      <p class="empty mr-text-body" role="status">{{ 'applications.loading' | transloco }}</p>
+    } @else if (loadState() === 'failed') {
+      <p class="empty mr-text-body" role="alert">{{ 'applications.failed' | transloco }}</p>
+    } @else if (!applications().length) {
+      <div class="empty mr-text-body">
+        <p class="empty-title mr-text-card-title">{{ 'applications.none.title' | transloco }}</p>
+        <p>{{ 'applications.none.text' | transloco }}</p>
+      </div>
+    } @else if (visible().length) {
       <mr-applications-table
         class="table-view"
         [applications]="visible()"

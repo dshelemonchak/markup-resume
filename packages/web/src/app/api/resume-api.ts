@@ -87,6 +87,8 @@ export class ResumeApi {
   );
   /** Increases on every change notification from the server. */
   readonly revision = signal(0);
+  /** Increases when the server reports changed applications, and when the stream is back after a restart. */
+  readonly applicationsRevision = signal(0);
 
   constructor() {
     let events: EventSource | undefined;
@@ -105,6 +107,7 @@ export class ResumeApi {
         }
         if (connectedBefore) {
           this.revision.update((revision) => revision + 1);
+          this.applicationsRevision.update((revision) => revision + 1);
         }
         connectedBefore = true;
       });
@@ -112,6 +115,9 @@ export class ResumeApi {
         this.resumes.reload();
         this.revision.update((revision) => revision + 1);
       });
+      events.addEventListener('applications-changed', () =>
+        this.applicationsRevision.update((revision) => revision + 1),
+      );
       events.addEventListener('claude-changed', () => this.claudeSessions.reload());
       // EventSource retries a dropped connection itself, but gives up for good on an HTTP error, such as the
       // dev proxy's 502 while the server is down, or a 401 once the session ended. EventSource does not say
