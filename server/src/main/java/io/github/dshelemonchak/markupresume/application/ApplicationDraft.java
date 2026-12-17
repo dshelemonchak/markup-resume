@@ -11,7 +11,8 @@ public record ApplicationDraft(
         @JsonProperty(required = false) String vacancyUrl,
 
         @JsonProperty(required = false)
-        @JsonPropertyDescription("One of saved, applied, interview, offer, rejected, noReply")
+        @JsonPropertyDescription(
+                "Exactly one of: saved, applied, interview, offer, rejected, noReply (default saved). Anything else rejects the call")
         String status,
 
         @JsonProperty(required = false) @JsonPropertyDescription("yyyy-MM-dd, or MM-dd for the current year")
@@ -31,7 +32,8 @@ public record ApplicationDraft(
         Resolution resolution) {
 
     public record Resolution(
-            @JsonProperty(required = true) @JsonPropertyDescription("update, skip or createAnyway")
+            @JsonProperty(required = true)
+            @JsonPropertyDescription("Exactly one of: update, skip, createAnyway. Anything else rejects the call")
             String action,
 
             @JsonProperty(required = false) @JsonPropertyDescription("The stored application's id; required for update")

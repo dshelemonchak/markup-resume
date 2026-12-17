@@ -50,6 +50,13 @@ public class LiveEvents {
                 .forEach(stream -> send(stream, "resume-changed"));
     }
 
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    void sendToTheOwnersStreams(ApplicationsChanged changed) {
+        streams.stream()
+                .filter(stream -> stream.userId().equals(changed.ownerId()))
+                .forEach(stream -> send(stream, "applications-changed"));
+    }
+
     /** Keeps the streams from being closed as idle by whatever sits between the client and this server. */
     @Scheduled(fixedRate = 25_000)
     void ping() {

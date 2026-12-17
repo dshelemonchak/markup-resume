@@ -11,6 +11,11 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -118,15 +123,82 @@ class ApplicationImportIT {
     }
 
     @Test
-    void rowWithoutPositionOrDateIsAmbiguousWhenTheCompanyIsStored() {
+    void rowWithoutPositionOrDateIsUnchangedWhenItsGivenFieldsMatchAStoredRowOfTheCompany() {
         applicationService.importApplications(alex, List.of(draft("Acme", "Dev", "2026-03-05")));
 
         Processed result = (Processed) applicationService.importApplications(
                 alex,
-                List.of(draft("acme", null, "2026-03-05"), draft("Acme", "Dev", null), draft("Other", null, null)));
+                List.of(
+                        draft("acme", null, "2026-03-05"),
+                        draft("Acme", "Dev", null),
+                        draft("Acme", null, null),
+                        draft("Other", null, null)));
 
-        assertThat(outcomes(result)).containsExactly(Outcome.AMBIGUOUS, Outcome.AMBIGUOUS, Outcome.CREATED);
+        assertThat(outcomes(result))
+                .containsExactly(Outcome.UNCHANGED, Outcome.UNCHANGED, Outcome.UNCHANGED, Outcome.CREATED);
+        assertThat(applicationService.list(alex)).hasSize(2);
+    }
+
+    @Test
+    void rowWithoutPositionOrDateIsAmbiguousWhenAGivenFieldDiffersFromEveryStoredRowOfTheCompany() {
+        applicationService.importApplications(alex, List.of(draft("Acme", "Dev", "2026-03-05")));
+
+        Processed result = (Processed) applicationService.importApplications(
+                alex, List.of(draft("acme", null, "2026-04-01"), draft("Acme", "Lead", null)));
+
+        assertThat(outcomes(result)).containsExactly(Outcome.AMBIGUOUS, Outcome.AMBIGUOUS);
         assertThat(result.rows().getFirst().existing()).hasSize(1);
+        assertThat(applicationService.list(alex)).hasSize(1);
+    }
+
+    @Test
+    void rowUpdatedByResolutionIsSeenByALaterIdenticalRowOfTheSameCall() {
+        applicationService.importApplications(alex, List.of(draft("Acme", "Dev", "2026-03-05")));
+        String id = applicationService.list(alex).getFirst().id().toString();
+        ApplicationDraft update = new ApplicationDraft(
+                "Acme",
+                "Dev",
+                null,
+                "offer",
+                "2026-03-05",
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                new ApplicationDraft.Resolution("update", id));
+        ApplicationDraft same = new ApplicationDraft(
+                "Acme", "Dev", null, "offer", "2026-03-05", null, null, null, null, null, null, null, null);
+
+        assertThat(outcomes(applicationService.importApplications(alex, List.of(update, same))))
+                .containsExactly(Outcome.UPDATED, Outcome.UNCHANGED);
+    }
+
+    @Test
+    void twoConcurrentImportsOfTheSameNewRowsCreateNoDuplicates() throws Exception {
+        List<ApplicationDraft> rows = List.of(draft("Acme", "Dev", "2026-03-05"), draft("Beta", "Lead", "2026-03-06"));
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<ApplicationImportResult>> imports = new ArrayList<>();
+            for (int thread = 0; thread < 2; thread++) {
+                imports.add(pool.submit(() -> {
+                    start.await();
+                    return applicationService.importApplications(alex, rows);
+                }));
+            }
+            start.countDown();
+            List<Outcome> all = new ArrayList<>();
+            for (Future<ApplicationImportResult> done : imports) {
+                all.addAll(outcomes(done.get(30, TimeUnit.SECONDS)));
+            }
+            assertThat(all)
+                    .containsExactlyInAnyOrder(Outcome.CREATED, Outcome.CREATED, Outcome.UNCHANGED, Outcome.UNCHANGED);
+        } finally {
+            pool.shutdownNow();
+        }
         assertThat(applicationService.list(alex)).hasSize(2);
     }
 
@@ -230,6 +302,16 @@ class ApplicationImportIT {
                 .isEqualTo(new Rejected(
                         List.of("row 2: company is required", "row 3: appliedAt 2999-01-01 is in the future")));
         assertThat(applicationService.list(alex)).isEmpty();
+    }
+
+    @Test
+    void formatProblemsAndAMissingSentRevisionAreListedTogether() {
+        ApplicationImportResult result = applicationService.importApplications(
+                alex, List.of(draft(" ", "Dev", "2026-03-05"), withRevision("nobody@3")));
+
+        assertThat(result)
+                .isEqualTo(
+                        new Rejected(List.of("row 1: company is required", "row 2: there is no CV revision nobody@3")));
     }
 
     @Test
