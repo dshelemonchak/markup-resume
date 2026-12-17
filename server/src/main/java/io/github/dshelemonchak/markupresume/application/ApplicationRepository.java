@@ -1,8 +1,12 @@
 package io.github.dshelemonchak.markupresume.application;
 
+import io.github.dshelemonchak.markupresume.user.User;
+import jakarta.persistence.LockModeType;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -24,4 +28,8 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
             order by application.appliedAt desc nulls last, application.createdAt desc
             """)
     List<ApplicationRow> listRowsByOwnerId(@Param("ownerId") UUID ownerId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select owner from User owner where owner.id = :ownerId")
+    Optional<User> findAndLockOwner(@Param("ownerId") UUID ownerId);
 }

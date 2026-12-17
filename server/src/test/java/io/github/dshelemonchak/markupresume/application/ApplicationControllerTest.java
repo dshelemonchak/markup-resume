@@ -29,8 +29,7 @@ class ApplicationControllerTest {
                 null,
                 null);
 
-        String json =
-                JsonMapper.builder().build().writeValueAsString(ApplicationController.ApplicationResponse.of(row));
+        String json = JsonMapper.builder().build().writeValueAsString(ApplicationView.of(row));
 
         assertThat(json)
                 .contains("\"status\":\"noReply\"", "\"appliedAt\":\"2026-11-02T10:00:00.000Z\"")

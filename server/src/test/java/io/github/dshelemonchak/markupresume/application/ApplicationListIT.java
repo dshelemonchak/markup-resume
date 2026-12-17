@@ -99,10 +99,8 @@ class ApplicationListIT {
         assertThat(listed)
                 .extracting(ApplicationRow::status)
                 .containsExactly(ApplicationStatus.NO_REPLY, ApplicationStatus.APPLIED);
-        assertThat(ApplicationController.ApplicationResponse.of(listed.get(0)).sentRevision())
-                .isEqualTo("senior-angular@2");
-        assertThat(ApplicationController.ApplicationResponse.of(listed.get(1)).sentRevision())
-                .isNull();
+        assertThat(ApplicationView.of(listed.get(0)).sentRevision()).isEqualTo("senior-angular@2");
+        assertThat(ApplicationView.of(listed.get(1)).sentRevision()).isNull();
     }
 
     @Test
@@ -118,9 +116,8 @@ class ApplicationListIT {
                 revisionId);
         jdbc.update("update resumes set deleted_at = now() where id = ?", resumeId);
 
-        List<ApplicationController.ApplicationResponse> listed = applicationService.list(alex).stream()
-                .map(ApplicationController.ApplicationResponse::of)
-                .toList();
+        List<ApplicationView> listed =
+                applicationService.list(alex).stream().map(ApplicationView::of).toList();
 
         assertThat(listed.get(0).sentRevision()).isEqualTo("old-cv@1");
         assertThat(listed.get(0).resumeDeleted()).isTrue();
@@ -188,11 +185,11 @@ class ApplicationListIT {
                 returning id
                 """, UUID.class, alex, resumeId, revisionId);
 
-        ApplicationController.ApplicationResponse response = ApplicationController.ApplicationResponse.of(
-                applicationService.list(alex).getFirst());
+        ApplicationView response =
+                ApplicationView.of(applicationService.list(alex).getFirst());
 
         assertThat(response)
-                .isEqualTo(new ApplicationController.ApplicationResponse(
+                .isEqualTo(new ApplicationView(
                         id.toString(),
                         "Acme",
                         "Lead dev",

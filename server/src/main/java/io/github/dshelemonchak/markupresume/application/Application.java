@@ -68,4 +68,37 @@ public class Application {
     private String notes;
 
     protected Application() {}
+
+    static Application createdFrom(UUID ownerId, ApplicationFields fields, Instant now) {
+        Application application = new Application();
+        application.id = UUID.randomUUID();
+        application.ownerId = ownerId;
+        application.createdAt = now;
+        application.status = ApplicationStatus.SAVED;
+        application.changeTo(fields, now);
+        return application;
+    }
+
+    UUID getId() {
+        return id;
+    }
+
+    void changeTo(ApplicationFields fields, Instant now) {
+        companyName = fields.company();
+        position = fields.position() != null ? fields.position() : position;
+        vacancyUrl = fields.vacancyUrl() != null ? fields.vacancyUrl() : vacancyUrl;
+        status = fields.status() != null ? fields.status() : status;
+        appliedAt = fields.appliedAt() != null ? fields.appliedAt() : appliedAt;
+        stack = fields.stack() != null ? fields.stack() : stack;
+        salaryText = fields.salaryText() != null ? fields.salaryText() : salaryText;
+        employmentNote = fields.employmentNote() != null ? fields.employmentNote() : employmentNote;
+        nextStep = fields.nextStep() != null ? fields.nextStep() : nextStep;
+        notes = fields.comment() != null ? fields.comment() : notes;
+        hasLetter = fields.hasLetter() != null ? fields.hasLetter() : hasLetter;
+        if (fields.sentRevisionId() != null) {
+            resumeId = fields.resumeId();
+            sentRevisionId = fields.sentRevisionId();
+        }
+        updatedAt = now;
+    }
 }

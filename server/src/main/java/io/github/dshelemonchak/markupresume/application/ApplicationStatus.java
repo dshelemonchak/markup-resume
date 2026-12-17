@@ -1,6 +1,8 @@
 package io.github.dshelemonchak.markupresume.application;
 
 import com.fasterxml.jackson.annotation.JsonValue;
+import java.util.Arrays;
+import java.util.Optional;
 
 public enum ApplicationStatus {
     SAVED("saved"),
@@ -19,5 +21,11 @@ public enum ApplicationStatus {
     @JsonValue
     public String wireName() {
         return wireName;
+    }
+
+    public static Optional<ApplicationStatus> parse(String wireName) {
+        return Arrays.stream(values())
+                .filter(status -> status.wireName.equals(wireName))
+                .findFirst();
     }
 }
