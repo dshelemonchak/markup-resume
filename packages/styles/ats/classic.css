@@ -3,8 +3,8 @@
  * systems. Appended after the template's CSS when the document is shown or exported as ATS; documents never contain
  * it. Kept apart from the template's versioned files for now, so it changes without a new template version.
  *
- * The order on the page stays the document's order (contacts, skills, education, languages, then experience): the
- * PDF check compares the extracted text with that order, and parsers read it top to bottom.
+ * The order on the page stays the document's order (contacts, skills, experience, open source, education, languages):
+ * the PDF check compares the extracted text with that order, and parsers read it top to bottom.
  */
 
 /* Denser text than the designed version: a parser reads it the same, and the CV keeps to fewer pages. */

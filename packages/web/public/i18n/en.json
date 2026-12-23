@@ -76,7 +76,7 @@
   "inDevelopment": {
     "status": "In development",
     "masterFile": "Everything you have done, in your own words and at any length. Claude picks from it for each CV.",
-    "templates": "Pick a design for your CV. A template fixes the look; Claude only writes the content it allows.",
+    "templates": "Pick a design for your CV. A template fixes the look; Claude only writes the content.",
     "account": "Your sign-in methods, the Claude apps you connected, and numbers on your CVs and applications."
   },
   "landing": {
@@ -105,7 +105,7 @@
     "mcp": {
       "title": "Claude does the writing, in the client you already use",
       "client": "Connect claude.ai or Claude Code once. The app never calls a model itself: there is no AI key to set up here and no editor to learn.",
-      "rules": "Each template comes with rules Claude reads first, and every write is validated against them, so a CV cannot drift from its design.",
+      "rules": "Each template comes with rules Claude reads first. The layout and styles belong to the template, so a CV cannot drift from its design.",
       "toolsTitle": "The MCP tools",
       "tools": {
         "list": "See your CVs",

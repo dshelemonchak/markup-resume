@@ -195,7 +195,7 @@ public class ResumeMcpTools {
     @McpTool(
             name = "read_template",
             title = "Read template",
-            description = "Returns a CV template's rules: the JSON content shape, the sections the template accepts,"
+            description = "Returns a CV template's rules: the JSON content shape,"
                     + " the rules for the text, the page limits (page size, block heights, and what to cut when the CV"
                     + " is too long) and a complete example of the content. Call it before create_resume or"
                     + " write_resume, for the template the CV names in its template field (or the one you will use for"

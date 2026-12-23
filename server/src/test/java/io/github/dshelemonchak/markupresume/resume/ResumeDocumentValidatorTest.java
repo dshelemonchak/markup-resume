@@ -7,6 +7,7 @@ import static org.mockito.Mockito.lenient;
 import io.github.dshelemonchak.markupresume.resume.content.Contact;
 import io.github.dshelemonchak.markupresume.resume.content.ContactKind;
 import io.github.dshelemonchak.markupresume.resume.content.Person;
+import io.github.dshelemonchak.markupresume.resume.content.Projects;
 import io.github.dshelemonchak.markupresume.resume.content.ResumeContent;
 import io.github.dshelemonchak.markupresume.resume.content.ResumeContentMapper;
 import io.github.dshelemonchak.markupresume.resume.content.Summary;
@@ -61,9 +62,6 @@ class ResumeDocumentValidatorTest {
     void knowTheClassicTemplate() {
         lenient().when(templateLibrary.latest("classic")).thenReturn(Optional.of(CLASSIC));
         lenient().when(templateLibrary.names()).thenReturn(List.of("classic"));
-        lenient()
-                .when(templateLibrary.sections("classic"))
-                .thenReturn(Optional.of(List.of("summary", "skills", "experience")));
     }
 
     @Test
@@ -157,8 +155,7 @@ class ResumeDocumentValidatorTest {
     @Test
     void writesEachCodeToJsonByItsWireName() {
         assertThat(ResumeContentMapper.JSON.writeValueAsString(ResumeProblem.Code.values()))
-                .isEqualTo("[\"required\",\"link-not-allowed\",\"section-not-accepted\",\"unknown-template\","
-                        + "\"malformed\"]");
+                .isEqualTo("[\"required\",\"link-not-allowed\",\"unknown-template\"," + "\"malformed\"]");
     }
 
     @Test
@@ -170,20 +167,6 @@ class ResumeDocumentValidatorTest {
                         "template",
                         ResumeProblem.Code.UNKNOWN_TEMPLATE,
                         "Unknown template \"modern\"; use one of: classic."))));
-    }
-
-    @Test
-    void rejectsASectionTheTemplateDoesNotDeclare() {
-        String withProjects = SENT.replace(
-                "\"sections\": [",
-                "\"sections\": [{\"type\": \"projects\", \"title\": \"Open Source\", \"items\": []}, ");
-
-        assertThat(validator.validate(withProjects))
-                .isEqualTo(new ResumeDocumentValidation.Invalid(List.of(new ResumeProblem(
-                        "sections[0]",
-                        ResumeProblem.Code.SECTION_NOT_ACCEPTED,
-                        "sections[0]: the template \"classic\" has no \"projects\" section; it accepts summary, skills,"
-                                + " experience."))));
     }
 
     @Test
@@ -199,7 +182,7 @@ class ResumeDocumentValidatorTest {
     }
 
     @Test
-    void dropsFromADraftTheLinksAndSectionsThatCouldNotBeSaved() {
+    void dropsFromADraftOnlyTheLinksThatCouldNotBeSaved() {
         String draft = SENT.replace("mailto:a@example.com\"", "javascript:alert(1)\"")
                 .replace("\"href\": null", "\"href\": \"https://maps.example\"")
                 .replace(
@@ -216,7 +199,7 @@ class ResumeDocumentValidatorTest {
                                 List.of(
                                         new Contact(ContactKind.EMAIL, "a@example.com", null),
                                         new Contact(ContactKind.LOCATION, "Lisbon", null))),
-                        PARSED.sections())));
+                        List.of(new Projects("Open Source", List.of()), new Summary("Summary", List.of("Hi"))))));
     }
 
     @Test

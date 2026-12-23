@@ -1,4 +1,3 @@
-<!--/* sections: summary, skills, education, experience, languages */-->
 <!doctype html>
 <html lang="en">
   <head>
@@ -96,6 +95,36 @@
                       <time th:if="${project.toDate() != null}" th:text="${project.toDate()}">To</time>
                       <span th:unless="${project.toDate() != null}">Present</span>
                     </p>
+                    <h4 class="resume-role" th:text="${project.role()}">Role</h4>
+                    <p
+                      class="resume-domain"
+                      th:if="${project.domain() != null}"
+                      th:text="${project.domain()}"
+                    >
+                      Domain
+                    </p>
+                  </div>
+                  <ul class="resume-achievements">
+                    <!-- prettier-ignore -->
+                    <li th:each="achievement : ${project.achievements()}"><th:block th:each="fragment : ${achievement}"><b th:if="${fragment.bold()}" th:text="${fragment.text()}">bold</b><span th:unless="${fragment.bold()}" th:text="${fragment.text()}">text</span></th:block></li>
+                  </ul>
+                </div>
+              </article>
+            </section>
+
+            <section class="resume-projects" th:if="${section.kind() == 'projects'}">
+              <h2 class="resume-projects-header" th:text="${section.title()}">Open Source</h2>
+              <article class="resume-employer" th:each="employer : ${section.items()}">
+                <div class="resume-employer-header">
+                  <h3 class="resume-employer-name" th:text="${employer.name()}">Project</h3>
+                  <p class="resume-dates">
+                    <time th:text="${employer.fromDate()}">From</time> -
+                    <time th:if="${employer.toDate() != null}" th:text="${employer.toDate()}">To</time>
+                    <span th:unless="${employer.toDate() != null}">Present</span>
+                  </p>
+                </div>
+                <div class="resume-project" th:each="project : ${employer.projects()}">
+                  <div class="resume-project-header">
                     <h4 class="resume-role" th:text="${project.role()}">Role</h4>
                     <p
                       class="resume-domain"

@@ -192,19 +192,12 @@ class ResumeMcpToolsIT {
         resumeService.createDocument(owner, "senior-angular", example(), RevisionAuthor.CLAUDE);
         String blankName = example().replace("\"Alex Morgan\"", "\" \"");
         String badLink = example().replace("https://www.linkedin.com/in/example", "javascript:alert(1)");
-        String unaccepted = example()
-                .replace(
-                        "\"sections\": [",
-                        "\"sections\": [{\"type\": \"projects\", \"title\": \"Open Source\", \"items\": []},");
 
         assertThat(text(callTool("write_resume", arguments("senior-angular", blankName))))
                 .isEqualTo("The content was not saved:\n- person.name must not be blank.");
         assertThat(text(callTool("write_resume", arguments("senior-angular", badLink))))
                 .isEqualTo("The content was not saved:\n- person.contacts[1].href: a linkedin link must start with"
                         + " https:// or http://.");
-        assertThat(text(callTool("write_resume", arguments("senior-angular", unaccepted))))
-                .isEqualTo("The content was not saved:\n- sections[0]: the template \"classic\" has no \"projects\""
-                        + " section; it accepts summary, skills, education, experience, languages.");
     }
 
     @Test

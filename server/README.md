@@ -5,7 +5,7 @@ and Caddy sends each moved route to this server instead of the Node app. So far 
 library's fonts and icons, `GET /api/v1/user`, and the read routes of the CVs: `GET /api/v1/resumes` and
 `GET /api/v1/resumes/{slug}/document`, which also serves the ATS version (`?mode=ats`),
 `GET /api/v1/resumes/{slug}/content` (the stored JSON with its revision and author),
-`GET /api/v1/templates` (each template and the sections it accepts), and it writes CVs:
+`GET /api/v1/templates` (the name of each template), and it writes CVs:
 `POST /api/v1/resumes/{slug}/pin`, and the revisions that MCP will write.
 `POST /api/v1/resumes/{slug}/revisions?basedOn=9&seen=9` saves the user's own edit: the body is the content JSON, a
 revision newer than `seen` answers 409, and these saves have a write limit of their own.

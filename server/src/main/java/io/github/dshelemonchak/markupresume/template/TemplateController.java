@@ -15,11 +15,8 @@ class TemplateController {
 
     @GetMapping("/api/v1/templates")
     List<TemplateResponse> templates() {
-        return templateLibrary.names().stream()
-                .map(name -> new TemplateResponse(
-                        name, templateLibrary.sections(name).orElse(List.of())))
-                .toList();
+        return templateLibrary.names().stream().map(TemplateResponse::new).toList();
     }
 
-    record TemplateResponse(String name, List<String> sections) {}
+    record TemplateResponse(String name) {}
 }

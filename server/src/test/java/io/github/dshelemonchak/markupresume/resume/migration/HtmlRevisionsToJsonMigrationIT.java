@@ -62,10 +62,10 @@ class HtmlRevisionsToJsonMigrationIT {
         migrateToV6();
 
         assertThat(jdbc.queryForList("select id, number, based_on_id, template_name, template_version, content_bytes"
-                        + " from resume_revisions order by template_name"))
-                .containsExactly(survivor(angular.get(2), "classic"), survivor(trashed.get(1), "dev-classic"));
+                        + " from resume_revisions"))
+                .containsExactlyInAnyOrder(survivor(angular.get(2)), survivor(trashed.get(1)));
         assertThat(contentOf(angular.get(2)).person().name()).isEqualTo("Alexa");
-        assertThat(contentOf(trashed.get(1)).template()).isEqualTo("dev-classic");
+        assertThat(contentOf(trashed.get(1)).template()).isEqualTo("classic");
         assertThat(sentRevisionOf(sentOld)).isNull();
         assertThat(sentRevisionOf(sentCurrent)).isEqualTo(trashed.get(1));
         assertThat(columnsOfRevisions()).contains("content", "content_bytes").doesNotContain("html");
@@ -89,24 +89,23 @@ class HtmlRevisionsToJsonMigrationIT {
     }
 
     @Test
-    void abortsAndRollsBackWhenACurrentRevisionMapsToContentItsTemplateRefuses() throws IOException {
-        String projectsInClassic = fixture("classic-example.html")
-                .replace("resume-experience-header", "resume-projects-header")
-                .replace("class=\"resume-experience\"", "class=\"resume-projects\"");
-        storeCv("senior-angular", null, projectsInClassic);
+    void abortsAndRollsBackWhenACurrentRevisionMapsToContentTheValidatorRefuses() throws IOException {
+        String scriptLink =
+                fixture("classic-example.html").replace("https://www.linkedin.com/in/example", "javascript:alert(1)");
+        storeCv("senior-angular", null, scriptLink);
 
-        assertThatThrownBy(this::migrateToV6).hasStackTraceContaining("has no \"projects\" section");
+        assertThatThrownBy(this::migrateToV6).hasStackTraceContaining("a linkedin link must start with");
 
         assertThat(columnsOfRevisions()).contains("html").doesNotContain("content");
     }
 
-    private Map<String, Object> survivor(UUID id, String template) {
+    private Map<String, Object> survivor(UUID id) {
         Map<String, Object> row = new HashMap<>();
         row.put("id", id);
         row.put("number", 1);
         row.put("based_on_id", null);
-        row.put("template_name", template);
-        row.put("template_version", "1.0.0");
+        row.put("template_name", "classic");
+        row.put("template_version", "1.1.0");
         row.put("content_bytes", canonicalBytes(id));
         return row;
     }
@@ -115,6 +114,7 @@ class HtmlRevisionsToJsonMigrationIT {
         ResumeDocumentValidator validator =
                 new ResumeDocumentValidator(new TemplateLibrary(TEMPLATES, "../packages/styles/ats"));
         flyway().javaMigrations(new HtmlRevisionsToJsonMigration(validator))
+                .target("6")
                 .load()
                 .migrate();
     }
@@ -164,7 +164,7 @@ class HtmlRevisionsToJsonMigrationIT {
     }
 
     private UUID sentRevisionOf(UUID vacancy) {
-        return jdbc.queryForObject("select sent_revision_id from applications where id = ?", UUID.class, vacancy);
+        return jdbc.queryForObject("select sent_revision_id from vacancies where id = ?", UUID.class, vacancy);
     }
 
     private ResumeContent contentOf(UUID revision) {
