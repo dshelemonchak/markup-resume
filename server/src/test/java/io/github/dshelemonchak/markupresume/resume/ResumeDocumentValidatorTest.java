@@ -7,6 +7,7 @@ import static org.mockito.Mockito.lenient;
 import io.github.dshelemonchak.markupresume.resume.content.Contact;
 import io.github.dshelemonchak.markupresume.resume.content.ContactKind;
 import io.github.dshelemonchak.markupresume.resume.content.Person;
+import io.github.dshelemonchak.markupresume.resume.content.Projects;
 import io.github.dshelemonchak.markupresume.resume.content.ResumeContent;
 import io.github.dshelemonchak.markupresume.resume.content.ResumeContentMapper;
 import io.github.dshelemonchak.markupresume.resume.content.Summary;
@@ -181,9 +182,12 @@ class ResumeDocumentValidatorTest {
     }
 
     @Test
-    void dropsFromADraftTheLinksThatCouldNotBeSaved() {
+    void dropsFromADraftOnlyTheLinksThatCouldNotBeSaved() {
         String draft = SENT.replace("mailto:a@example.com\"", "javascript:alert(1)\"")
-                .replace("\"href\": null", "\"href\": \"https://maps.example\"");
+                .replace("\"href\": null", "\"href\": \"https://maps.example\"")
+                .replace(
+                        "\"sections\": [",
+                        "\"sections\": [{\"type\": \"projects\", \"title\": \"Open Source\", \"items\": []}, ");
 
         assertThat(validator.checkDraft(draft))
                 .isEqualTo(new ResumeDraftCheck.Renderable(new ResumeContent(
@@ -195,7 +199,7 @@ class ResumeDocumentValidatorTest {
                                 List.of(
                                         new Contact(ContactKind.EMAIL, "a@example.com", null),
                                         new Contact(ContactKind.LOCATION, "Lisbon", null))),
-                        PARSED.sections())));
+                        List.of(new Projects("Open Source", List.of()), new Summary("Summary", List.of("Hi"))))));
     }
 
     @Test

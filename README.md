@@ -46,8 +46,8 @@ The API is moving route by route to Java on the same database ([server/README.md
 
 ## How it works
 
-- A CV is JSON content built on a template. Every save is validated against the template's rules and stored as a
-  new numbered revision; the server renders it to HTML on every read.
+- A CV is JSON content, and a template sets its look. Every save is validated and stored as a new numbered
+  revision; the server renders it to HTML on every read.
 - Claude reads and writes CVs through five MCP tools: `list_resumes`, `read_resume`, `read_template`,
   `create_resume`, `write_resume`. The app never calls a model itself.
 - The UI picks up each save over Server-Sent Events and reloads the preview.
