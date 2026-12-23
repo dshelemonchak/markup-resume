@@ -64,6 +64,7 @@ public class ResumeService {
 
     private final TransactionOperations transactions;
     private final FixedWindowCounter<UUID> writesPerOwner;
+    private final FixedWindowCounter<UUID> editsPerOwner;
     private final Duration waitForValidation;
     private final Semaphore validationTurns = new Semaphore(2);
 
@@ -108,6 +109,7 @@ public class ResumeService {
         this.changes = changes;
         this.transactions = transactions;
         this.writesPerOwner = new FixedWindowCounter<>(WRITES_PER_WINDOW, WRITE_WINDOW, clock);
+        this.editsPerOwner = new FixedWindowCounter<>(WRITES_PER_WINDOW, WRITE_WINDOW, clock);
         this.waitForValidation = waitForValidation;
     }
 
@@ -158,7 +160,8 @@ public class ResumeService {
         return new ResumeContentResult.Found(
                 ResumeContentMapper.JSON.writeValueAsString(contentOf(revision.get())),
                 revision.get().getNumber(),
-                revision.get().getResume().getCurrentRevision().getNumber());
+                revision.get().getResume().getCurrentRevision().getNumber(),
+                revision.get().getAuthor());
     }
 
     /**
@@ -184,6 +187,26 @@ public class ResumeService {
             case ResumeRejection rejection -> rejection;
             case CheckedResumeDocument.Ready ready ->
                 transactions.execute(status -> writeNextRevision(ownerId, parsed.get(), ready, author));
+        };
+    }
+
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public ResumeEditResult saveEdit(UUID ownerId, String slug, int basedOn, int seen, String json) {
+        Optional<Duration> refusedFor = editsPerOwner.countAttempt(ownerId);
+        if (refusedFor.isPresent()) {
+            return new ResumeLimitReached.RateLimited(refusedFor.get());
+        }
+        if (!ResumeAddress.isSlug(slug)) {
+            return new ResumeRejection.InvalidSlug();
+        }
+        Optional<CheckedResumeDocument> checked = checkIncomingDocumentInTurn(json);
+        if (checked.isEmpty()) {
+            return new ResumeLimitReached.Busy(RETRY_WHEN_BUSY);
+        }
+        return switch (checked.get()) {
+            case ResumeRejection rejection -> rejection;
+            case CheckedResumeDocument.Ready ready ->
+                transactions.execute(status -> writeEdit(ownerId, slug, basedOn, seen, ready));
         };
     }
 
@@ -269,6 +292,23 @@ public class ResumeService {
                 .toList());
     }
 
+    private ResumeEditResult writeEdit(
+            UUID ownerId, String slug, int basedOn, int seen, CheckedResumeDocument.Ready ready) {
+        resumeRepository.findAndLockOwner(ownerId);
+        Optional<Resume> found = resumeRepository.findAndLockByOwnerIdAndSlug(ownerId, slug);
+        if (found.isEmpty()) {
+            return new ResumeSaveResult.NotFound();
+        }
+        ResumeRevision current = found.get().getCurrentRevision();
+        if (contentOf(current).equals(ready.content())) {
+            return new ResumeSaveResult.Unchanged(current.getNumber());
+        }
+        if (current.getNumber() != seen) {
+            return new ResumeEditResult.Conflict(current.getNumber(), current.getAuthor());
+        }
+        return writeNextRevision(ownerId, new ResumeAddress(slug, OptionalInt.of(basedOn)), ready, RevisionAuthor.USER);
+    }
+
     private ResumeSaveResult writeNextRevision(
             UUID ownerId, ResumeAddress address, CheckedResumeDocument.Ready ready, RevisionAuthor author) {
         resumeRepository.findAndLockOwner(ownerId);
@@ -279,7 +319,7 @@ public class ResumeService {
         Resume resume = found.get();
         ResumeRevision current = resume.getCurrentRevision();
         if (address.number().isEmpty() && contentOf(current).equals(ready.content())) {
-            return new ResumeSaveResult.Unchanged();
+            return new ResumeSaveResult.Unchanged(current.getNumber());
         }
         Optional<ResumeRevision> base = address.number().isPresent()
                 ? resumeRevisionRepository.findByResumeIdAndNumber(

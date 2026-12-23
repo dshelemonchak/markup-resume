@@ -1,12 +1,16 @@
 package io.github.dshelemonchak.markupresume.resume;
 
+import com.fasterxml.jackson.annotation.JsonRawValue;
 import io.github.dshelemonchak.markupresume.error.JsonErrors;
 import io.github.dshelemonchak.markupresume.template.TemplateVariant;
 import io.github.dshelemonchak.markupresume.time.WireTime;
 import io.github.dshelemonchak.markupresume.user.CurrentUser;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +18,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -24,9 +29,11 @@ class ResumeController {
     private static final MediaType HTML = new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8);
 
     private final ResumeService resumeService;
+    private final ResumeDraftRenderer resumeDraftRenderer;
 
-    ResumeController(ResumeService resumeService) {
+    ResumeController(ResumeService resumeService, ResumeDraftRenderer resumeDraftRenderer) {
         this.resumeService = resumeService;
+        this.resumeDraftRenderer = resumeDraftRenderer;
     }
 
     @GetMapping("/api/v1/resumes")
@@ -56,6 +63,84 @@ class ResumeController {
         };
     }
 
+    @GetMapping("/api/v1/resumes/{slug}/content")
+    ResponseEntity<Object> content(@AuthenticationPrincipal CurrentUser user, @PathVariable String slug) {
+        return switch (resumeService.readContent(user.id(), slug)) {
+            case ResumeContentResult.InvalidSlug ignored ->
+                JsonErrors.response(HttpStatus.BAD_REQUEST.value(), new FailureResponse("invalid-slug"));
+            case ResumeContentResult.NotFound ignored ->
+                JsonErrors.response(HttpStatus.NOT_FOUND.value(), new FailureResponse("not-found"));
+            case ResumeContentResult.Found found -> ResponseEntity.ok(ContentResponse.of(found));
+        };
+    }
+
+    @PostMapping(path = "/api/v1/resumes/{slug}/revisions", consumes = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<Object> saveRevision(
+            @AuthenticationPrincipal CurrentUser user,
+            @PathVariable String slug,
+            @RequestParam int basedOn,
+            @RequestParam int seen,
+            @RequestBody String content) {
+        return switch (resumeService.saveEdit(user.id(), slug, basedOn, seen, content)) {
+            case ResumeSaveResult.Saved saved -> ResponseEntity.ok(new SavedResponse(saved.number(), true));
+            case ResumeSaveResult.Unchanged unchanged ->
+                ResponseEntity.ok(new SavedResponse(unchanged.number(), false));
+            case ResumeRejection.InvalidSlug ignored ->
+                JsonErrors.response(HttpStatus.BAD_REQUEST.value(), new FailureResponse("invalid-slug"));
+            case ResumeSaveResult.NotFound ignored ->
+                JsonErrors.response(HttpStatus.NOT_FOUND.value(), new FailureResponse("not-found"));
+            case ResumeSaveResult.UnknownRevision ignored ->
+                JsonErrors.response(HttpStatus.NOT_FOUND.value(), new FailureResponse("unknown-revision"));
+            case ResumeEditResult.Conflict conflict ->
+                JsonErrors.response(
+                        HttpStatus.CONFLICT.value(),
+                        new ConflictResponse("revision-conflict", conflict.current(), wireName(conflict.author())));
+            case ResumeRejection.TooLarge tooLarge ->
+                JsonErrors.response(
+                        HttpStatus.CONTENT_TOO_LARGE.value(),
+                        new TooLargeResponse("too-large", tooLarge.bytes(), tooLarge.limitBytes()));
+            case ResumeRejection.InvalidDocument invalid ->
+                JsonErrors.response(
+                        HttpStatus.UNPROCESSABLE_CONTENT.value(),
+                        new InvalidContentResponse("invalid-content", invalid.problems()));
+            case ResumeLimitReached.TooManyRevisions tooMany ->
+                JsonErrors.response(
+                        HttpStatus.CONFLICT.value(),
+                        new TooManyRevisionsResponse("too-many-revisions", tooMany.limit()));
+            case ResumeLimitReached.StorageFull full ->
+                JsonErrors.response(
+                        HttpStatus.CONFLICT.value(),
+                        new StorageFullResponse("storage-full", full.usedBytes(), full.limitBytes()));
+            case ResumeLimitReached.RateLimited limited ->
+                retryLater(HttpStatus.TOO_MANY_REQUESTS, "rate-limited", limited.retryAfter());
+            case ResumeLimitReached.Busy busy -> retryLater(HttpStatus.SERVICE_UNAVAILABLE, "busy", busy.retryAfter());
+            case ResumeLimitReached.TooManyResumes ignored ->
+                throw new IllegalStateException("Saving a revision creates no CV");
+        };
+    }
+
+    @PostMapping(path = "/api/v1/resumes/render", consumes = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<Object> renderDraft(
+            @AuthenticationPrincipal CurrentUser user,
+            @RequestParam(required = false) String mode,
+            @RequestBody String content) {
+        return switch (resumeDraftRenderer.render(user.id(), content, variantOf(mode))) {
+            case ResumeDraftRendering.Rendered rendered -> page(rendered.html());
+            case ResumeDraftRendering.Invalid invalid ->
+                JsonErrors.response(
+                        HttpStatus.UNPROCESSABLE_CONTENT.value(),
+                        new InvalidContentResponse("invalid-content", invalid.problems()));
+            case ResumeDraftRendering.TooLarge tooLarge ->
+                JsonErrors.response(
+                        HttpStatus.CONTENT_TOO_LARGE.value(),
+                        new TooLargeResponse("too-large", tooLarge.bytes(), tooLarge.limitBytes()));
+            case ResumeDraftRendering.RateLimited limited ->
+                retryLater(HttpStatus.TOO_MANY_REQUESTS, "rate-limited", limited.retryAfter());
+            case ResumeDraftRendering.Busy busy ->
+                retryLater(HttpStatus.SERVICE_UNAVAILABLE, "busy", busy.retryAfter());
+        };
+    }
+
     @PostMapping("/api/v1/resumes/{slug}/pin")
     ResponseEntity<Object> togglePin(@AuthenticationPrincipal CurrentUser user, @PathVariable String slug) {
         return switch (resumeService.togglePin(user.id(), slug)) {
@@ -79,6 +164,16 @@ class ResumeController {
                 .body(html);
     }
 
+    private static ResponseEntity<Object> retryLater(HttpStatus status, String error, Duration wait) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(HttpHeaders.RETRY_AFTER, String.valueOf(Math.max(1, (wait.toMillis() + 999) / 1000)));
+        return JsonErrors.response(status.value(), new FailureResponse(error), headers);
+    }
+
+    private static String wireName(RevisionAuthor author) {
+        return author.name().toLowerCase(Locale.ROOT);
+    }
+
     /** The version a request asks for with ?mode=: ats, or the visual one by default. */
     private static TemplateVariant variantOf(String mode) {
         return "ats".equals(mode) ? TemplateVariant.ATS : TemplateVariant.VISUAL;
@@ -98,6 +193,26 @@ class ResumeController {
                     resume.tags());
         }
     }
+
+    record ContentResponse(
+            int revision, String author, @JsonRawValue String content) {
+
+        static ContentResponse of(ResumeContentResult.Found found) {
+            return new ContentResponse(found.number(), wireName(found.author()), found.json());
+        }
+    }
+
+    record SavedResponse(int revision, boolean saved) {}
+
+    record ConflictResponse(String error, int revision, String author) {}
+
+    record TooLargeResponse(String error, int bytes, int limitBytes) {}
+
+    record InvalidContentResponse(String error, List<ResumeProblem> problems) {}
+
+    record TooManyRevisionsResponse(String error, int limit) {}
+
+    record StorageFullResponse(String error, long usedBytes, long limitBytes) {}
 
     record PinnedResponse(boolean pinned) {}
 

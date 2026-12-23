@@ -121,16 +121,48 @@ class PdfRouteIT {
     }
 
     @Test
-    void answers400ForAMalformedSlugOrARevisionAnd404ForAMissingCv() throws Exception {
+    void printsTheRevisionTheSlugNamesUnderTheSameFileName() throws Exception {
+        createResume("senior-angular", CONTENT);
+        addCurrentRevision(CONTENT.replace("Alex", "Sam"));
+        given(renderer.render(anyString())).willAnswer(call -> {
+            String name = call.<String>getArgument(0).contains(">Sam</h1>") ? "Sam" : "Alex";
+            return new ChromePdfRenderer.RenderedResume(
+                    name.getBytes(), new PageSnapshot("", List.of("Hello"), List.of()));
+        });
+
+        HttpResponse<byte[]> older = get("/api/v1/resumes/senior-angular%401/pdf", true);
+        HttpResponse<byte[]> current = get("/api/v1/resumes/senior-angular/pdf", true);
+
+        assertThat(older.statusCode()).isEqualTo(200);
+        assertThat(new String(older.body())).isEqualTo("Alex");
+        assertThat(new String(current.body())).isEqualTo("Sam");
+        assertThat(older.headers().firstValue("Content-Disposition"))
+                .hasValue("attachment; filename=\"senior-angular.pdf\"; filename*=UTF-8''senior-angular.pdf")
+                .isEqualTo(current.headers().firstValue("Content-Disposition"));
+    }
+
+    @Test
+    void answers404ForARevisionThatIsNotThereOrAnotherUsersCv() throws Exception {
+        createResume("senior-angular", CONTENT);
+        assertNotFound(get("/api/v1/resumes/senior-angular@2/pdf", true));
+
+        UUID sam = jdbc.queryForObject("insert into users (name) values ('Sam') returning id", UUID.class);
+        jdbc.update("update resumes set owner_id = ?", sam);
+
+        assertNotFound(get("/api/v1/resumes/senior-angular/pdf", true));
+        assertNotFound(get("/api/v1/resumes/senior-angular@1/pdf", true));
+    }
+
+    @Test
+    void answers400ForAMalformedAddressAnd404ForAMissingCv() throws Exception {
         createResume("senior-angular", CONTENT);
 
-        assertThat(get("/api/v1/resumes/Bad_Id/pdf", true).statusCode()).isEqualTo(400);
-        HttpResponse<byte[]> revision = get("/api/v1/resumes/senior-angular@1/pdf", true);
-        assertThat(revision.statusCode()).isEqualTo(400);
-        assertThat(new String(revision.body())).isEqualTo("{\"error\":\"invalid-slug\"}");
-        HttpResponse<byte[]> missing = get("/api/v1/resumes/missing/pdf", true);
-        assertThat(missing.statusCode()).isEqualTo(404);
-        assertThat(new String(missing.body())).isEqualTo("{\"error\":\"not-found\"}");
+        for (String address : List.of("Bad_Id", "senior-angular@0", "senior-angular@x", "senior-angular@1@1")) {
+            HttpResponse<byte[]> malformed = get("/api/v1/resumes/" + address + "/pdf", true);
+            assertThat(malformed.statusCode()).isEqualTo(400);
+            assertThat(new String(malformed.body())).isEqualTo("{\"error\":\"invalid-slug\"}");
+        }
+        assertNotFound(get("/api/v1/resumes/missing/pdf", true));
     }
 
     @Test
@@ -149,6 +181,21 @@ class PdfRouteIT {
 
         assertThat(get("/api/v1/resumes/senior-angular/pdf", false).statusCode())
                 .isEqualTo(401);
+    }
+
+    private static void assertNotFound(HttpResponse<byte[]> response) {
+        assertThat(response.statusCode()).isEqualTo(404);
+        assertThat(new String(response.body())).isEqualTo("{\"error\":\"not-found\"}");
+    }
+
+    private void addCurrentRevision(String json) {
+        UUID revisionId = UUID.randomUUID();
+        jdbc.update("""
+                insert into resume_revisions (id, resume_id, number, author, kind, content, content_bytes,
+                    template_name, template_version)
+                select ?, id, 2, 'claude', 'write', ?::jsonb, octet_length(?), 'classic', '1.0.0' from resumes
+                """, revisionId, json, json);
+        jdbc.update("update resumes set current_revision_id = ?", revisionId);
     }
 
     private HttpResponse<byte[]> get(String path, boolean signedIn) throws Exception {

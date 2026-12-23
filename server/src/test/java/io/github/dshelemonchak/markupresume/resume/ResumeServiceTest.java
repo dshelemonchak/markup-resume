@@ -82,7 +82,7 @@ class ResumeServiceTest {
                 .willReturn(Optional.of(seniorAngular(3, asPostgresGivesIt)));
 
         assertThat(resumeService.readContent(ALEX, "senior-angular"))
-                .isEqualTo(new ResumeContentResult.Found(json("First"), 3, 3));
+                .isEqualTo(new ResumeContentResult.Found(json("First"), 3, 3, RevisionAuthor.USER));
         assertThat(resumeService.readContent(ALEX, "Senior Angular")).isEqualTo(new ResumeContentResult.InvalidSlug());
     }
 

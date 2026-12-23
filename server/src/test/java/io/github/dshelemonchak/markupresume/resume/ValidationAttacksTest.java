@@ -119,6 +119,26 @@ class ValidationAttacksTest {
         assertThat(ats).contains(",</li>");
     }
 
+    @Test
+    void printsADraftsActiveLinksAsPlainTextAndItsMarkupAsText() throws IOException {
+        String markup = "<script>alert(1)</script><img src=x onerror=alert(1)>";
+        for (String name : templates.names()) {
+            String draft = exampleContent(name)
+                    .replaceAll("\"href\": \"[^\"]*\"", "\"href\": \"javascript:alert(1)\"")
+                    .replace("\"name\": \"Alex Morgan\"", "\"name\": \"" + markup + "\"");
+            ResumeDraftCheck.Renderable renderable = (ResumeDraftCheck.Renderable) validator.checkDraft(draft);
+
+            for (TemplateVariant variant : TemplateVariant.values()) {
+                String html = renderer.render(renderable.content(), variant).html();
+
+                Document page = Jsoup.parse(html);
+                assertThat(html).as(name).doesNotContain("javascript:");
+                assertThat(page.select("script, img, a[href]")).as(name).isEmpty();
+                assertThat(page.selectFirst("h1.resume-name").text()).as(name).isEqualTo(markup);
+            }
+        }
+    }
+
     private String renderedVisual(String content) {
         ResumeDocumentValidation result = validator.validate(content);
         assertThat(result).isInstanceOf(ResumeDocumentValidation.Valid.class);

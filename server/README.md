@@ -3,11 +3,17 @@
 Java 25, Spring Boot 4, Flyway, Postgres. It replaces `packages/app` route by route: both run on the same database,
 and Caddy sends each moved route to this server instead of the Node app. So far it answers `/api/health`, the style
 library's fonts and icons, `GET /api/v1/user`, and the read routes of the CVs: `GET /api/v1/resumes` and
-`GET /api/v1/resumes/{slug}/document`, which also serves the ATS version (`?mode=ats`), and it writes CVs:
-`POST /api/v1/resumes/{slug}/pin`, and the revisions that MCP will write. `GET /api/v1/resumes/{slug}/pdf` prints a
-CV in Chromium and checks the PDF with poppler, both installed in the image. `GET /api/v1/events` is the stream the
-UI listens on. Signing in with GitHub is here too (`/auth/github`, its callback and `POST /auth/logout`); the Node
-app reads the sessions it starts.
+`GET /api/v1/resumes/{slug}/document`, which also serves the ATS version (`?mode=ats`),
+`GET /api/v1/resumes/{slug}/content` (the stored JSON with its revision and author),
+`GET /api/v1/templates` (each template and the sections it accepts), and it writes CVs:
+`POST /api/v1/resumes/{slug}/pin`, and the revisions that MCP will write.
+`POST /api/v1/resumes/{slug}/revisions?basedOn=9&seen=9` saves the user's own edit: the body is the content JSON, a
+revision newer than `seen` answers 409, and these saves have a write limit of their own.
+`POST /api/v1/resumes/render` (also `?mode=ats`) renders unsaved content for the editor's preview and stores nothing.
+`GET /api/v1/resumes/{slug}/pdf` prints a CV (or the revision `slug@N`) in Chromium and checks the PDF with poppler,
+both installed in the image.
+`GET /api/v1/events` is the stream the UI listens on. Signing in with GitHub is here too (`/auth/github`, its callback
+and `POST /auth/logout`); the Node app reads the sessions it starts.
 
 ## Commands
 

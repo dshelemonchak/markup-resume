@@ -6,6 +6,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
 import io.github.dshelemonchak.markupresume.user.CurrentUser;
+import java.time.Duration;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
@@ -21,9 +22,23 @@ class ResumeControllerTest {
         given(resumeService.readDocument(any(), any(), any()))
                 .willReturn(new ResumeDocumentResult.Found("<!doctype html>", 1, 1));
 
-        ResponseEntity<Object> response = new ResumeController(resumeService)
+        ResponseEntity<Object> response = new ResumeController(resumeService, mock(ResumeDraftRenderer.class))
                 .document(new CurrentUser(UUID.randomUUID(), "Alex"), "senior-angular", null);
 
         assertThat(response.getHeaders().getFirst("Content-Security-Policy")).isEqualTo(DOCUMENT_POLICY);
+    }
+
+    @Test
+    void asksToRetryInASecondWhenEveryRenderTurnIsTaken() {
+        ResumeDraftRenderer resumeDraftRenderer = mock(ResumeDraftRenderer.class);
+        given(resumeDraftRenderer.render(any(), any(), any()))
+                .willReturn(new ResumeDraftRendering.Busy(Duration.ofSeconds(1)));
+
+        ResponseEntity<Object> response = new ResumeController(mock(ResumeService.class), resumeDraftRenderer)
+                .renderDraft(new CurrentUser(UUID.randomUUID(), "Alex"), null, "{}");
+
+        assertThat(response.getStatusCode().value()).isEqualTo(503);
+        assertThat(response.getHeaders().getFirst("Retry-After")).isEqualTo("1");
+        assertThat(response.getBody()).isEqualTo(new ResumeController.FailureResponse("busy"));
     }
 }

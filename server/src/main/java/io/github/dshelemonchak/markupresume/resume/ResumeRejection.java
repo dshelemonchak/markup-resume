@@ -12,5 +12,5 @@ public sealed interface ResumeRejection extends CheckedResumeDocument, ResumeSav
 
     record TooLarge(int bytes, int limitBytes) implements ResumeRejection {}
 
-    record InvalidDocument(List<String> problems) implements ResumeRejection {}
+    record InvalidDocument(List<ResumeProblem> problems) implements ResumeRejection {}
 }

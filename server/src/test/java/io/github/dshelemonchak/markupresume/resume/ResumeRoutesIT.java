@@ -1,6 +1,8 @@
 package io.github.dshelemonchak.markupresume.resume;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 
 import io.github.dshelemonchak.markupresume.session.SessionAuthenticationFilter;
 import io.github.dshelemonchak.markupresume.session.SessionTokens;
@@ -11,7 +13,12 @@ import java.net.http.HttpResponse;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,13 +26,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-/** What GET /api/v1/resumes and GET /api/v1/resumes/{address}/document answer, next to the Node routes. */
+/** What GET /api/v1/resumes and GET /api/v1/resumes/{address}/document and /content answer, next to the Node routes. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
 class ResumeRoutesIT {
@@ -50,6 +58,9 @@ class ResumeRoutesIT {
 
     @Autowired
     PlatformTransactionManager transactions;
+
+    @MockitoSpyBean
+    ResumeDocumentValidator validator;
 
     private UUID alex;
 
@@ -147,6 +158,297 @@ class ResumeRoutesIT {
     }
 
     @Test
+    void servesTheContentAsAnObjectWithItsRevisionAndAuthor() throws Exception {
+        createResume("senior-angular", "Senior Angular", content("classic", "Alex"));
+
+        HttpResponse<String> response = get("/api/v1/resumes/senior-angular/content");
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.headers().firstValue("Cache-Control").orElseThrow()).contains("no-store");
+        assertThat(response.body())
+                .isEqualTo("{\"revision\":1,\"author\":\"system\",\"content\":" + content("classic", "Alex") + "}");
+    }
+
+    @Test
+    void servesTheContentOfTheRevisionTheSlugNames() throws Exception {
+        UUID resumeId = createResume("senior-angular", "Senior Angular", content("classic", "Alex"));
+        UUID revisionId = UUID.randomUUID();
+        insertRevision(revisionId, resumeId, 2, content("classic", "Sam"));
+        jdbc.update("update resume_revisions set author = 'user' where id = ?", revisionId);
+        jdbc.update("update resumes set current_revision_id = ? where id = ?", revisionId, resumeId);
+
+        assertThat(get("/api/v1/resumes/senior-angular@1/content").body())
+                .startsWith("{\"revision\":1,\"author\":\"system\"")
+                .contains("\"name\":\"Alex\"");
+        assertThat(get("/api/v1/resumes/senior-angular/content").body())
+                .startsWith("{\"revision\":2,\"author\":\"user\"")
+                .contains("\"name\":\"Sam\"");
+    }
+
+    @Test
+    void answers400ForAMalformedSlugAnd404ForAMissingCvOnContent() throws Exception {
+        assertThat(get("/api/v1/resumes/Bad_Id/content").statusCode()).isEqualTo(400);
+        assertThat(get("/api/v1/resumes/Bad_Id/content").body()).isEqualTo("{\"error\":\"invalid-slug\"}");
+        assertThat(get("/api/v1/resumes/missing/content").statusCode()).isEqualTo(404);
+        assertThat(get("/api/v1/resumes/missing/content").body()).isEqualTo("{\"error\":\"not-found\"}");
+    }
+
+    @Test
+    void answers404ForAnotherUsersContent() throws Exception {
+        createResume("senior-angular", "Senior Angular", content("classic", "Alex"));
+        UUID sam = jdbc.queryForObject("insert into users (name) values ('Sam') returning id", UUID.class);
+        jdbc.update("update resumes set owner_id = ?", sam);
+
+        assertThat(get("/api/v1/resumes/senior-angular/content").statusCode()).isEqualTo(404);
+        assertThat(get("/api/v1/resumes/senior-angular@1/content").statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void answers401ForContentWhenSignedOut() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(
+                        URI.create("http://localhost:" + port + "/api/v1/resumes/senior-angular/content"))
+                .build();
+
+        assertThat(HttpClient.newHttpClient()
+                        .send(request, HttpResponse.BodyHandlers.ofString())
+                        .statusCode())
+                .isEqualTo(401);
+    }
+
+    @Test
+    void savesAnEditAndAnswersTheSameContentAsUnchanged() throws Exception {
+        createResume("senior-angular", "Senior Angular", content("classic", "Alex"));
+
+        HttpResponse<String> saved = save("senior-angular?1:1", content("classic", "Zo\u00eb"));
+
+        assertThat(saved.statusCode()).isEqualTo(200);
+        assertThat(saved.body()).isEqualTo("{\"revision\":2,\"saved\":true}");
+        assertThat(get("/api/v1/resumes/senior-angular/content").body())
+                .startsWith("{\"revision\":2,\"author\":\"user\"")
+                .contains("Zo\u00eb");
+        HttpResponse<String> again = save("senior-angular?1:1", content("classic", "Zo\u00eb"));
+        assertThat(again.statusCode()).isEqualTo(200);
+        assertThat(again.body()).isEqualTo("{\"revision\":2,\"saved\":false}");
+    }
+
+    @Test
+    void refusesAnEditOverARevisionTheUserHasNotSeen() throws Exception {
+        createResume("senior-angular", "Senior Angular", content("classic", "Alex"));
+        save("senior-angular?1:1", content("classic", "Sam"));
+
+        assertAnswer(
+                save("senior-angular?1:1", content("classic", "Kim")),
+                409,
+                "{\"error\":\"revision-conflict\",\"revision\":2,\"author\":\"user\"}");
+    }
+
+    @Test
+    void refusesAnEditOfAnAddressThatCannotBeSaved() throws Exception {
+        createResume("senior-angular", "Senior Angular", content("classic", "Alex"));
+        String edit = content("classic", "Sam");
+
+        assertAnswer(save("Bad_Id?1:1", edit), 400, "{\"error\":\"invalid-slug\"}");
+        assertAnswer(save("senior-angular@1?1:1", edit), 400, "{\"error\":\"invalid-slug\"}");
+        assertAnswer(save("missing?1:1", edit), 404, "{\"error\":\"not-found\"}");
+        for (String basedOn : List.of("-1", "0", "7")) {
+            assertAnswer(save("senior-angular?" + basedOn + ":1", edit), 404, "{\"error\":\"unknown-revision\"}");
+        }
+
+        UUID sam = jdbc.queryForObject("insert into users (name) values ('Sam') returning id", UUID.class);
+        jdbc.update("update resumes set owner_id = ?", sam);
+        assertAnswer(save("senior-angular?1:1", edit), 404, "{\"error\":\"not-found\"}");
+    }
+
+    @Test
+    void refusesAMalformedSaveRequest() throws Exception {
+        String path = "/api/v1/resumes/senior-angular/revisions";
+        String invalid = "{\"error\":\"invalid-request\"}";
+
+        assertAnswer(send(path + "?basedOn=1&seen=1", "application/json", ""), 400, invalid);
+        assertAnswer(send(path + "?basedOn=1", "application/json", "{}"), 400, invalid);
+        assertAnswer(send(path + "?seen=1", "application/json", "{}"), 400, invalid);
+        assertAnswer(send(path + "?basedOn=one&seen=1", "application/json", "{}"), 400, invalid);
+        assertAnswer(send(path + "?basedOn=1&seen=1.5", "application/json", "{}"), 400, invalid);
+        assertAnswer(send(path + "?basedOn=1&seen=1", "text/plain", "{}"), 415, invalid);
+    }
+
+    @Test
+    void refusesContentThatIsTooLargeOrInvalid() throws Exception {
+        createResume("senior-angular", "Senior Angular", content("classic", "Alex"));
+
+        assertAnswer(
+                save("senior-angular?1:1", "x".repeat(300_000)),
+                413,
+                "{\"error\":\"too-large\",\"bytes\":300000,\"limitBytes\":262144}");
+        assertAnswer(
+                save("senior-angular?1:1", content("classic", " ")),
+                422,
+                "{\"error\":\"invalid-content\",\"problems\":[{\"path\":\"person.name\",\"code\":\"required\","
+                        + "\"message\":\"person.name must not be blank.\"}]}");
+        assertThat(save("senior-angular?1:1", "null").body())
+                .isEqualTo("{\"error\":\"invalid-content\",\"problems\":[{\"path\":null,\"code\":\"malformed\","
+                        + "\"message\":\"The content must be a JSON object, not null.\"}]}");
+    }
+
+    @Test
+    void refusesAnEditPastTheRevisionLimit() throws Exception {
+        UUID resumeId = createResume("senior-angular", "Senior Angular", content("classic", "Alex"));
+        jdbc.update("""
+                insert into resume_revisions
+                    (resume_id, number, author, kind, content, content_bytes, template_name, template_version)
+                select ?, n, 'claude', 'write', '{}', 2, 'classic', '1.0.0' from generate_series(2, 100) n
+                """, resumeId);
+
+        assertAnswer(
+                save("senior-angular?1:1", content("classic", "Sam")),
+                409,
+                "{\"error\":\"too-many-revisions\",\"limit\":100}");
+    }
+
+    @Test
+    void refusesAnEditThatDoesNotFitTheStorage() throws Exception {
+        String first = content("classic", "Alex");
+        UUID resumeId = createResume("senior-angular", "Senior Angular", first);
+        jdbc.update("""
+                insert into resume_revisions
+                    (resume_id, number, author, kind, content, content_bytes, template_name, template_version)
+                select ?, n, 'claude', 'write', '{}', 2097152, 'classic', '1.0.0' from generate_series(2, 26) n
+                """, resumeId);
+
+        assertAnswer(
+                save("senior-angular?1:1", content("classic", "Sam")),
+                409,
+                "{\"error\":\"storage-full\",\"usedBytes\":" + (25 * 2097152 + first.length())
+                        + ",\"limitBytes\":52428800}");
+    }
+
+    @Test
+    void asksToRetryLaterAfterThirtySaves() throws Exception {
+        for (int i = 0; i < 30; i++) {
+            save("missing?1:1", content("classic", "Sam"));
+        }
+
+        HttpResponse<String> response = save("missing?1:1", content("classic", "Sam"));
+
+        assertAnswer(response, 429, "{\"error\":\"rate-limited\"}");
+        assertThat(Long.parseLong(response.headers().firstValue("Retry-After").orElseThrow()))
+                .isBetween(1L, 600L);
+    }
+
+    @Test
+    void asksToRetryLaterWhileBothValidationTurnsAreTaken() throws Exception {
+        CountDownLatch validating = new CountDownLatch(2);
+        CountDownLatch release = new CountDownLatch(1);
+        doAnswer(call -> {
+                    validating.countDown();
+                    release.await();
+                    return call.callRealMethod();
+                })
+                .when(validator)
+                .validate(anyString());
+        try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+            executor.submit(() -> save("missing?1:1", "{}"));
+            executor.submit(() -> save("missing?1:1", "{}"));
+            assertThat(validating.await(5, TimeUnit.SECONDS)).isTrue();
+
+            HttpResponse<String> response = save("missing?1:1", "{}");
+            release.countDown();
+
+            assertAnswer(response, 503, "{\"error\":\"busy\"}");
+            assertThat(response.headers().firstValue("Retry-After")).hasValue("5");
+        }
+    }
+
+    @Test
+    void savesNothingWithoutASessionOrTheAppsOrigin() throws Exception {
+        assertPostNeedsASessionAndTheAppsOrigin("/api/v1/resumes/senior-angular/revisions?basedOn=1&seen=1");
+    }
+
+    @Test
+    void rendersADraftAsTheDocumentRouteRendersItStored() throws Exception {
+        String content = content("classic", "Alex");
+        createResume("senior-angular", "Senior Angular", content);
+
+        for (String query : List.of("", "?mode=ats")) {
+            HttpResponse<String> draft = send("/api/v1/resumes/render" + query, "application/json", content);
+            HttpResponse<String> stored = get("/api/v1/resumes/senior-angular/document" + query);
+
+            assertAnswer(draft, 200, stored.body());
+            for (String header : List.of("Content-Type", "Content-Security-Policy", "Cache-Control")) {
+                assertThat(draft.headers().firstValue(header))
+                        .isPresent()
+                        .isEqualTo(stored.headers().firstValue(header));
+            }
+        }
+    }
+
+    @Test
+    void rendersAHalfFilledFormAndStoresNothing() throws Exception {
+        String draft = "{\"template\":\"classic\",\"person\":{\"contacts\":[]},\"sections\":[{\"type\":\"experience\","
+                + "\"items\":[{\"name\":\"\",\"projects\":[]}]}]}";
+
+        HttpResponse<String> response = send("/api/v1/resumes/render", "application/json", draft);
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).contains("class=\"resume-employer-name\"");
+        assertThat(jdbc.queryForObject("select count(*) from resumes", int.class))
+                .isZero();
+        assertThat(jdbc.queryForObject("select count(*) from resume_revisions", int.class))
+                .isZero();
+    }
+
+    @Test
+    void refusesADraftItCannotRender() throws Exception {
+        String path = "/api/v1/resumes/render";
+
+        assertAnswer(
+                send(path, "application/json", content("modern", "Alex")),
+                422,
+                "{\"error\":\"invalid-content\",\"problems\":[{\"path\":\"template\",\"code\":\"unknown-template\","
+                        + "\"message\":\"Unknown template \\\"modern\\\"; use one of: classic, dev-classic.\"}]}");
+        assertAnswer(
+                send(path, "application/json", "x".repeat(300_000)),
+                413,
+                "{\"error\":\"too-large\",\"bytes\":300000,\"limitBytes\":262144}");
+        assertAnswer(send(path, "application/json", ""), 400, "{\"error\":\"invalid-request\"}");
+        assertAnswer(send(path, "text/plain", "{}"), 415, "{\"error\":\"invalid-request\"}");
+    }
+
+    @Test
+    void rendersNothingWithoutASessionOrTheAppsOrigin() throws Exception {
+        assertPostNeedsASessionAndTheAppsOrigin("/api/v1/resumes/render");
+    }
+
+    @Test
+    void limitsRendersApartFromSaves() throws Exception {
+        createResume("senior-angular", "Senior Angular", content("classic", "Alex"));
+        for (int i = 0; i < 120; i++) {
+            send("/api/v1/resumes/render", "application/json", content("classic", "Alex"));
+        }
+
+        HttpResponse<String> limited = send("/api/v1/resumes/render", "application/json", content("classic", "Alex"));
+
+        assertAnswer(limited, 429, "{\"error\":\"rate-limited\"}");
+        assertThat(Long.parseLong(limited.headers().firstValue("Retry-After").orElseThrow()))
+                .isBetween(1L, 60L);
+        for (int i = 1; i <= 30; i++) {
+            assertThat(save("senior-angular?1:" + i, content("classic", "Sam " + i))
+                            .statusCode())
+                    .isEqualTo(200);
+        }
+    }
+
+    @Test
+    void treatsACvWhoseSlugIsRenderLikeAnyOther() throws Exception {
+        createResume("render", "Render", content("classic", "Alex"));
+
+        assertThat(get("/api/v1/resumes/render/content").statusCode()).isEqualTo(200);
+        assertThat(get("/api/v1/resumes/render/document").statusCode()).isEqualTo(200);
+        assertThat(post("/api/v1/resumes/render/pin").body()).isEqualTo("{\"pinned\":true}");
+        assertThat(save("render?1:1", content("classic", "Sam")).statusCode()).isEqualTo(200);
+    }
+
+    @Test
     void pinsAndUnpinsACv() throws Exception {
         createResume("senior-angular", "Senior Angular", content("classic", "Alex"));
 
@@ -173,6 +475,49 @@ class ResumeRoutesIT {
                 .POST(HttpRequest.BodyPublishers.noBody())
                 .build();
         return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> save(String target, String content) throws Exception {
+        String[] parts = target.split("[?:]");
+        return send(
+                "/api/v1/resumes/" + parts[0] + "/revisions?basedOn=" + parts[1] + "&seen=" + parts[2],
+                "application/json",
+                content);
+    }
+
+    private void assertPostNeedsASessionAndTheAppsOrigin(String path) throws Exception {
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{}"));
+        HttpRequest signedOut =
+                request.copy().header("Origin", "http://localhost:4200").build();
+        HttpRequest noOrigin = request.copy()
+                .header("Cookie", SessionAuthenticationFilter.SESSION_COOKIE + "=" + TOKEN)
+                .build();
+
+        assertThat(HttpClient.newHttpClient()
+                        .send(signedOut, HttpResponse.BodyHandlers.ofString())
+                        .statusCode())
+                .isEqualTo(401);
+        assertThat(HttpClient.newHttpClient()
+                        .send(noOrigin, HttpResponse.BodyHandlers.ofString())
+                        .statusCode())
+                .isEqualTo(403);
+    }
+
+    private HttpResponse<String> send(String path, String contentType, String body) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                .header("Cookie", SessionAuthenticationFilter.SESSION_COOKIE + "=" + TOKEN)
+                .header("Origin", "http://localhost:4200")
+                .header("Content-Type", contentType)
+                .POST(HttpRequest.BodyPublishers.ofString(body))
+                .build();
+        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static void assertAnswer(HttpResponse<String> response, int status, String body) {
+        assertThat(response.statusCode()).isEqualTo(status);
+        assertThat(response.body()).isEqualTo(body);
     }
 
     private HttpResponse<String> get(String path) throws Exception {

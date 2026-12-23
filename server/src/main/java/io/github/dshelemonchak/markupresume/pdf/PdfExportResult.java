@@ -9,7 +9,7 @@ public sealed interface PdfExportResult {
     /** No Chromium to print with (CHROME_PATH unset). */
     record Unavailable() implements PdfExportResult {}
 
-    /** The address is not a slug; a revision ("slug@7") is not exported either. */
+    /** The address is neither a slug nor a revision of one ("slug@7"). */
     record InvalidSlug() implements PdfExportResult {}
 
     record NotFound() implements PdfExportResult {}

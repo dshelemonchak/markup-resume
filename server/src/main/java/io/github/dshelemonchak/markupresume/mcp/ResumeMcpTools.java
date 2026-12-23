@@ -265,7 +265,7 @@ public class ResumeMcpTools {
 
     private static CallToolResult notSaved(ResumeRejection.InvalidDocument invalid) {
         StringBuilder message = new StringBuilder("The content was not saved:");
-        invalid.problems().forEach(problem -> message.append("\n- ").append(problem));
+        invalid.problems().forEach(problem -> message.append("\n- ").append(problem.message()));
         return failure(message.toString());
     }
 
