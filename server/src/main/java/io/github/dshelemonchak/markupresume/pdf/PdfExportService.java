@@ -64,24 +64,26 @@ public class PdfExportService {
         this.waitForRender = waitForRender;
     }
 
-    public PdfExportResult export(UUID ownerId, String slug, TemplateVariant variant)
+    public PdfExportResult export(UUID ownerId, String address, TemplateVariant variant)
             throws IOException, InterruptedException {
         if (!renderer.isAvailable()) {
             log.warn("PDF export asked for, but no Chromium is set (CHROME_PATH)");
             return new PdfExportResult.Unavailable();
         }
-        if (!ResumeAddress.isSlug(slug)) {
+        Optional<ResumeAddress> parsed = ResumeAddress.parse(address);
+        if (parsed.isEmpty()) {
             return new PdfExportResult.InvalidSlug();
         }
         Optional<Duration> refusedFor = exportsPerUser.countAttempt(ownerId);
         if (refusedFor.isPresent()) {
             return new PdfExportResult.RateLimited(refusedFor.get());
         }
-        return switch (resumeService.readDocument(ownerId, slug, variant)) {
+        return switch (resumeService.readDocument(ownerId, address, variant)) {
             case ResumeDocumentResult.InvalidSlug ignored -> new PdfExportResult.InvalidSlug();
             case ResumeDocumentResult.NotFound ignored -> new PdfExportResult.NotFound();
             case ResumeDocumentResult.NoVariant noVariant -> new PdfExportResult.NoVariant(noVariant.problem());
-            case ResumeDocumentResult.Found found -> exported(ownerId, slug, variant, found.html());
+            case ResumeDocumentResult.Found found ->
+                exported(ownerId, address, parsed.get().slug(), variant, found.html());
         };
     }
 
@@ -92,10 +94,10 @@ public class PdfExportService {
         return (name.isEmpty() ? slug : name) + ".pdf";
     }
 
-    private PdfExportResult exported(UUID ownerId, String slug, TemplateVariant variant, String html)
+    private PdfExportResult exported(UUID ownerId, String address, String slug, TemplateVariant variant, String html)
             throws IOException, InterruptedException {
         if (!oneRenderAtATime.tryAcquire(waitForRender.toMillis(), TimeUnit.MILLISECONDS)) {
-            log.warn("PDF export of {} for user {} refused: another export is still running", slug, ownerId);
+            log.warn("PDF export of {} for user {} refused: another export is still running", address, ownerId);
             return new PdfExportResult.Busy(RETRY_WHEN_BUSY);
         }
         long started = System.nanoTime();
@@ -104,7 +106,7 @@ public class PdfExportService {
             List<PdfProblem> problems = PdfCheck.check(rendered.page(), inspector.inspect(rendered.pdf()));
             log.info(
                     "Exported {} ({}) of user {} in {} ms: {} bytes, problems {}",
-                    slug,
+                    address,
                     variant,
                     ownerId,
                     millisSince(started),
@@ -117,7 +119,7 @@ public class PdfExportService {
         } catch (IOException | InterruptedException | RuntimeException failure) {
             log.warn(
                     "Exporting {} ({}) of user {} failed after {} ms",
-                    slug,
+                    address,
                     variant,
                     ownerId,
                     millisSince(started),

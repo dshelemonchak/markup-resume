@@ -166,6 +166,63 @@ class ResumeLimitsIT {
         assertThat(storedBytes()).isLessThanOrEqualTo(ResumeService.MAX_STORAGE_BYTES_PER_USER);
     }
 
+    @Test
+    void savesExactlyOneOfTwoParallelEditsOfTheSameRevision() throws Exception {
+        create("senior-angular");
+
+        for (int seen = 1; seen <= 5; seen++) {
+            int current = seen;
+            List<Object> results = inParallel(List.of(
+                    () -> resumeService.saveEdit(alex, "senior-angular", current, current, changed("Sam " + current)),
+                    () -> resumeService.saveEdit(alex, "senior-angular", current, current, changed("Kim " + current))));
+
+            assertThat(results)
+                    .filteredOn(ResumeSaveResult.Saved.class::isInstance)
+                    .hasSize(1);
+            assertThat(results)
+                    .filteredOn(new ResumeEditResult.Conflict(current + 1, RevisionAuthor.USER)::equals)
+                    .hasSize(1);
+        }
+        assertThat(countOf("resume_revisions")).isEqualTo(6);
+    }
+
+    @Test
+    void neverReplacesARevisionTheEditorHasNotSeenWhenRacingAWrite() throws Exception {
+        create("senior-angular");
+
+        for (int round = 0; round < 5; round++) {
+            int seen = countOf("resume_revisions");
+            String mine = changed("Sam " + round);
+            String theirs = changed("Kim " + round);
+
+            List<Object> results = inParallel(List.of(
+                    () -> resumeService.saveEdit(alex, "senior-angular", seen, seen, mine),
+                    () -> resumeService.saveDocument(alex, "senior-angular", theirs, RevisionAuthor.CLAUDE)));
+
+            if (results.get(0) instanceof ResumeSaveResult.Saved edit) {
+                assertThat(edit.number()).isEqualTo(seen + 1);
+                assertThat(results.get(1))
+                        .isEqualTo(new ResumeSaveResult.Saved("senior-angular", seen + 2, seen + 1, true));
+            } else {
+                assertThat(results.get(0)).isEqualTo(new ResumeEditResult.Conflict(seen + 1, RevisionAuthor.CLAUDE));
+            }
+        }
+    }
+
+    @Test
+    void refusesAnEditPastTheHundredthRevision() {
+        create("senior-angular");
+        jdbc.update("""
+                insert into resume_revisions
+                    (resume_id, number, author, kind, content, content_bytes, template_name, template_version)
+                select id, n, 'claude', 'write', '{}', 2, 'classic', '1.0.0' from resumes, generate_series(2, 100) n
+                """);
+
+        assertThat(resumeService.saveEdit(alex, "senior-angular", 1, 1, changed("Alexa")))
+                .isEqualTo(new ResumeLimitReached.TooManyRevisions(100));
+        assertThat(countOf("resume_revisions")).isEqualTo(100);
+    }
+
     private ResumeCreateResult create(String slug) {
         return resumeService.createDocument(alex, slug, exampleDocument, RevisionAuthor.CLAUDE);
     }

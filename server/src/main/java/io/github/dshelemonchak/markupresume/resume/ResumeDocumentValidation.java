@@ -14,5 +14,5 @@ public sealed interface ResumeDocumentValidation {
     record Valid(ResumeContent content, String json, TemplateRef template) implements ResumeDocumentValidation {}
 
     /** Everything wrong with the content, phrased for whoever sent it. */
-    record Invalid(List<String> problems) implements ResumeDocumentValidation {}
+    record Invalid(List<ResumeProblem> problems) implements ResumeDocumentValidation {}
 }

@@ -34,7 +34,8 @@ class ResumeWriteLimitsTest {
             + "{\"name\":\"Alex\",\"headline\":null,\"contacts\":[]},\"sections\":[]}";
     private static final ResumeContent CONTENT =
             new ResumeContent("Senior Angular", "classic", new Person("Alex", null, List.of()), List.of());
-    private static final ResumeDocumentValidation INVALID = new ResumeDocumentValidation.Invalid(List.of("bad"));
+    private static final ResumeDocumentValidation INVALID =
+            new ResumeDocumentValidation.Invalid(List.of(new ResumeProblem(null, ResumeProblem.Code.MALFORMED, "bad")));
 
     private static final class MovableClock extends Clock {
         private Instant now = Instant.parse("2026-01-01T00:00:00Z");
@@ -92,13 +93,31 @@ class ResumeWriteLimitsTest {
     }
 
     @Test
+    void countsTheUsersSavesApartFromOtherWrites() {
+        given(validator.validate(anyString())).willReturn(INVALID);
+        for (int i = 0; i < 30; i++) {
+            create(alex);
+        }
+        for (int i = 0; i < 30; i++) {
+            assertThat(edit(alex)).isInstanceOf(ResumeRejection.InvalidDocument.class);
+        }
+
+        assertThat(edit(alex)).isEqualTo(new ResumeLimitReached.RateLimited(Duration.ofMinutes(10)));
+        assertThat(create(alex)).isInstanceOf(ResumeLimitReached.RateLimited.class);
+        for (int i = 0; i < 31; i++) {
+            edit(sam);
+        }
+        assertThat(create(sam)).isInstanceOf(ResumeRejection.InvalidDocument.class);
+    }
+
+    @Test
     void countsInvalidUnchangedAndMisaddressedWritesAsAttempts() {
         given(validator.validate(anyString()))
                 .willReturn(new ResumeDocumentValidation.Valid(CONTENT, DOCUMENT, new TemplateRef("classic", "1.0.0")));
         given(resumeRepository.findAndLockByOwnerIdAndSlug(alex, "senior-angular"))
                 .willReturn(Optional.of(seniorAngular()));
         for (int i = 0; i < 10; i++) {
-            assertThat(save(alex, "senior-angular")).isEqualTo(new ResumeSaveResult.Unchanged());
+            assertThat(save(alex, "senior-angular")).isEqualTo(new ResumeSaveResult.Unchanged(1));
             assertThat(save(alex, "Senior Angular")).isEqualTo(new ResumeRejection.InvalidSlug());
         }
         given(validator.validate(anyString())).willReturn(INVALID);
@@ -153,6 +172,10 @@ class ResumeWriteLimitsTest {
 
     private ResumeSaveResult save(UUID owner, String address) {
         return resumeService.saveDocument(owner, address, DOCUMENT, RevisionAuthor.CLAUDE);
+    }
+
+    private ResumeEditResult edit(UUID owner) {
+        return resumeService.saveEdit(owner, "senior-angular", 1, 1, DOCUMENT);
     }
 
     private Resume seniorAngular() {

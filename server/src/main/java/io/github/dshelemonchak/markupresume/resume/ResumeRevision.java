@@ -89,6 +89,10 @@ public class ResumeRevision {
         return number;
     }
 
+    public RevisionAuthor getAuthor() {
+        return author;
+    }
+
     public String getContent() {
         return content;
     }

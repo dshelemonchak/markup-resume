@@ -6,6 +6,7 @@ import io.github.dshelemonchak.markupresume.resume.content.ResumeContentMapper;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.flywaydb.core.api.MigrationVersion;
 import org.flywaydb.core.api.migration.Context;
 import org.flywaydb.core.api.migration.JavaMigration;
@@ -94,7 +95,10 @@ public class HtmlRevisionsToJsonMigration implements JavaMigration {
         switch (validator.validate(mapped)) {
             case ResumeDocumentValidation.Invalid invalid ->
                 throw new IllegalStateException("CV " + current.slug() + " (" + current.resumeId()
-                        + ") maps to invalid JSON content: " + String.join(" ", invalid.problems()));
+                        + ") maps to invalid JSON content: "
+                        + invalid.problems().stream()
+                                .map(problem -> problem.message())
+                                .collect(Collectors.joining(" ")));
             case ResumeDocumentValidation.Valid valid ->
                 jdbc.update(
                         """

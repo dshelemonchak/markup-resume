@@ -219,7 +219,9 @@ public class ResumeRenderer {
     }
 
     private static void putColonsAfterSkillGroupTitles(Document document) {
-        document.select("div.resume-skill-group > h3:first-child").forEach(title -> title.appendText(":"));
+        document.select("div.resume-skill-group > h3:first-child").stream()
+                .filter(Element::hasText)
+                .forEach(title -> title.appendText(":"));
     }
 
     private static void putCommasBetweenSkills(Document document) {
