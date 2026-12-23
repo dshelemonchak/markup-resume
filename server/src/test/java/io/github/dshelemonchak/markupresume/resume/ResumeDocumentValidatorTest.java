@@ -248,6 +248,28 @@ class ResumeDocumentValidatorTest {
                                 .containsExactly(ResumeProblem.Code.UNKNOWN_TEMPLATE));
     }
 
+    @ParameterizedTest
+    @CsvSource({
+        "'\"Alex\"', '\"Al\\u0000ex\"', person.name",
+        "'[\"Hi\"]', '[\"Hi\", \"a\\u0000\"]', sections[0].paragraphs[1]"
+    })
+    void refusesANulCharacterWhichTheDatabaseCannotStore(String text, String withNul, String path) {
+        String sent = SENT.replace(text, withNul);
+        ResumeProblem problem = new ResumeProblem(
+                path, ResumeProblem.Code.MALFORMED, path + ": the NUL character (U+0000) is not allowed.");
+
+        assertThat(validator.validate(sent)).isEqualTo(new ResumeDocumentValidation.Invalid(List.of(problem)));
+        assertThat(validator.checkDraft(sent)).isEqualTo(new ResumeDraftCheck.Invalid(List.of(problem)));
+    }
+
+    @Test
+    void acceptsTheWrittenOutEscapeOfANulCharacter() {
+        String sent = SENT.replace("\"Alex\"", "\"\\\\u0000\"");
+
+        assertThat(validator.validate(sent)).isInstanceOf(ResumeDocumentValidation.Valid.class);
+        assertThat(validator.checkDraft(sent)).isInstanceOf(ResumeDraftCheck.Renderable.class);
+    }
+
     private static ResumeProblem required(String path, String message) {
         return new ResumeProblem(path, ResumeProblem.Code.REQUIRED, message);
     }

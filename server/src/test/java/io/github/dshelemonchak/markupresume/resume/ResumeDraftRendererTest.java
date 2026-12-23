@@ -60,16 +60,19 @@ class ResumeDraftRendererTest {
         CountDownLatch release = new CountDownLatch(1);
         given(validator.checkDraft(anyString())).willAnswer(call -> {
             checking.countDown();
-            release.await();
+            assertThat(release.await(10, TimeUnit.SECONDS)).isTrue();
             return INVALID;
         });
         CompletableFuture<ResumeDraftRendering> first = CompletableFuture.supplyAsync(() -> render(alex));
         CompletableFuture<ResumeDraftRendering> second = CompletableFuture.supplyAsync(() -> render(alex));
-        assertThat(checking.await(5, TimeUnit.SECONDS)).isTrue();
+        try {
+            assertThat(checking.await(5, TimeUnit.SECONDS)).isTrue();
 
-        assertThat(render(alex)).isEqualTo(new ResumeDraftRendering.Busy(Duration.ofSeconds(1)));
+            assertThat(render(alex)).isEqualTo(new ResumeDraftRendering.Busy(Duration.ofSeconds(1)));
+        } finally {
+            release.countDown();
+        }
 
-        release.countDown();
         assertThat(first.get(5, TimeUnit.SECONDS)).isInstanceOf(ResumeDraftRendering.Invalid.class);
         assertThat(second.get(5, TimeUnit.SECONDS)).isInstanceOf(ResumeDraftRendering.Invalid.class);
     }

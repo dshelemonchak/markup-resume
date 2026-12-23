@@ -23,8 +23,10 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.stream.IntStream;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
 
 /**
  * The one way in for a CV's content, whatever sent it (ADR-0024, ADR-0031). The JSON is parsed into the content
@@ -52,6 +54,10 @@ public class ResumeDocumentValidator {
         }
         if (content == null) {
             return new ResumeDocumentValidation.Invalid(List.of(nullContent()));
+        }
+        Optional<ResumeProblem> nulCharacter = problemWithANulCharacter(content);
+        if (nulCharacter.isPresent()) {
+            return new ResumeDocumentValidation.Invalid(List.of(nulCharacter.get()));
         }
         List<ResumeProblem> problems = new ArrayList<>(problemsAgainstRecords(content, violation -> true));
         if (!problems.isEmpty()) {
@@ -83,6 +89,10 @@ public class ResumeDocumentValidator {
         if (content == null) {
             return new ResumeDraftCheck.Invalid(List.of(nullContent()));
         }
+        Optional<ResumeProblem> nulCharacter = problemWithANulCharacter(content);
+        if (nulCharacter.isPresent()) {
+            return new ResumeDraftCheck.Invalid(List.of(nulCharacter.get()));
+        }
         List<ResumeProblem> problems = problemsAgainstRecords(
                 content, violation -> !(violation.getConstraintDescriptor().getAnnotation() instanceof NotBlank));
         if (!problems.isEmpty()) {
@@ -106,6 +116,29 @@ public class ResumeDocumentValidator {
                 content.sections().stream()
                         .filter(section -> allowedSections.contains(typeOf(section)))
                         .toList()));
+    }
+
+    private static Optional<ResumeProblem> problemWithANulCharacter(ResumeContent content) {
+        return pathToANulCharacter(ResumeContentMapper.JSON.valueToTree(content), "")
+                .map(path -> new ResumeProblem(
+                        path, ResumeProblem.Code.MALFORMED, path + ": the NUL character (U+0000) is not allowed."));
+    }
+
+    private static Optional<String> pathToANulCharacter(JsonNode node, String path) {
+        if (node.isString()) {
+            return Optional.of(path).filter(found -> node.stringValue().indexOf(0) >= 0);
+        }
+        if (node.isArray()) {
+            return IntStream.range(0, node.size())
+                    .mapToObj(index -> pathToANulCharacter(node.get(index), path + "[" + index + "]"))
+                    .flatMap(Optional::stream)
+                    .findFirst();
+        }
+        return node.properties().stream()
+                .map(field -> pathToANulCharacter(
+                        field.getValue(), path.isEmpty() ? field.getKey() : path + "." + field.getKey()))
+                .flatMap(Optional::stream)
+                .findFirst();
     }
 
     private static ResumeProblem notTheExpectedShape(JacksonException failure) {

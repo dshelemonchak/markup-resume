@@ -323,6 +323,19 @@ class ResumeRoutesIT {
     }
 
     @Test
+    void refusesAnEditWithANulCharacter() throws Exception {
+        createResume("senior-angular", "Senior Angular", content("classic", "Alex"));
+
+        assertAnswer(
+                save("senior-angular?1:1", content("classic", "Sam\\u0000")),
+                422,
+                "{\"error\":\"invalid-content\",\"problems\":[{\"path\":\"person.name\",\"code\":\"malformed\","
+                        + "\"message\":\"person.name: the NUL character (U+0000) is not allowed.\"}]}");
+        assertThat(jdbc.queryForObject("select count(*) from resume_revisions", int.class))
+                .isOne();
+    }
+
+    @Test
     void asksToRetryLaterAfterThirtySaves() throws Exception {
         for (int i = 0; i < 30; i++) {
             save("missing?1:1", content("classic", "Sam"));
@@ -341,21 +354,24 @@ class ResumeRoutesIT {
         CountDownLatch release = new CountDownLatch(1);
         doAnswer(call -> {
                     validating.countDown();
-                    release.await();
+                    assertThat(release.await(10, TimeUnit.SECONDS)).isTrue();
                     return call.callRealMethod();
                 })
                 .when(validator)
                 .validate(anyString());
         try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
-            executor.submit(() -> save("missing?1:1", "{}"));
-            executor.submit(() -> save("missing?1:1", "{}"));
-            assertThat(validating.await(5, TimeUnit.SECONDS)).isTrue();
+            try {
+                executor.submit(() -> save("missing?1:1", "{}"));
+                executor.submit(() -> save("missing?1:1", "{}"));
+                assertThat(validating.await(5, TimeUnit.SECONDS)).isTrue();
 
-            HttpResponse<String> response = save("missing?1:1", "{}");
-            release.countDown();
+                HttpResponse<String> response = save("missing?1:1", "{}");
 
-            assertAnswer(response, 503, "{\"error\":\"busy\"}");
-            assertThat(response.headers().firstValue("Retry-After")).hasValue("5");
+                assertAnswer(response, 503, "{\"error\":\"busy\"}");
+                assertThat(response.headers().firstValue("Retry-After")).hasValue("5");
+            } finally {
+                release.countDown();
+            }
         }
     }
 
