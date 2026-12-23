@@ -110,7 +110,7 @@ class ResumeRoutesIT {
                 .hasValue(ResumeControllerTest.DOCUMENT_POLICY);
         assertThat(response.headers().firstValue("Cache-Control")).hasValue("no-store");
         assertThat(response.body()).contains("<h1 class=\"resume-name\">Alex</h1>");
-        assertThat(response.body()).contains("<style id=\"resume-lib\" data-resume-lib=\"classic@1.0.0\">");
+        assertThat(response.body()).contains("<style id=\"resume-lib\" data-resume-lib=\"classic@1.1.0\">");
     }
 
     @Test
@@ -120,7 +120,7 @@ class ResumeRoutesIT {
         HttpResponse<String> ats = get("/api/v1/resumes/senior-angular/document?mode=ats");
 
         assertThat(ats.statusCode()).isEqualTo(200);
-        assertThat(ats.body()).contains("<style id=\"resume-lib\" data-resume-lib=\"classic@1.0.0\">");
+        assertThat(ats.body()).contains("<style id=\"resume-lib\" data-resume-lib=\"classic@1.1.0\">");
         assertThat(ats.body()).contains("<h1 class=\"resume-name\">Alex</h1>");
         assertThat(ats.body())
                 .isNotEqualTo(get("/api/v1/resumes/senior-angular/document").body());
@@ -421,7 +421,7 @@ class ResumeRoutesIT {
                 send(path, "application/json", content("modern", "Alex")),
                 422,
                 "{\"error\":\"invalid-content\",\"problems\":[{\"path\":\"template\",\"code\":\"unknown-template\","
-                        + "\"message\":\"Unknown template \\\"modern\\\"; use one of: classic, dev-classic.\"}]}");
+                        + "\"message\":\"Unknown template \\\"modern\\\"; use one of: classic.\"}]}");
         assertAnswer(
                 send(path, "application/json", "x".repeat(300_000)),
                 413,

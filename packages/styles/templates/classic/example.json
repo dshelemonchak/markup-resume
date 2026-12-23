@@ -97,6 +97,26 @@
       ]
     },
     {
+      "type": "projects",
+      "title": "Open Source",
+      "items": [
+        {
+          "name": "Route Planner - github.com/example/route-planner",
+          "fromDate": "February 2024",
+          "toDate": null,
+          "projects": [
+            {
+              "fromDate": "February 2024",
+              "toDate": null,
+              "role": "Creator & Maintainer",
+              "domain": "Delivery route optimiser · TypeScript, Node.js",
+              "achievements": ["**Used by small fleets:** plans 200 stops in under a second."]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "type": "languages",
       "title": "Languages",
       "items": ["English (Native)", "Portuguese (B2)"]

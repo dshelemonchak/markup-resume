@@ -6,7 +6,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
@@ -30,8 +29,6 @@ public class TemplateLibrary {
 
     /** A reference as a document names it: "classic@1.0.0". The folder of a template is its name. */
     private static final Pattern REF = Pattern.compile("([\\w-]+)@(\\d+)\\.(\\d+)\\.(\\d+)");
-
-    private static final Pattern SECTIONS_DIRECTIVE = Pattern.compile("<!--/\\*\\s*sections:([^*]*)\\*/-->");
 
     private final Path templatesDir;
     private final Path atsDir;
@@ -87,19 +84,6 @@ public class TemplateLibrary {
                 .map(ref -> TemplateRef.parse(ref).orElseThrow())
                 .filter(ref -> ref.name().equals(name))
                 .findFirst();
-    }
-
-    public Optional<List<String>> sections(String name) {
-        if (!names().contains(name)) {
-            return Optional.empty();
-        }
-        return read(templatesDir.resolve(name).resolve("template.html"))
-                .map(SECTIONS_DIRECTIVE::matcher)
-                .filter(Matcher::find)
-                .map(directive -> Arrays.stream(directive.group(1).split(","))
-                        .map(String::strip)
-                        .filter(type -> !type.isEmpty())
-                        .toList());
     }
 
     /**

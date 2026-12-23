@@ -2,16 +2,9 @@ package io.github.dshelemonchak.markupresume.resume;
 
 import io.github.dshelemonchak.markupresume.resume.content.Contact;
 import io.github.dshelemonchak.markupresume.resume.content.ContactKind;
-import io.github.dshelemonchak.markupresume.resume.content.Education;
-import io.github.dshelemonchak.markupresume.resume.content.Experience;
-import io.github.dshelemonchak.markupresume.resume.content.Languages;
 import io.github.dshelemonchak.markupresume.resume.content.Person;
-import io.github.dshelemonchak.markupresume.resume.content.Projects;
 import io.github.dshelemonchak.markupresume.resume.content.ResumeContent;
 import io.github.dshelemonchak.markupresume.resume.content.ResumeContentMapper;
-import io.github.dshelemonchak.markupresume.resume.content.Section;
-import io.github.dshelemonchak.markupresume.resume.content.Skills;
-import io.github.dshelemonchak.markupresume.resume.content.Summary;
 import io.github.dshelemonchak.markupresume.template.TemplateLibrary;
 import io.github.dshelemonchak.markupresume.template.TemplateRef;
 import jakarta.validation.ConstraintViolation;
@@ -67,10 +60,6 @@ public class ResumeDocumentValidator {
         if (template.isEmpty()) {
             return new ResumeDocumentValidation.Invalid(List.of(unknownTemplate(content.template())));
         }
-        problems.addAll(problemsAgainstTemplate(
-                content,
-                template.get().name(),
-                templateLibrary.sections(content.template()).orElse(List.of())));
         problems.addAll(problemsInContactLinks(content.person().contacts()));
         if (!problems.isEmpty()) {
             return new ResumeDocumentValidation.Invalid(problems);
@@ -101,8 +90,6 @@ public class ResumeDocumentValidator {
         if (templateLibrary.latest(content.template()).isEmpty()) {
             return new ResumeDraftCheck.Invalid(List.of(unknownTemplate(content.template())));
         }
-        List<String> allowedSections =
-                templateLibrary.sections(content.template()).orElse(List.of());
         Person person = content.person();
         return new ResumeDraftCheck.Renderable(new ResumeContent(
                 content.title(),
@@ -113,9 +100,7 @@ public class ResumeDocumentValidator {
                         person.contacts().stream()
                                 .map(ResumeDocumentValidator::withoutADisallowedLink)
                                 .toList()),
-                content.sections().stream()
-                        .filter(section -> allowedSections.contains(typeOf(section)))
-                        .toList()));
+                content.sections()));
     }
 
     private static Optional<ResumeProblem> problemWithANulCharacter(ResumeContent content) {
@@ -178,23 +163,6 @@ public class ResumeDocumentValidator {
                 .toList();
     }
 
-    private static List<ResumeProblem> problemsAgainstTemplate(
-            ResumeContent content, String templateName, List<String> allowedSections) {
-        List<ResumeProblem> problems = new ArrayList<>();
-        for (int index = 0; index < content.sections().size(); index++) {
-            String type = typeOf(content.sections().get(index));
-            if (!allowedSections.contains(type)) {
-                String path = "sections[" + index + "]";
-                problems.add(new ResumeProblem(
-                        path,
-                        ResumeProblem.Code.SECTION_NOT_ACCEPTED,
-                        path + ": the template \"" + templateName + "\" has no \"" + type + "\" section; it accepts "
-                                + String.join(", ", allowedSections) + "."));
-            }
-        }
-        return problems;
-    }
-
     private static List<ResumeProblem> problemsInContactLinks(List<Contact> contacts) {
         List<ResumeProblem> problems = new ArrayList<>();
         for (int index = 0; index < contacts.size(); index++) {
@@ -228,17 +196,6 @@ public class ResumeDocumentValidator {
             case EMAIL -> "an email link must start with mailto:";
             case PHONE -> "a phone link must start with tel:";
             default -> "a " + kind.name().toLowerCase() + " link must start with https:// or http://";
-        };
-    }
-
-    private static String typeOf(Section section) {
-        return switch (section) {
-            case Summary ignored -> "summary";
-            case Skills ignored -> "skills";
-            case Education ignored -> "education";
-            case Experience ignored -> "experience";
-            case Projects ignored -> "projects";
-            case Languages ignored -> "languages";
         };
     }
 }

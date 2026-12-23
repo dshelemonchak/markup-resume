@@ -100,7 +100,8 @@ public final class HtmlToJsonMigration {
         if (content.isEmpty()) {
             throw new HtmlToJsonMigrationException("<meta name=\"resume:template\"> has no content.");
         }
-        return content.split("@", 2)[0];
+        String name = content.split("@", 2)[0];
+        return name.equals("dev-classic") ? "classic" : name;
     }
 
     private static Section mapSummary(Element section) {

@@ -61,9 +61,6 @@ class ResumeDocumentValidatorTest {
     void knowTheClassicTemplate() {
         lenient().when(templateLibrary.latest("classic")).thenReturn(Optional.of(CLASSIC));
         lenient().when(templateLibrary.names()).thenReturn(List.of("classic"));
-        lenient()
-                .when(templateLibrary.sections("classic"))
-                .thenReturn(Optional.of(List.of("summary", "skills", "experience")));
     }
 
     @Test
@@ -157,8 +154,7 @@ class ResumeDocumentValidatorTest {
     @Test
     void writesEachCodeToJsonByItsWireName() {
         assertThat(ResumeContentMapper.JSON.writeValueAsString(ResumeProblem.Code.values()))
-                .isEqualTo("[\"required\",\"link-not-allowed\",\"section-not-accepted\",\"unknown-template\","
-                        + "\"malformed\"]");
+                .isEqualTo("[\"required\",\"link-not-allowed\",\"unknown-template\"," + "\"malformed\"]");
     }
 
     @Test
@@ -170,20 +166,6 @@ class ResumeDocumentValidatorTest {
                         "template",
                         ResumeProblem.Code.UNKNOWN_TEMPLATE,
                         "Unknown template \"modern\"; use one of: classic."))));
-    }
-
-    @Test
-    void rejectsASectionTheTemplateDoesNotDeclare() {
-        String withProjects = SENT.replace(
-                "\"sections\": [",
-                "\"sections\": [{\"type\": \"projects\", \"title\": \"Open Source\", \"items\": []}, ");
-
-        assertThat(validator.validate(withProjects))
-                .isEqualTo(new ResumeDocumentValidation.Invalid(List.of(new ResumeProblem(
-                        "sections[0]",
-                        ResumeProblem.Code.SECTION_NOT_ACCEPTED,
-                        "sections[0]: the template \"classic\" has no \"projects\" section; it accepts summary, skills,"
-                                + " experience."))));
     }
 
     @Test
@@ -199,12 +181,9 @@ class ResumeDocumentValidatorTest {
     }
 
     @Test
-    void dropsFromADraftTheLinksAndSectionsThatCouldNotBeSaved() {
+    void dropsFromADraftTheLinksThatCouldNotBeSaved() {
         String draft = SENT.replace("mailto:a@example.com\"", "javascript:alert(1)\"")
-                .replace("\"href\": null", "\"href\": \"https://maps.example\"")
-                .replace(
-                        "\"sections\": [",
-                        "\"sections\": [{\"type\": \"projects\", \"title\": \"Open Source\", \"items\": []}, ");
+                .replace("\"href\": null", "\"href\": \"https://maps.example\"");
 
         assertThat(validator.checkDraft(draft))
                 .isEqualTo(new ResumeDraftCheck.Renderable(new ResumeContent(

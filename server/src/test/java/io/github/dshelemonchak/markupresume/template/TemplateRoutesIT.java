@@ -39,7 +39,7 @@ class TemplateRoutesIT {
     JdbcTemplate jdbc;
 
     @Test
-    void listsEveryTemplateWithTheSectionsItAccepts() throws Exception {
+    void listsEveryTemplate() throws Exception {
         UUID alex = jdbc.queryForObject("insert into users (name) values ('Alex') returning id", UUID.class);
         jdbc.update(
                 "insert into sessions (user_id, token_hash, last_seen_at, expires_at) values (?, ?, ?, ?)",
@@ -51,11 +51,7 @@ class TemplateRoutesIT {
         HttpResponse<String> response = get(SessionAuthenticationFilter.SESSION_COOKIE + "=" + TOKEN);
 
         assertThat(response.statusCode()).isEqualTo(200);
-        assertThat(response.body())
-                .isEqualTo("[{\"name\":\"classic\",\"sections\":"
-                        + "[\"summary\",\"skills\",\"education\",\"experience\",\"languages\"]},"
-                        + "{\"name\":\"dev-classic\",\"sections\":"
-                        + "[\"summary\",\"skills\",\"education\",\"experience\",\"projects\",\"languages\"]}]");
+        assertThat(response.body()).isEqualTo("[{\"name\":\"classic\"}]");
     }
 
     @Test

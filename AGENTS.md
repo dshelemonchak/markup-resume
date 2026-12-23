@@ -58,11 +58,11 @@ them; ask if a check needs one.
     values in media queries.
   - A layout holds across a whole range, not at one width: phone 320–767, tablet 768–1199, wide 1200+. Name what
     shrinks, wraps or hides at the edges of each range.
-- **Templates:** a template is `template.html` (Thymeleaf, with a `sections:` directive listing the section
-  `type`s it accepts), `template.css`, `rules.md` (the same rules for Claude) and `example.json`;
-  `TemplateLibraryTest` keeps them consistent. Any change to a template's files bumps its version (the heading of
-  `rules.md`, which the server reads). A CV that names an earlier version of a template gets the latest one with
-  the same major version, so minor and patch changes must stay compatible; a breaking change takes a new major.
+- **Templates:** a template is `template.html` (Thymeleaf, which renders every section `type`), `template.css`,
+  `rules.md` (the same rules for Claude) and `example.json`; `TemplateLibraryTest` and `ResumeRendererTest` keep
+  them consistent. Any change to a template's files bumps its version (the heading of `rules.md`, which the server
+  reads). A CV that names an earlier version of a template gets the latest one with the same major version, so minor
+  and patch changes must stay compatible; a breaking change takes a new major.
 - **SVG:** separate `.svg` files only, never `data:` URIs.
 - **Database:** schema changes are new Flyway migrations in `server/src/main/resources/db/migration/`
   (`V<n>__description.sql`). Never edit an applied one.

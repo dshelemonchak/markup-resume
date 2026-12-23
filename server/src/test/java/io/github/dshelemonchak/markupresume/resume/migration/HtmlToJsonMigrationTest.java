@@ -120,7 +120,7 @@ class HtmlToJsonMigrationTest {
 
         ResumeContent expected = new ResumeContent(
                 "Alex Morgan – Senior Frontend Engineer",
-                "dev-classic",
+                "classic",
                 PERSON,
                 List.of(
                         SUMMARY,

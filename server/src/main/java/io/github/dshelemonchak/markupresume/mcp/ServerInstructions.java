@@ -29,8 +29,8 @@ class ServerInstructions implements McpServerCustomizer<McpServer.StatelessSyncS
                 PDF export is available ONLY in the Markup Résumé application UI: the user selects the CV and clicks "Export PDF". This MCP server has no PDF export tool and returns no PDF files or PDF download links.
                 When asked for a PDF, finish any requested CV edits, then tell the user to open Markup Résumé, select the CV and click "Export PDF". Do not generate, convert, print or attach a PDF yourself, call PDF export endpoints, invent a download link, or claim that saving a CV exported a PDF.
                 A CV names its template in the content's "template" field; templates: %s.
-                Switching a CV to another template is a change of that field, as long as the other template accepts all its sections.
-                Before you create a CV with create_resume or change one with write_resume, call read_template for its template and follow those rules exactly: they give the JSON shape, the sections the template accepts and an example. Send only the fields they describe; unknown fields and section types are rejected.
+                Switching a CV to another template is a change of that field.
+                Before you create a CV with create_resume or change one with write_resume, call read_template for its template and follow those rules exactly: they give the JSON shape and an example. Send only the fields they describe; unknown fields and section types are rejected.
                 Each CV can carry tags (list_resumes and read_resume show them); set_resume_tags replaces the tags of one or several CVs in one call.
                 There is no HTML or CSS to write: the layout and styles belong to the template. Text is plain, and **double asterisks** mark bold where the template rules allow it.
                 A CV must fit one A4 page; read_template gives the page size and block heights. Add them up before you save. If the CV does not fit, merge skills into groups and remove the least relevant content, as the template rules say, and tell the user what you cut.

@@ -3,9 +3,12 @@ package io.github.dshelemonchak.markupresume.template;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import io.github.dshelemonchak.markupresume.resume.content.Section;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -50,17 +53,8 @@ class TemplateLibraryTest {
     }
 
     @Test
-    void readsTheSectionsATemplateDeclaresInItsTemplateHtml() {
-        assertThat(templates.sections("classic"))
-                .contains(List.of("summary", "skills", "education", "experience", "languages"));
-        assertThat(templates.sections("dev-classic"))
-                .contains(List.of("summary", "skills", "education", "experience", "projects", "languages"));
-        assertThat(templates.sections("modern")).isEmpty();
-    }
-
-    @Test
     void answersTheLatestVersionOfATemplateByItsName() {
-        assertThat(templates.latest("classic")).contains(new TemplateRef("classic", "1.0.0"));
+        assertThat(templates.latest("classic")).contains(new TemplateRef("classic", "1.1.0"));
         assertThat(templates.latest("modern")).isEmpty();
     }
 
@@ -76,7 +70,7 @@ class TemplateLibraryTest {
 
     @Test
     void knowsNoLaterVersionAndNoOtherMajor() {
-        assertThat(templates.styles("classic@1.0.1", TemplateVariant.VISUAL)).isEmpty();
+        assertThat(templates.styles("classic@1.1.1", TemplateVariant.VISUAL)).isEmpty();
         assertThat(templates.styles("classic@2.0.0", TemplateVariant.VISUAL)).isEmpty();
         assertThat(templates.styles("classic@0.0.4", TemplateVariant.VISUAL)).isEmpty();
     }
@@ -173,7 +167,12 @@ class TemplateLibraryTest {
     }
 
     @Test
-    void listsInTheRulesExactlyTheSectionsTheTemplateDeclares() {
+    void listsInTheRulesExactlyTheSectionTypesOfTheContent() {
+        List<String> types = Arrays.stream(
+                        Section.class.getAnnotation(JsonSubTypes.class).value())
+                .map(JsonSubTypes.Type::name)
+                .toList();
+
         for (String name : templates.names()) {
             String rules = templates.guide(name).orElseThrow().rules();
             List<String> listed = Pattern.compile("`(\\w+)`")
@@ -182,22 +181,7 @@ class TemplateLibraryTest {
                     .map(type -> type.group(1))
                     .toList();
 
-            assertThat(listed).as(name).isEqualTo(templates.sections(name).orElseThrow());
-        }
-    }
-
-    @Test
-    void usesInTheExampleOnlyTheSectionsTheTemplateDeclares() {
-        for (String name : templates.names()) {
-            String example = templates.guide(name).orElseThrow().example();
-            List<String> used = Pattern.compile("\"type\": \"(\\w+)\"")
-                    .matcher(example)
-                    .results()
-                    .map(type -> type.group(1))
-                    .toList();
-
-            assertThat(used).as(name).isNotEmpty();
-            assertThat(templates.sections(name).orElseThrow()).as(name).containsAll(used);
+            assertThat(listed).as(name).containsExactlyInAnyOrderElementsOf(types);
         }
     }
 

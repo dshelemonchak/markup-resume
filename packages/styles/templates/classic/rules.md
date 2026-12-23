@@ -1,8 +1,8 @@
-# Template "classic" (version 1.0.0)
+# Template "classic" (version 1.1.0)
 
 One A4 page: name and headline, a summary across the page, then a narrow sidebar (contacts, skills, education,
-languages) next to the main column (experience). A CV is JSON content; Markup Résumé renders the page from it with
-this template, so the layout and styles come from the template and the content only holds text.
+languages) next to the main column (experience, then open source). A CV is JSON content; Markup Résumé renders the page
+from it with this template, so the layout and styles come from the template and the content only holds text.
 
 ## The content
 
@@ -15,11 +15,11 @@ this template, so the layout and styles come from the template and the content o
 
 ## Sections
 
-Section types: `summary`, `skills`, `education`, `experience`, `languages`.
+Section types: `summary`, `skills`, `education`, `experience`, `projects`, `languages`.
 
 Each entry of `sections` has a `type` and a `title`, the heading printed above it. `summary` goes across the page;
-`skills`, `education` and `languages` go into the sidebar, `experience` into the main column. Within a column the
-sections print in the order of the array. Sections may be left out.
+`skills`, `education` and `languages` go into the sidebar, `experience` and `projects` into the main column. Within a
+column the sections print in the order of the array. Sections may be left out.
 
 ## Blocks
 
@@ -47,6 +47,12 @@ matter most for the vacancy bold with `**…**`.
 first; each project is a role or project there, with `fromDate`, `toDate`, `role`, `domain` (`"Industry · Product"`,
 may be `null`) and `achievements`. Each achievement is one string, starting with a short bold lead that ends with a
 colon: `"**Lead:** what was done and its result."`
+
+**Open source** — a `projects` section, after the experience: your own projects, kept apart from employment so
+applicant tracking systems do not read them as a job. Its `items` are shaped like employers: the project and its
+link in `name`, the dates once in `fromDate` and `toDate`, and one entry in `projects` with your `role` (e.g.
+`"Creator & Maintainer"`), what it is in `domain` and the `achievements`. That entry's own dates are not printed;
+repeat the project's.
 
 **Languages** — `items`, one string per language: `"English (C1)"`.
 
@@ -91,10 +97,11 @@ Keep about 60 px spare.
 
 **Main column blocks**
 
-- Section heading: 51 px (the heading and the gap under it).
+- Section heading, for experience and for open source: 51 px (the heading and the gap under it).
 - Employer: 34 px header + 31 + its projects. A project costs 73 px + 20 per line of achievements; 23 px between
   projects, 29 px between employers. An achievement of 150 characters takes two lines, 40 px.
 - An employer with one project and four two-line achievements: 34 + 31 + 73 + 160 = 298 px.
+- An open-source project is an employer block: the same costs.
 
 ## When it does not fit
 

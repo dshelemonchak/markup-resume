@@ -2,13 +2,17 @@ package io.github.dshelemonchak.markupresume.resume;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fasterxml.jackson.annotation.JsonSubTypes;
 import io.github.dshelemonchak.markupresume.resume.content.ResumeContent;
 import io.github.dshelemonchak.markupresume.resume.content.ResumeContentMapper;
+import io.github.dshelemonchak.markupresume.resume.content.Section;
 import io.github.dshelemonchak.markupresume.template.TemplateLibrary;
 import io.github.dshelemonchak.markupresume.template.TemplateVariant;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -19,7 +23,6 @@ class ResumeRendererTest {
 
     private static final Path TEMPLATES = Path.of("../packages/styles/templates");
     private static final Path ATS = Path.of("../packages/styles/ats");
-    private static final Pattern SECTIONS_DIRECTIVE = Pattern.compile("sections:");
 
     private final TemplateLibrary templateLibrary = new TemplateLibrary(TEMPLATES.toString(), ATS.toString());
     private final ResumeRenderer renderer = new ResumeRenderer(templateLibrary, TEMPLATES.toString());
@@ -34,17 +37,26 @@ class ResumeRendererTest {
         assertThat(html)
                 .contains(Files.readString(TEMPLATES.resolve("classic/template.css"))
                         .stripTrailing());
-        assertThat(html).doesNotContainPattern(SECTIONS_DIRECTIVE);
     }
 
     @Test
-    void rendersTheDevClassicExampleWithItsOwnSectionsOrder() throws IOException {
-        String html = render("dev-classic", TemplateVariant.VISUAL);
+    void rendersEverySectionTypeInEveryTemplateAndVariant() throws IOException {
+        List<String> types = Arrays.stream(
+                        Section.class.getAnnotation(JsonSubTypes.class).value())
+                .map(JsonSubTypes.Type::name)
+                .toList();
 
-        assertThat(html).contains("<section class=\"resume-experience\">");
-        assertThat(html).contains("<section class=\"resume-projects\">");
-        assertThat(html).contains("<style id=\"resume-lib\" data-resume-lib=\"dev-classic");
-        assertThat(html).doesNotContainPattern(SECTIONS_DIRECTIVE);
+        for (String template : templateLibrary.names()) {
+            String example = Files.readString(TEMPLATES.resolve(template).resolve("example.json"));
+            for (String type : types) {
+                assertThat(example).as(template + " example").contains("\"type\": \"" + type + "\"");
+                for (TemplateVariant variant : TemplateVariant.values()) {
+                    assertThat(render(template, variant))
+                            .as(template + " " + variant)
+                            .contains("class=\"resume-" + type + "\"");
+                }
+            }
+        }
     }
 
     @Test
@@ -52,7 +64,7 @@ class ResumeRendererTest {
         assertThat(order(render("classic", TemplateVariant.VISUAL)))
                 .containsSubsequence("education", "languages", "experience");
         assertThat(order(render("classic", TemplateVariant.ATS)))
-                .containsSubsequence("skills", "experience", "education", "languages");
+                .containsSubsequence("skills", "experience", "projects", "education", "languages");
     }
 
     @Test
@@ -64,7 +76,6 @@ class ResumeRendererTest {
         assertThat(visual).contains("<h3>Frontend</h3>");
         assertThat(ats).contains("<b>Angular</b>,</li>");
         assertThat(ats).contains("<h3>Frontend:</h3>");
-        assertThat(ats).doesNotContainPattern(SECTIONS_DIRECTIVE);
     }
 
     private String render(String template, TemplateVariant variant) throws IOException {
@@ -73,7 +84,7 @@ class ResumeRendererTest {
         return renderer.render(content, variant).html();
     }
 
-    private static java.util.List<String> order(String html) {
+    private static List<String> order(String html) {
         Matcher classes = Pattern.compile("class=\"resume-(\\w+)\"").matcher(html);
         return classes.results().map(found -> found.group(1)).collect(Collectors.toList());
     }
