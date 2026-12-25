@@ -24,8 +24,15 @@ import type { DocumentInfo } from '../../layout/document-info';
 import { DocumentFooter } from '../../layout/document-footer/document-footer';
 import { DocumentHeader } from '../../layout/document-header/document-header';
 import { ExportReport } from '../../layout/export-report/export-report';
+import { injectDraftPreview } from '../../layout/live-preview/live-preview';
 import type { PreviewMode } from '../../layout/preview-mode';
+import { ResumeDrafts } from '../../layout/resume-draft/resume-draft';
+import { ResumeSaving } from '../../layout/resume-saving/resume-saving';
+import { ResumeSelection } from '../resume-selection';
+import { SignOutWarning } from '../../layout/editor/sign-out-warning/sign-out-warning';
+import { UnsavedEdits } from '../../layout/editor/unsaved-edits/unsaved-edits';
 import type { ResumeListState } from '../../layout/resume-list-item';
+import { ResumePanel } from '../../layout/editor/resume-panel/resume-panel';
 import { Sidebar } from '../../layout/sidebar/sidebar';
 import { PinchZoom } from '../../ui/pinch-zoom/pinch-zoom';
 import type { ZoomSetting } from '../../ui/zoom';
@@ -41,8 +48,11 @@ import type { ZoomSetting } from '../../ui/zoom';
     DocumentHeader,
     ExportReport,
     PinchZoom,
+    ResumePanel,
     Sidebar,
+    SignOutWarning,
     TranslocoPipe,
+    UnsavedEdits,
   ],
   templateUrl: './workspace.html',
   styleUrl: './workspace.scss',
@@ -52,6 +62,12 @@ export class Workspace {
   private readonly api = inject(ResumeApi);
   private readonly locale = injectLocale();
   private readonly router = inject(Router);
+  private readonly resumeDrafts = inject(ResumeDrafts);
+  private readonly resumeSaving = inject(ResumeSaving);
+  private readonly resumeSelection = inject(ResumeSelection);
+  private readonly signOutWarning = viewChild.required(SignOutWarning);
+  private readonly unsavedEdits = viewChild.required(UnsavedEdits);
+  protected readonly panel = viewChild(ResumePanel);
 
   // value() throws while a resource is in its error state (server down), so read it only when there is one.
   protected readonly resumes = computed(() =>
@@ -83,10 +99,13 @@ export class Workspace {
   /** Keeps the user's choice while it still exists after a reload; otherwise the first CV. */
   protected readonly selectedSlug = linkedSignal<readonly { slug: string }[], string | null>({
     source: this.resumes,
-    computation: (resumes, previous) =>
-      previous && resumes.some((resume) => resume.slug === previous.value)
-        ? previous.value
-        : (resumes[0]?.slug ?? null),
+    computation: (resumes) => {
+      const kept = resumes.find((resume) => resume.slug === this.resumeSelection.slug) ?? resumes[0];
+      if (kept) {
+        this.resumeSelection.slug = kept.slug;
+      }
+      return kept?.slug ?? null;
+    },
   });
   protected readonly selectedResume = computed(
     () => this.resumes().find((resume) => resume.slug === this.selectedSlug()) ?? null,
@@ -103,7 +122,16 @@ export class Workspace {
   protected readonly phonePane = signal<'list' | 'document'>('list');
   protected readonly documentShown = computed(() => this.phonePane() === 'document' || !this.documentSrc());
 
+  protected readonly draftState = computed(() => {
+    const slug = this.selectedSlug();
+    if (!slug || !this.resumeDrafts.dirty(slug)) {
+      return null;
+    }
+    return this.resumeSaving.conflictingRevision(slug) === null ? 'unsaved' : 'conflict';
+  });
+
   protected readonly exporting = signal(false);
+  protected exportedResume: string | null = null;
   protected readonly exportProblems = signal<readonly PdfProblemDto[]>([]);
   protected readonly exportFailure = signal<string | null>(null);
   private readonly exportReport = viewChild.required(ExportReport);
@@ -112,6 +140,7 @@ export class Workspace {
 
   protected readonly mode = signal<PreviewMode>('visual');
   protected readonly zoom = signal<ZoomSetting>('fit');
+  protected readonly draftPreview = injectDraftPreview(this.selectedSlug, this.mode);
   protected readonly documentInfo = signal<DocumentInfo | null>(null);
 
   /** Heights of the floating header and status bar; the document area keeps this much clear. */
@@ -138,16 +167,31 @@ export class Workspace {
     });
   }
 
+  protected requestExport(): void {
+    const slug = this.selectedSlug();
+    if (slug && this.resumeDrafts.dirty(slug)) {
+      this.unsavedEdits().askToExport(slug);
+      return;
+    }
+    void this.exportPdf(slug);
+  }
+
+  protected exportSavedRevision({ slug, revision }: { slug: string; revision: number }): void {
+    if (slug === this.selectedSlug()) {
+      void this.exportPdf(`${slug}@${revision}`);
+    }
+  }
+
   /**
-   * Exports the selected CV in the version on screen (Visual or ATS); when the PDF check finds problems, shows them
+   * Exports a CV (`slug`, or `slug@number` for one revision) in the version on screen (Visual or ATS); when the PDF check finds problems, shows them
    * instead (unless forced).
    */
-  protected async exportPdf(force = false): Promise<void> {
-    const slug = this.selectedSlug();
-    if (!slug || this.exporting()) return;
+  protected async exportPdf(resume: string | null, force = false): Promise<void> {
+    if (!resume || this.exporting()) return;
+    this.exportedResume = resume;
     this.exporting.set(true);
     try {
-      const result = await this.api.exportPdf(slug, force, this.mode());
+      const result = await this.api.exportPdf(resume, force, this.mode());
       if (result.kind === 'downloaded') return;
       this.exportProblems.set(result.kind === 'problems' ? result.problems : []);
       this.exportFailure.set(result.kind === 'failed' ? result.message : null);
@@ -158,11 +202,34 @@ export class Workspace {
   }
 
   protected openResume(slug: string): void {
+    const current = this.selectedSlug();
+    if (current && current !== slug && this.resumeDrafts.dirty(current)) {
+      this.unsavedEdits().askToLeave(current, slug);
+      return;
+    }
+    this.showResume(slug);
+  }
+
+  protected showResume(slug: string): void {
+    this.resumeSelection.slug = slug;
     this.selectedSlug.set(slug);
     this.phonePane.set('document');
   }
 
+  protected showList(): void {
+    this.panel()?.close();
+    this.phonePane.set('list');
+  }
+
   protected async signOut(): Promise<void> {
+    if (this.resumeDrafts.anyDirty()) {
+      this.signOutWarning().open();
+      return;
+    }
+    await this.endSession();
+  }
+
+  protected async endSession(): Promise<void> {
     this.signOutFailed.set(false);
     try {
       await this.api.signOut();
@@ -171,7 +238,12 @@ export class Workspace {
       this.signOutFailed.set(true);
       return;
     }
-    await this.router.navigate(['/']);
+    try {
+      await this.router.navigate(['/']);
+    } catch (error) {
+      console.error(error);
+    }
+    this.resumeSaving.clear();
   }
 
   protected async togglePinResume(slug: string): Promise<void> {

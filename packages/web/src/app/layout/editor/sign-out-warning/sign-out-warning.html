@@ -1,0 +1,11 @@
+<mr-dialog [heading]="'signOutWarning.title' | transloco">
+  <p class="text">{{ 'signOutWarning.text' | transloco }}</p>
+  <div class="actions">
+    <mr-button class="discard" variant="ghost" (click)="discard()">
+      {{ 'signOutWarning.discard' | transloco }}
+    </mr-button>
+    <mr-button class="keep" variant="primary" (click)="keep()">
+      {{ 'signOutWarning.keep' | transloco }}
+    </mr-button>
+  </div>
+</mr-dialog>

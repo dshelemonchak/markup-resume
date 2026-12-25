@@ -31,6 +31,45 @@ describe('DocumentCanvas', () => {
     expect(frame.getAttribute('src')).toBe('/api/v1/resumes/sample/document');
   });
 
+  it('shows the draft as srcdoc with the same sandbox, and the document again once it is gone', async () => {
+    const { fixture, root } = await render();
+    const frame = () => root.querySelector('iframe')!;
+    expect(frame().hasAttribute('srcdoc')).toBe(false);
+
+    fixture.componentRef.setInput('html', '<!doctype html><style>p{color:red}</style><p>Draft</p>');
+    await fixture.whenStable();
+    expect(frame().getAttribute('srcdoc')).toBe('<!doctype html><style>p{color:red}</style><p>Draft</p>');
+    expect(frame().getAttribute('sandbox')).toBe('allow-same-origin');
+    expect(frame().hasAttribute('src')).toBe(false);
+
+    fixture.componentRef.setInput('html', null);
+    await fixture.whenStable();
+    expect(frame().hasAttribute('srcdoc')).toBe(false);
+    expect(frame().getAttribute('src')).toBe('/api/v1/resumes/sample/document');
+  });
+
+  it('starts a new frame for the draft, so that Back leaves the page, and keeps it while the draft changes', async () => {
+    const { fixture, root } = await render();
+    const saved = root.querySelector('iframe');
+    fixture.componentRef.setInput('html', '<p>One</p>');
+    await fixture.whenStable();
+    const draft = root.querySelector('iframe');
+    expect(draft).not.toBe(saved);
+
+    fixture.componentRef.setInput('html', '<p>Two</p>');
+    await fixture.whenStable();
+    expect(root.querySelector('iframe')).toBe(draft);
+  });
+
+  it('says so while the preview is out of date', async () => {
+    const { fixture, root } = await render();
+    const notice = root.querySelector('.notice[role="status"]');
+    expect(notice?.textContent?.trim()).toBe('');
+    fixture.componentRef.setInput('stale', true);
+    await fixture.whenStable();
+    expect(notice?.textContent).toContain('may be out of date');
+  });
+
   it('applies the zoom setting as the scale and reports it', async () => {
     const { fixture, root } = await render();
     const reported: DocumentInfo[] = [];
@@ -103,6 +142,38 @@ describe('DocumentCanvas', () => {
     await load(900);
     expect(frame.style.height).toBe('1123px');
     expect(root.querySelector('.overflow')).toBeNull();
+  });
+
+  it('keeps the height while the frame of the draft is still loading, also when the mode changes', async () => {
+    const { fixture, root } = await render();
+    root.addEventListener('load', (event) => event.isTrusted && event.stopImmediatePropagation(), true);
+    const saved = root.querySelector('iframe')!;
+    const document = window.document.implementation.createHTMLDocument('CV');
+    Object.defineProperty(saved, 'contentDocument', { value: document });
+    document.documentElement.getBoundingClientRect = () => ({ height: 1800 }) as DOMRect;
+    saved.dispatchEvent(new Event('load'));
+    await fixture.whenStable();
+
+    fixture.componentRef.setInput('html', '<p>Draft</p>');
+    await fixture.whenStable();
+    const draft = root.querySelector('iframe')!;
+    const blank = window.document.implementation.createHTMLDocument('');
+    Object.defineProperty(draft, 'contentDocument', { value: blank });
+    fixture.componentRef.setInput('mode', 'ats');
+    await fixture.whenStable();
+    expect(draft.style.height).toBe('1800px');
+
+    const location = { href: 'about:blank' };
+    Object.defineProperty(draft, 'contentWindow', { value: { location } });
+    draft.dispatchEvent(new Event('load'));
+    await fixture.whenStable();
+    expect(draft.style.height).toBe('1800px');
+
+    location.href = 'about:srcdoc';
+    draft.dispatchEvent(new Event('load'));
+    await fixture.whenStable();
+    expect(draft.style.height).toBe('1123px');
+    expect(blank.documentElement.getAttribute('data-resume-mode')).toBe('ats');
   });
 
   describe('overflow shadow', () => {

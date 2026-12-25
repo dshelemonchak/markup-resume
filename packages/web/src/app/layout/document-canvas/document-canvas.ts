@@ -54,6 +54,8 @@ const PINCH_MOVE_PX = 4;
 export class DocumentCanvas {
   /** URL of the CV document. App-provided, never user input. */
   readonly src = input.required<string>();
+  readonly html = input<string | null>(null);
+  readonly stale = input(false);
   readonly mode = input<PreviewMode>('visual');
   readonly zoom = model<ZoomSetting>('fit');
   /** Emitted whenever the measured pages, font or the applied scale change. */
@@ -66,9 +68,13 @@ export class DocumentCanvas {
 
   protected readonly pageWidth = PAGE.width;
   protected readonly safeSrc = computed(() => this.sanitizer.bypassSecurityTrustResourceUrl(this.src()));
+  protected readonly safeHtml = computed(() => {
+    const html = this.html();
+    return html === null ? null : this.sanitizer.bypassSecurityTrustHtml(html);
+  });
 
   private readonly available = signal({ width: 0, height: 0 });
-  private readonly loaded = signal(false);
+  private readonly loadedFrame = signal<HTMLIFrameElement | null>(null);
   protected readonly contentHeight = signal<number>(PAGE.height);
   private readonly font = signal<string | null>(null);
   private stopWatchingSize: (() => void) | undefined;
@@ -102,7 +108,10 @@ export class DocumentCanvas {
 
     effect(() => {
       const mode = this.mode();
-      if (this.loaded()) this.applyMode(mode);
+      const loaded = this.loadedFrame();
+      if (loaded && loaded === this.frame().nativeElement) {
+        this.applyMode(mode);
+      }
     });
 
     effect(() => this.documentInfo.emit(this.info()));
@@ -152,7 +161,11 @@ export class DocumentCanvas {
   }
 
   protected onLoad(): void {
-    this.loaded.set(true);
+    const frame = this.frame().nativeElement;
+    if (frame.contentWindow?.location.href === 'about:blank') {
+      return;
+    }
+    this.loadedFrame.set(frame);
     this.applyMode(this.mode());
     this.watchSize();
   }

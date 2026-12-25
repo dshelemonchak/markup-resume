@@ -1,0 +1,20 @@
+.contacts {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  margin-top: 12px;
+}
+
+.kind {
+  display: block;
+  flex: 0 1 160px;
+  min-width: 0;
+}
+
+.link {
+  display: block;
+}
+
+.add {
+  align-self: flex-start;
+}

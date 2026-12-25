@@ -1,0 +1,49 @@
+.editor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 0 4px;
+  overflow: auto;
+}
+
+.state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 0;
+}
+
+.hint {
+  margin: 4px 0 0;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 4px 0;
+  border-top: 1px solid var(--mr-separator);
+}
+
+.note {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--mr-text-muted);
+}
+
+.status {
+  display: flex;
+  flex: 1 1 150px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: var(--mr-text-muted);
+}

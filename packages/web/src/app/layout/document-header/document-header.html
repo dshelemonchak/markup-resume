@@ -25,12 +25,35 @@
       @if (badge(); as badge) {
         <span class="chip mr-text-label" [class]="badge.css">{{ badge.key | transloco }}</span>
       }
-      <span class="showing mr-text-small">
+      <span class="showing mr-text-small" [class.draft]="draftOf() !== null">
         {{ 'header.showing' | transloco }}
-        <span class="file mr-text-mono">{{ resume.slug }}.html</span>
+        @if (draftOf() !== null) {
+          <span class="file mr-text-mono">{{ resume.slug }}@{{ draftOf() }}</span>
+          · {{ 'header.unsavedEdits' | transloco }}
+        } @else {
+          <span class="file mr-text-mono">{{ resume.slug }}.html</span>
+        }
       </span>
     } @else {
       <h1 class="empty-title mr-text-body">{{ 'header.noCv' | transloco }}</h1>
+    }
+
+    @if (resume()) {
+      <mr-button class="edit" haspopup="dialog" [expanded]="editorExpanded()" (click)="edit.emit()">
+        {{ 'header.edit' | transloco }}
+        @if (draftState() === 'conflict') {
+          <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+          <span class="visually-hidden">{{ 'header.conflict' | transloco }}</span>
+        } @else if (draftState() === 'unsaved') {
+          <span class="dot" aria-hidden="true"></span>
+          <span class="visually-hidden">{{ 'header.unsaved' | transloco }}</span>
+        }
+      </mr-button>
+      <span class="conflict-status visually-hidden" role="status">
+        @if (draftState() === 'conflict') {
+          {{ 'header.conflict' | transloco }}
+        }
+      </span>
     }
 
     <mr-button

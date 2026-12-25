@@ -1,0 +1,293 @@
+<div class="editor">
+  <div class="scroll">
+    @if (content.error()) {
+      <div class="state mr-text-body" role="alert">
+        <span>{{ 'resumeEditor.failed' | transloco }}</span>
+        <mr-button (click)="content.reload()">{{ 'resumeEditor.retry' | transloco }}</mr-button>
+      </div>
+    } @else if (!draft()) {
+      <div class="state mr-text-body" role="status">
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        <span>{{ 'resumeEditor.loading' | transloco }}</span>
+      </div>
+    }
+    @if (draft(); as draft) {
+      <div
+        role="form"
+        [attr.aria-label]="'resumeEditor.label' | transloco"
+        [attr.aria-busy]="saveState().saving === true"
+        [attr.inert]="saveState().saving ? '' : null"
+      >
+        <mr-form-section
+          data-key="cv"
+          [errorSummary]="fieldErrors.summary('cv')"
+          [title]="'resumeEditor.cv' | transloco"
+          [summary]="draft.title + ' · ' + draft.template"
+        >
+          <mr-text-field
+            [label]="'resumeEditor.title' | transloco"
+            [placeholder]="'resumeEditor.titlePlaceholder' | transloco"
+            [value]="draft.title"
+            [error]="fieldErrors.of('', 'title')"
+            (valueChange)="edit({ title: $event })"
+          />
+          <mr-select-field
+            [label]="'resumeEditor.template' | transloco"
+            [options]="templateOptions()"
+            [value]="draft.template"
+            [error]="fieldErrors.of('', 'template')"
+            (valueChange)="edit({ template: $event })"
+          >
+            @if (templates.error()) {
+              <div class="state" role="alert">
+                <span>{{ 'resumeEditor.templatesFailed' | transloco }}</span>
+                <mr-button variant="link" (click)="templates.reload()">
+                  {{ 'resumeEditor.retry' | transloco }}
+                </mr-button>
+              </div>
+            }
+          </mr-select-field>
+        </mr-form-section>
+        @let contacts = kept(draft.person.contacts);
+        @let contactCount =
+          (contacts === 1 ? 'resumeEditor.contact' : 'resumeEditor.contacts')
+            | transloco: { count: contacts };
+        <mr-form-section
+          data-key="person"
+          [errorSummary]="fieldErrors.summary('person')"
+          [title]="'resumeEditor.person' | transloco"
+          [summary]="draft.person.name ? draft.person.name + ' · ' + contactCount : contactCount"
+        >
+          <mr-text-field
+            [label]="'resumeEditor.name' | transloco"
+            [placeholder]="'resumeEditor.namePlaceholder' | transloco"
+            [value]="draft.person.name"
+            [error]="fieldErrors.of('', 'person.name')"
+            (valueChange)="edit({ person: { ...draft.person, name: $event } })"
+          />
+          <mr-text-field
+            [label]="'resumeEditor.headline' | transloco"
+            [placeholder]="'resumeEditor.headlinePlaceholder' | transloco"
+            [value]="draft.person.headline ?? ''"
+            [error]="fieldErrors.of('', 'person.headline')"
+            (valueChange)="edit({ person: { ...draft.person, headline: $event } })"
+          />
+          <mr-contacts-editor
+            [contacts]="draft.person.contacts"
+            (contactsChange)="edit({ person: { ...draft.person, contacts: $event } })"
+          />
+        </mr-form-section>
+        @for (item of draft.sections; track item.key) {
+          @let section = item.value;
+          @switch (section.type) {
+            @case ('summary') {
+              @let count = kept(section.paragraphs);
+              <mr-form-section
+                [attr.data-key]="item.key"
+                [title]="section.title"
+                [titleError]="fieldErrors.of(item.key, 'title')"
+                [error]="fieldErrors.of(item.key)"
+                [errorSummary]="fieldErrors.summary(item.key)"
+                [titleLabel]="'resumeEditor.sectionTitle' | transloco"
+                [summary]="
+                  (count === 1 ? 'resumeEditor.paragraph' : 'resumeEditor.paragraphs') | transloco: { count }
+                "
+                (titleChange)="editSection(item.key, { ...section, title: $event })"
+              >
+                <mr-string-list
+                  [items]="section.paragraphs"
+                  [errors]="fieldErrors.messages()"
+                  [itemName]="'resumeEditor.paragraphName' | transloco"
+                  [addLabel]="'resumeEditor.paragraphAdd' | transloco"
+                  [removedMessage]="'resumeEditor.paragraphRemoved' | transloco"
+                  (itemsChange)="editSection(item.key, { ...section, paragraphs: $event })"
+                />
+                <p class="hint mr-text-small">{{ 'resumeEditor.boldHint' | transloco }}</p>
+              </mr-form-section>
+            }
+            @case ('skills') {
+              @let count = kept(section.items);
+              <mr-form-section
+                [attr.data-key]="item.key"
+                [title]="section.title"
+                [titleError]="fieldErrors.of(item.key, 'title')"
+                [error]="fieldErrors.of(item.key)"
+                [errorSummary]="fieldErrors.summary(item.key)"
+                [titleLabel]="'resumeEditor.sectionTitle' | transloco"
+                [summary]="
+                  (count === 1 ? 'resumeEditor.group' : 'resumeEditor.groups') | transloco: { count }
+                "
+                (titleChange)="editSection(item.key, { ...section, title: $event })"
+              >
+                <mr-skills-editor
+                  [groups]="section.items"
+                  (groupsChange)="editSection(item.key, { ...section, items: $event })"
+                />
+                <p class="hint mr-text-small">{{ 'resumeEditor.boldHint' | transloco }}</p>
+              </mr-form-section>
+            }
+            @case ('education') {
+              @let schools = kept(section.items);
+              @let degrees = keptDegrees(section.items);
+              @let schoolCount =
+                (schools === 1 ? 'resumeEditor.school' : 'resumeEditor.schools')
+                  | transloco: { count: schools };
+              @let degreeCount =
+                (degrees === 1 ? 'resumeEditor.degree' : 'resumeEditor.degrees')
+                  | transloco: { count: degrees };
+              <mr-form-section
+                [attr.data-key]="item.key"
+                [title]="section.title"
+                [titleError]="fieldErrors.of(item.key, 'title')"
+                [error]="fieldErrors.of(item.key)"
+                [errorSummary]="fieldErrors.summary(item.key)"
+                [titleLabel]="'resumeEditor.sectionTitle' | transloco"
+                [summary]="schoolCount + ' · ' + degreeCount"
+                (titleChange)="editSection(item.key, { ...section, title: $event })"
+              >
+                <mr-education-editor
+                  [schools]="section.items"
+                  (schoolsChange)="editSection(item.key, { ...section, items: $event })"
+                />
+              </mr-form-section>
+            }
+            @case ('experience') {
+              @let employers = kept(section.items);
+              @let projects = keptProjects(section.items);
+              @let employerCount =
+                (employers === 1 ? 'resumeEditor.employer' : 'resumeEditor.employers')
+                  | transloco: { count: employers };
+              @let projectCount =
+                (projects === 1 ? 'resumeEditor.project' : 'resumeEditor.projects')
+                  | transloco: { count: projects };
+              <mr-form-section
+                [attr.data-key]="item.key"
+                [title]="section.title"
+                [titleError]="fieldErrors.of(item.key, 'title')"
+                [error]="fieldErrors.of(item.key)"
+                [errorSummary]="fieldErrors.summary(item.key)"
+                [titleLabel]="'resumeEditor.sectionTitle' | transloco"
+                [summary]="employerCount + ' · ' + projectCount"
+                (titleChange)="editSection(item.key, { ...section, title: $event })"
+              >
+                <mr-employers-editor
+                  sectionType="experience"
+                  [employers]="section.items"
+                  (employersChange)="editSection(item.key, { ...section, items: $event })"
+                />
+                <p class="hint mr-text-small">{{ 'resumeEditor.boldHint' | transloco }}</p>
+              </mr-form-section>
+            }
+            @case ('projects') {
+              @let count = kept(section.items);
+              <mr-form-section
+                [attr.data-key]="item.key"
+                [title]="section.title"
+                [titleError]="fieldErrors.of(item.key, 'title')"
+                [error]="fieldErrors.of(item.key)"
+                [errorSummary]="fieldErrors.summary(item.key)"
+                [titleLabel]="'resumeEditor.sectionTitle' | transloco"
+                [summary]="
+                  (count === 1 ? 'resumeEditor.project' : 'resumeEditor.projects') | transloco: { count }
+                "
+                (titleChange)="editSection(item.key, { ...section, title: $event })"
+              >
+                <mr-employers-editor
+                  sectionType="projects"
+                  [employers]="section.items"
+                  (employersChange)="editSection(item.key, { ...section, items: $event })"
+                />
+                <p class="hint mr-text-small">{{ 'resumeEditor.boldHint' | transloco }}</p>
+              </mr-form-section>
+            }
+            @case ('languages') {
+              @let count = kept(section.items);
+              <mr-form-section
+                [attr.data-key]="item.key"
+                [title]="section.title"
+                [titleError]="fieldErrors.of(item.key, 'title')"
+                [error]="fieldErrors.of(item.key)"
+                [errorSummary]="fieldErrors.summary(item.key)"
+                [titleLabel]="'resumeEditor.sectionTitle' | transloco"
+                [summary]="
+                  (count === 1 ? 'resumeEditor.language' : 'resumeEditor.languages') | transloco: { count }
+                "
+                (titleChange)="editSection(item.key, { ...section, title: $event })"
+              >
+                <mr-string-list
+                  [items]="section.items"
+                  [errors]="fieldErrors.messages()"
+                  [itemName]="'resumeEditor.languageName' | transloco"
+                  [placeholder]="'resumeEditor.languagePlaceholder' | transloco"
+                  [addLabel]="'resumeEditor.languageAdd' | transloco"
+                  [removedMessage]="'resumeEditor.languageRemoved' | transloco"
+                  (itemsChange)="editSection(item.key, { ...section, items: $event })"
+                />
+              </mr-form-section>
+            }
+          }
+        }
+      </div>
+    }
+  </div>
+  @if (draft()) {
+    @if (conflict(); as revision) {
+      <mr-conflict-notice
+        class="conflict"
+        [revision]="revision"
+        [author]="conflictAuthor()"
+        (reload)="reload(revision)"
+        (keep)="keepEditing(revision)"
+      />
+    }
+    @if (dirty() && saveState().problem; as problem) {
+      @if (problem.kind !== 'invalid' || problem.fields.length === 0 || problem.message) {
+        <mr-save-problem [problem]="problem" [revision]="nextRevision()" />
+      }
+    }
+    <div class="footer">
+      @let known = revisions();
+      @if (dirty() && conflict() === null && known && known.seen > known.basedOn) {
+        <p class="note mr-text-small">
+          {{ 'resumeEditor.overNewer' | transloco: { seen: known.seen, revision: nextRevision() } }}
+        </p>
+      }
+      <div class="status mr-text-small" role="status" tabindex="-1">
+        @let fieldProblems = fieldErrors.open();
+        @if (fieldProblems.length > 0) {
+          <mr-button class="attention" variant="link" (click)="reveal(fieldProblems[0]!)">
+            {{
+              (fieldProblems.length === 1 ? 'resumeEditor.attention' : 'resumeEditor.attentions')
+                | transloco: { count: fieldProblems.length }
+            }}
+          </mr-button>
+        } @else if (dirty()) {
+          {{ 'resumeEditor.unsaved' | transloco }}
+        } @else if (undoable()) {
+          <span>{{ 'resumeEditor.discarded' | transloco }} ·</span>
+          <mr-button class="undo" variant="link" (click)="undo()">
+            {{ 'resumeEditor.undo' | transloco }}
+          </mr-button>
+        } @else if (saveState().savedAs && saveState().savedAs === known?.seen) {
+          {{ 'resumeEditor.saved' | transloco: { revision: saveState().savedAs } }}
+        }
+      </div>
+      <mr-button class="discard" variant="ghost" [disabled]="!dirty()" (click)="discard()">
+        {{ 'resumeEditor.discard' | transloco }}
+      </mr-button>
+      <mr-button
+        class="save"
+        variant="primary"
+        [disabled]="!dirty() || saveState().saving === true || conflict() !== null"
+        (click)="save()"
+      >
+        @if (saveState().saving) {
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+          {{ 'resumeEditor.saving' | transloco }}
+        } @else {
+          {{ 'resumeEditor.save' | transloco: { revision: nextRevision() } }}
+        }
+      </mr-button>
+    </div>
+  }
+</div>

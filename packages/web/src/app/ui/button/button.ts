@@ -41,6 +41,8 @@ export class Button {
   readonly pressed = input<boolean | null>(null);
   /** Marks the item shown now, for a button that picks one of a list. */
   readonly current = input<boolean | null>(null);
+  readonly describedby = input<string | null>(null);
+  readonly expanded = input<boolean | null>(null);
   readonly haspopup = input<'dialog' | 'menu' | null>(null);
   /** Takes the full width of its container, as the button of a row or a card does. */
   readonly fullWidth = input(false);

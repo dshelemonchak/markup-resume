@@ -30,6 +30,10 @@ const STATUS_BADGE: Record<ResumeListItemStatus, { readonly key: string; readonl
 export class DocumentHeader {
   readonly resume = input<ResumeListItem | null>(null);
   readonly mode = model<PreviewMode>('visual');
+  readonly draftOf = input<number | null>(null);
+  readonly draftState = input<'unsaved' | 'conflict' | null>(null);
+  readonly editorExpanded = input(false);
+  readonly edit = output();
   /** An export is running: the button waits. */
   readonly exporting = input(false);
   readonly exportPdf = output();

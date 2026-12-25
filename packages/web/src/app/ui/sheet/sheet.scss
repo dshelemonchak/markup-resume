@@ -33,6 +33,20 @@
   display: none;
 }
 
+.sheet.docked {
+  position: static;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: none;
+  color: inherit;
+  box-shadow: none;
+
+  .content {
+    overflow: visible;
+  }
+}
+
 @include media-breakpoint-down(md) {
   // Fixed, also as the collapsed bar, which is not modal and so not in the top layer.
   .sheet {

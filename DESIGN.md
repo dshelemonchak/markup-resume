@@ -151,7 +151,7 @@ accent underline and `aria-current="page"`.
 | Route           | Screen       | Content                                                                                     |
 | --------------- | ------------ | ------------------------------------------------------------------------------------------- |
 | `/`             | Landing      | what the product does, sign in with GitHub, the MCP tools, the PDF check, what is coming    |
-| `/cvs`          | CV editor    | left: all CVs with quick switching; center: the sheet and the status bar; right: CV details |
+| `/cvs`          | CV editor    | left: all CVs with quick switching; center: the sheet and the status bar; right: CV editing |
 | `/applications` | Applications | tracker table linked to the exact revision sent, cover letter, status                       |
 | `/master-file`  | Master file  | optional free-text file with the whole experience, used when Claude writes a CV             |
 | `/templates`    | Templates    | template cards with "Copy prompt" and an example                                            |

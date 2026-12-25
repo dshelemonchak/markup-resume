@@ -1,4 +1,9 @@
-<div class="workspace" [class.document-shown]="documentShown()">
+<div
+  class="workspace"
+  [class.document-shown]="documentShown()"
+  [class.with-panel]="selectedSlug()"
+  [class.sheet-open]="panel()?.opened()"
+>
   <mr-sidebar
     class="sidebar"
     [items]="resumes()"
@@ -24,13 +29,19 @@
       [resume]="selectedResume()"
       [(mode)]="mode"
       [exporting]="exporting()"
-      (exportPdf)="exportPdf()"
-      (back)="phonePane.set('list')"
+      [draftOf]="draftPreview()?.html ? draftPreview()!.basedOn : null"
+      (exportPdf)="requestExport()"
+      [draftState]="draftState()"
+      [editorExpanded]="panel()?.opened() ?? false"
+      (edit)="panel()?.open()"
+      (back)="showList()"
     />
     <main class="document-area">
       @if (documentSrc(); as src) {
         <mr-document-canvas
           [src]="src"
+          [html]="draftPreview()?.html ?? null"
+          [stale]="draftPreview()?.failed ?? false"
           [mode]="mode()"
           [(zoom)]="zoom"
           (documentInfo)="documentInfo.set($event)"
@@ -74,11 +85,20 @@
       [(zoom)]="zoom"
     />
   </div>
+  @if (selectedSlug(); as slug) {
+    <mr-resume-panel class="panel" [slug]="slug" />
+  }
 </div>
 <!-- Dialogs, outside the row of panes, which would put a gap beside each. -->
 <mr-export-report
   [problems]="exportProblems()"
   [failure]="exportFailure()"
-  (downloadAnyway)="exportPdf(true)"
+  (downloadAnyway)="exportPdf(exportedResume, true)"
 />
+<mr-unsaved-edits
+  (leave)="showResume($event)"
+  (exportSaved)="exportSavedRevision($event)"
+  (resolveConflict)="panel()?.open()"
+/>
+<mr-sign-out-warning (confirmed)="endSession()" />
 <mr-connect-claude #connectClaude [sessions]="claude.sessionLines()" />

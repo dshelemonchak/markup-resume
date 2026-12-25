@@ -1,0 +1,72 @@
+<div class="projects">
+  @let own = sectionType() === 'projects';
+  @for (row of list.rows(); track row.item.key) {
+    <div [attr.data-key]="row.item.key">
+      @let open = openItems().get(row.item.key) ?? true;
+      @if (row.item.removed) {
+        <mr-removed-row
+          [message]="(own ? 'rolesEditor.removed' : 'projectsEditor.removed') | transloco"
+          (undo)="list.restore(row.item.key, open ? 'input' : 'button')"
+        />
+      } @else {
+        @let project = row.item.value;
+        @let dates =
+          own ? '' : range(project.fromDate, project.toDate, 'dateRange.toPlaceholder' | transloco);
+        @let count = kept(project.achievements);
+        @let countText =
+          (count === 1 ? 'projectsEditor.achievement' : 'projectsEditor.achievements') | transloco: { count };
+        @let name =
+          (own ? 'rolesEditor.role' : 'projectsEditor.project')
+            | transloco: { name: project.role.trim() || row.number };
+        <mr-form-item
+          [collapsible]="true"
+          [open]="open"
+          [summary]="dates ? dates + ' · ' + countText : countText"
+          [title]="project.role"
+          [titleError]="errors.of(row.item.key, 'role')"
+          [titleLabel]="'rolesEditor.name' | transloco"
+          [placeholder]="'rolesEditor.name' | transloco"
+          [name]="name"
+          [first]="row.first"
+          [last]="row.last"
+          (toggled)="toggled.emit(row.item.key)"
+          (titleChange)="list.change(row.item.key, { role: $event })"
+          (moved)="list.move(row.item.key, $event)"
+          (removed)="list.remove(row.item.key)"
+        >
+          <mr-text-field
+            [label]="'rolesEditor.domain' | transloco"
+            [placeholder]="'rolesEditor.domainPlaceholder' | transloco"
+            [value]="project.domain ?? ''"
+            [error]="errors.of(row.item.key, 'domain')"
+            (valueChange)="list.change(row.item.key, { domain: $event || null })"
+          />
+          @if (!own) {
+            <mr-date-range
+              [itemName]="name"
+              [from]="project.fromDate"
+              [to]="project.toDate"
+              [fromError]="errors.of(row.item.key, 'fromDate')"
+              [toError]="errors.of(row.item.key, 'toDate')"
+              (fromChange)="list.change(row.item.key, { fromDate: $event })"
+              (toChange)="list.change(row.item.key, { toDate: $event })"
+            />
+          }
+          <mr-string-list
+            [items]="project.achievements"
+            [errors]="errors.messages()"
+            [itemName]="'projectsEditor.achievementName' | transloco"
+            [placeholder]="'projectsEditor.achievementPlaceholder' | transloco"
+            [addLabel]="'projectsEditor.achievementAdd' | transloco"
+            [removedMessage]="'projectsEditor.achievementRemoved' | transloco"
+            (itemsChange)="list.change(row.item.key, { achievements: $event })"
+          />
+        </mr-form-item>
+      }
+    </div>
+  }
+  <mr-button class="add" variant="ghost" (click)="add()">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+    {{ (own ? 'rolesEditor.add' : 'projectsEditor.addInner') | transloco }}
+  </mr-button>
+</div>

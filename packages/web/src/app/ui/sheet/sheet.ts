@@ -4,16 +4,18 @@ import {
   Component,
   DestroyRef,
   type ElementRef,
+  afterRenderEffect,
   computed,
   effect,
   inject,
   input,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { PHONE } from '../breakpoints';
+import { PHONE, injectMediaQuery } from '../breakpoints';
 import { Button } from '../button/button';
 import { positionAfterSwipe, type SheetPosition, SWIPE_MIN_PX } from '../sheet-position';
 
@@ -38,14 +40,17 @@ const RAISED_CLASS = 'mr-sheet-raised';
 export class Sheet {
   /** What the sheet holds: the dialog's name and the title of the collapsed bar. */
   readonly label = input.required<string>();
+  readonly docked = input(false);
   /** The sheet closed, by any means. */
   readonly closed = output();
 
   protected readonly position = signal<SheetPosition>('collapsed');
   /** The collapsed bar leaves the page usable, so it is not modal and a click outside does not close it. */
   protected readonly isBar = computed(() => this.onPhone() && this.position() === 'collapsed');
-  private readonly onPhone = signal(false);
-  private readonly isOpen = signal(false);
+  private readonly onPhone = injectMediaQuery(PHONE);
+  private readonly shown = signal(false);
+  readonly isOpen = this.shown.asReadonly();
+  private wasDocked = false;
   private swipeStartY: number | null = null;
   private swiped = false;
 
@@ -54,26 +59,47 @@ export class Sheet {
   constructor() {
     const root = inject(DOCUMENT).documentElement;
     effect(() => {
-      root.classList.toggle(RAISED_CLASS, this.isOpen() && this.onPhone() && this.position() === 'expanded');
+      root.classList.toggle(RAISED_CLASS, this.shown() && this.onPhone() && this.position() === 'expanded');
+    });
+    afterRenderEffect(() => {
+      const docked = this.docked();
+      this.onPhone();
+      untracked(() => this.place(docked));
     });
     inject(DestroyRef).onDestroy(() => {
       root.classList.remove(RAISED_CLASS);
     });
   }
 
-  open(): void {
+  open(position: SheetPosition = 'collapsed'): void {
     this.onPhone.set(window.matchMedia(PHONE).matches);
-    this.moveTo('collapsed');
+    this.moveTo(position);
   }
 
   close(): void {
     this.dialog().nativeElement.close();
   }
 
+  private place(docked: boolean): void {
+    const dialog = this.dialog().nativeElement;
+    if (docked) {
+      if (this.shown()) {
+        dialog.close();
+        this.shown.set(false);
+      }
+      dialog.setAttribute('open', '');
+    } else if (this.wasDocked) {
+      dialog.removeAttribute('open');
+    } else if (this.shown()) {
+      this.moveTo(this.position());
+    }
+    this.wasDocked = docked;
+  }
+
   /** A dialog cannot turn modal while open, so it is closed and shown again the other way. */
   private moveTo(position: SheetPosition): void {
     this.position.set(position);
-    this.isOpen.set(true);
+    this.shown.set(true);
     const dialog = this.dialog().nativeElement;
     if (dialog.open) {
       dialog.close();
@@ -90,7 +116,7 @@ export class Sheet {
     if (this.dialog().nativeElement.open) {
       return;
     }
-    this.isOpen.set(false);
+    this.shown.set(false);
     this.closed.emit();
   }
 

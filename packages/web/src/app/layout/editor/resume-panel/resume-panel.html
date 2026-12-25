@@ -1,0 +1,29 @@
+<mr-sheet class="drawer" [label]="'resumePanel.title' | transloco" [docked]="wide()">
+  <mr-glass-panel
+    class="glass"
+    element="aside"
+    [variant]="wide() ? 'panel' : 'flat'"
+    [label]="'resumePanel.title' | transloco"
+  >
+    <div class="panel">
+      <div class="head">
+        <h2 class="title mr-text-card-title">{{ 'resumePanel.title' | transloco }}</h2>
+        @if (!wide()) {
+          <mr-button
+            class="close"
+            variant="ghost"
+            [label]="'resumePanel.close' | transloco"
+            (click)="close()"
+          >
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+          </mr-button>
+        }
+      </div>
+      <div class="content">
+        @if (editorNeeded()) {
+          <mr-resume-editor class="editor" [slug]="slug()" />
+        }
+      </div>
+    </div>
+  </mr-glass-panel>
+</mr-sheet>

@@ -43,6 +43,20 @@
   color: var(--bs-body-color);
 }
 
+@include media-breakpoint-up(md) {
+  .showing {
+    display: flex;
+    flex: 1 1 160px;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  .file {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
 .empty-title {
   margin: 0;
   color: var(--mr-text-muted);
@@ -53,6 +67,29 @@
   margin-left: auto;
 }
 
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mr-accent);
+}
+
+@include media-breakpoint-up(xl) {
+  .edit {
+    display: none;
+  }
+}
+
+@include media-breakpoint-down(xl) {
+  .edit {
+    margin-left: auto;
+  }
+
+  .edit ~ .export {
+    margin-left: 0;
+  }
+}
+
 .phone-title {
   display: none;
 }
@@ -61,7 +98,7 @@
   .phone-title {
     display: flex;
     // Wide enough that the switch wraps under it, the status chip beside it (DESIGN.md, phone editor).
-    flex: 1 1 50%;
+    flex: 1 1 60%;
     order: -2;
     align-items: center;
     gap: 4px;
@@ -86,12 +123,20 @@
     color: var(--mr-text-muted);
   }
 
+  .edit {
+    order: -2;
+  }
+
+  .edit ~ .export {
+    margin-left: auto;
+  }
+
   .chip {
     order: -1;
   }
 
   // The file is in the title row already.
-  .showing {
+  .showing:not(.draft) {
     display: none;
   }
 }

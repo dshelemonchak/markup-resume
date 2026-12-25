@@ -1,0 +1,68 @@
+<div class="employers">
+  @let own = sectionType() === 'projects';
+  @for (row of list.rows(); track row.item.key) {
+    <div [attr.data-key]="row.item.key">
+      @let open = openItems().get(row.item.key) ?? true;
+      @if (row.item.removed) {
+        <mr-removed-row
+          [message]="(own ? 'projectsEditor.removed' : 'employersEditor.removed') | transloco"
+          (undo)="list.restore(row.item.key, open ? 'input' : 'button')"
+        />
+      } @else {
+        @let employer = row.item.value;
+        @let dates = range(employer.fromDate, employer.toDate, 'dateRange.toPlaceholder' | transloco);
+        @let count = kept(employer.projects);
+        @let roleCount =
+          (count === 1 ? 'employersEditor.role' : 'employersEditor.roles') | transloco: { count };
+        @let projectCount =
+          (count === 1 ? 'employersEditor.project' : 'employersEditor.projects') | transloco: { count };
+        @let countText = own ? roleCount : projectCount;
+        @let name =
+          (own ? 'projectsEditor.project' : 'employersEditor.employer')
+            | transloco: { name: employer.name.trim() || row.number };
+        <mr-form-item
+          [collapsible]="true"
+          [open]="open"
+          [summary]="dates ? dates + ' · ' + countText : countText"
+          [title]="employer.name"
+          [titleError]="errors.of(row.item.key, 'name')"
+          [titleLabel]="(own ? 'projectsEditor.name' : 'employersEditor.name') | transloco"
+          [placeholder]="(own ? 'projectsEditor.name' : 'employersEditor.namePlaceholder') | transloco"
+          [name]="name"
+          [first]="row.first"
+          [last]="row.last"
+          (toggled)="toggle(row.item.key)"
+          (titleChange)="list.change(row.item.key, { name: $event })"
+          (moved)="list.move(row.item.key, $event)"
+          (removed)="list.remove(row.item.key)"
+        >
+          <mr-date-range
+            [itemName]="name"
+            [from]="employer.fromDate"
+            [to]="employer.toDate"
+            [fromError]="errors.of(row.item.key, 'fromDate')"
+            [toError]="errors.of(row.item.key, 'toDate')"
+            (fromChange)="changeDates(row.item.key, employer, { fromDate: $event })"
+            (toChange)="changeDates(row.item.key, employer, { toDate: $event })"
+          />
+          <mr-projects-editor
+            [projects]="employer.projects"
+            [employer]="employer"
+            [sectionType]="sectionType()"
+            [openItems]="openItems()"
+            (toggled)="toggle($event)"
+            (projectsChange)="list.change(row.item.key, { projects: $event })"
+          />
+        </mr-form-item>
+      }
+    </div>
+  }
+  <mr-button
+    class="add"
+    variant="ghost"
+    (click)="list.add({ name: '', fromDate: '', toDate: null, projects: [] })"
+  >
+    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+    {{ (own ? 'projectsEditor.add' : 'employersEditor.add') | transloco }}
+  </mr-button>
+</div>

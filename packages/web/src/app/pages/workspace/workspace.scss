@@ -2,6 +2,7 @@
 
 .workspace {
   --mr-sidebar-width: 264px;
+  --mr-panel-width: clamp(360px, 32vw, 460px);
   display: flex;
   gap: var(--mr-gap);
   height: 100%;
@@ -13,6 +14,13 @@
   z-index: 1;
   flex: none;
   width: var(--mr-sidebar-width);
+}
+
+.panel {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: var(--mr-panel-width);
 }
 
 // The sidebar, the header and the status bar float over the document area; the area runs under them to
@@ -107,6 +115,20 @@
   color: var(--mr-bubble-text);
 }
 
+@include media-breakpoint-up(xl) {
+  .with-panel .document-area {
+    right: calc(-2 * var(--mr-gap) - var(--mr-panel-width));
+    --mr-canvas-inset-right: calc(2 * var(--mr-gap) + var(--mr-panel-width));
+  }
+}
+
+@include media-breakpoint-down(xl) {
+  .panel {
+    position: absolute;
+    z-index: auto;
+  }
+}
+
 // Phone: one pane at a time, the CV list or the document.
 @include media-breakpoint-down(md) {
   // min-width: 0, or the longest CV title, which does not wrap, sets the list's width.
@@ -124,6 +146,10 @@
   .document-area {
     left: calc(-1 * var(--mr-gap));
     --mr-canvas-inset-left: 0px;
+  }
+
+  .sheet-open .document-column {
+    margin-bottom: var(--mr-bar-height);
   }
 
   .document-shown {

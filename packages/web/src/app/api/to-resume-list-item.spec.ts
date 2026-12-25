@@ -6,6 +6,7 @@ describe('toResumeListItem', () => {
       {
         slug: 'sample',
         title: 'Sample CV',
+        revision: 1,
         updatedAt: '2026-10-27T19:56:58.595Z',
         pinned,
         tags: ['angular', 'java'],
