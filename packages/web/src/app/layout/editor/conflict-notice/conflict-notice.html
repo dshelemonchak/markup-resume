@@ -1,0 +1,16 @@
+<div class="notice mr-text-small" role="alert">
+  <strong>
+    {{
+      (author() === 'claude' ? 'conflictNotice.claude' : 'conflictNotice.other')
+        | transloco: { revision: revision() }
+    }}
+  </strong>
+  <div class="actions">
+    <mr-button class="reload" (click)="reload.emit()">
+      {{ 'conflictNotice.reload' | transloco: { revision: revision() } }}
+    </mr-button>
+    <mr-button class="keep" variant="ghost" (click)="keep.emit()">
+      {{ 'conflictNotice.keep' | transloco }}
+    </mr-button>
+  </div>
+</div>

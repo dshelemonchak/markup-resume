@@ -1,0 +1,33 @@
+<p class="problem mr-text-small" role="alert">
+  @let failure = problem();
+  @switch (failure.kind) {
+    @case ('unreachable') {
+      {{ 'saveProblem.unreachable' | transloco: { revision: revision() } }}
+    }
+    @case ('rateLimited') {
+      {{ 'saveProblem.rateLimited' | transloco: { seconds: failure.seconds } }}
+    }
+    @case ('tooManyRevisions') {
+      {{ 'saveProblem.tooManyRevisions' | transloco: { limit: failure.limit } }}
+    }
+    @case ('storageFull') {
+      {{ 'saveProblem.storageFull' | transloco }}
+    }
+    @case ('tooLarge') {
+      {{ 'saveProblem.tooLarge' | transloco }}
+    }
+    @case ('unknownRevision') {
+      {{ 'saveProblem.unknownRevision' | transloco }}
+    }
+    @case ('invalid') {
+      @if (failure.message) {
+        {{ 'saveProblem.unreadable' | transloco: { message: failure.message } }}
+      } @else {
+        {{ 'saveProblem.invalid' | transloco }}
+      }
+    }
+    @case ('other') {
+      {{ 'saveProblem.other' | transloco }}
+    }
+  }
+</p>

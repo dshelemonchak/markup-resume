@@ -1,0 +1,35 @@
+<div class="schools">
+  @for (row of list.rows(); track row.item.key) {
+    <div [attr.data-key]="row.item.key">
+      @if (row.item.removed) {
+        <mr-removed-row
+          [message]="'educationEditor.removed' | transloco"
+          (undo)="list.restore(row.item.key)"
+        />
+      } @else {
+        @let school = row.item.value;
+        <mr-form-item
+          [title]="school.name"
+          [titleError]="errors.of(row.item.key, 'name')"
+          [titleLabel]="'educationEditor.name' | transloco"
+          [placeholder]="'educationEditor.namePlaceholder' | transloco"
+          [name]="'educationEditor.school' | transloco: { name: school.name.trim() || row.number }"
+          [first]="row.first"
+          [last]="row.last"
+          (titleChange)="list.change(row.item.key, { name: $event })"
+          (moved)="list.move(row.item.key, $event)"
+          (removed)="list.remove(row.item.key)"
+        >
+          <mr-degrees-editor
+            [degrees]="school.degrees"
+            (degreesChange)="list.change(row.item.key, { degrees: $event })"
+          />
+        </mr-form-item>
+      }
+    </div>
+  }
+  <mr-button class="add" variant="ghost" (click)="list.add({ name: '', degrees: [] })">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+    {{ 'educationEditor.add' | transloco }}
+  </mr-button>
+</div>

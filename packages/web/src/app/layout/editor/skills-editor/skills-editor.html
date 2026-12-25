@@ -1,0 +1,56 @@
+<div class="groups">
+  @for (row of list.rows(); track row.item.key) {
+    <div [attr.data-key]="row.item.key">
+      @if (row.item.removed) {
+        <mr-removed-row [message]="'skillsEditor.removed' | transloco" (undo)="list.restore(row.item.key)" />
+      } @else {
+        @let heading = row.item.value.heading;
+        @let name = 'skillsEditor.group' | transloco: { name: heading.trim() || row.number };
+        <mr-form-item
+          [title]="heading"
+          [titleError]="errors.of(row.item.key, 'heading')"
+          [titleLabel]="'skillsEditor.heading' | transloco"
+          [placeholder]="'skillsEditor.headingPlaceholder' | transloco"
+          [name]="name"
+          [first]="row.first"
+          [last]="row.last"
+          (titleChange)="list.change(row.item.key, { heading: $event })"
+          (moved)="list.move(row.item.key, $event)"
+          (removed)="list.remove(row.item.key)"
+        >
+          <div
+            class="chips"
+            role="group"
+            [attr.aria-label]="'skillsEditor.skillsOf' | transloco: { group: name }"
+          >
+            @for (skill of kept(row.item.value.skills); track skill.key; let index = $index) {
+              @let skillName = skill.value.replaceAll('**', '').trim() || index + 1;
+              <mr-chip-input
+                class="chip"
+                [attr.data-key]="skill.key"
+                [value]="skill.value"
+                [error]="errors.of(skill.key)"
+                [label]="'skillsEditor.skill' | transloco: { name: skillName }"
+                [removeLabel]="'skillsEditor.skillRemove' | transloco: { name: skillName }"
+                (valueChange)="typeSkill(row.item.key, row.item.value.skills, skill.key, $event)"
+                (removed)="removeSkill(row.item.key, row.item.value.skills, skill.key)"
+              />
+            }
+            <mr-button
+              class="add-skill"
+              variant="ghost"
+              (click)="addSkill(row.item.key, row.item.value.skills)"
+            >
+              <i class="bi bi-plus-lg" aria-hidden="true"></i>
+              {{ 'skillsEditor.skillAdd' | transloco }}
+            </mr-button>
+          </div>
+        </mr-form-item>
+      }
+    </div>
+  }
+  <mr-button class="add" variant="ghost" (click)="list.add({ heading: '', skills: [] })">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+    {{ 'skillsEditor.groupAdd' | transloco }}
+  </mr-button>
+</div>

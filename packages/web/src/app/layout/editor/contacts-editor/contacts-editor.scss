@@ -1,0 +1,19 @@
+.contacts {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  margin-top: 12px;
+}
+
+.kind {
+  display: block;
+  flex: 0 0 116px;
+}
+
+.link {
+  display: block;
+}
+
+.add {
+  align-self: flex-start;
+}

@@ -1,4 +1,5 @@
 import type { ResumeProblemDto } from '../../api/resume-api';
+import type { Contact } from '../resume-content/resume-content';
 import { type ResumeDraft, sentItems } from '../resume-draft/resume-draft-content';
 import type { DraftItem } from '../resume-draft/resume-draft-list';
 
@@ -64,7 +65,9 @@ export function resolveProblems(draft: ResumeDraft, problems: readonly ResumePro
 export function openProblems(draft: ResumeDraft, fields: readonly FieldProblem[]): readonly FieldProblem[] {
   const values = itemValues(draft, new Map([['', draft]]));
   return fields.filter(
-    (problem) => values.has(problem.key) && currentValue(values.get(problem.key), problem) === problem.sent,
+    (problem) =>
+      values.has(problem.key) &&
+      valueAsSent(values.get(problem.key), problem.field, problem.code) === problem.sent,
   );
 }
 
@@ -102,7 +105,6 @@ function resolveProblem(draft: ResumeDraft, problem: ResumeProblemDto): FieldPro
   const field = tail.join('.');
   if (type === 'projects' && /projects\.(from|to)Date$/.test(shape)) {
     items.pop();
-    node = (items.at(-1)!.value as Record<string, unknown>)[field];
   }
   const keys = items.map((item) => item.key);
   const section = type ? keys[0]! : shape.startsWith('person') ? 'person' : 'cv';
@@ -115,20 +117,17 @@ function resolveProblem(draft: ResumeDraft, problem: ResumeProblemDto): FieldPro
     trail: type ? keys : [section, ...keys],
     label,
     code: problem.code,
-    sent: asText(node),
+    sent: valueAsSent(items.at(-1)?.value ?? draft, field, problem.code),
   };
 }
 
-function currentValue(item: unknown, problem: FieldProblem): string {
-  const value = problem.field
+function valueAsSent(item: unknown, field: string, code: string): string {
+  const value = field
     .split('.')
     .filter(Boolean)
     .reduce((node, name) => (node as Record<string, unknown>)[name], item);
-  return asText(value);
-}
-
-function asText(value: unknown): string {
-  return (value as string | null | undefined) ?? '';
+  const text = (value as string | null | undefined) ?? '';
+  return code === 'link-not-allowed' ? `${(item as Contact).kind} ${text}` : text;
 }
 
 function itemValues(node: unknown, values: Map<string, unknown>): Map<string, unknown> {

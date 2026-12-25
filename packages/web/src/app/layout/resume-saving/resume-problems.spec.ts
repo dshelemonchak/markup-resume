@@ -95,6 +95,23 @@ describe('resume problems', () => {
     expect(fields[0]!.trail).toHaveLength(2);
   });
 
+  it('closes a link error once the contact kind changes', () => {
+    const draft = toDraft(RESUME_CONTENT_FIXTURE);
+    const contact = draft.person.contacts[1]!;
+    const { fields } = resolveProblems(draft, [problem('person.contacts[1].href', 'link-not-allowed')]);
+    const withContact = (change: Partial<typeof contact.value>) => ({
+      ...draft,
+      person: {
+        ...draft.person,
+        contacts: replaceItemValue(draft.person.contacts, contact.key, { ...contact.value, ...change }),
+      },
+    });
+
+    expect(openProblems(withContact({ label: 'New' }), fields)).toHaveLength(1);
+    expect(openProblems(withContact({ href: 'https://example.org' }), fields)).toEqual([]);
+    expect(openProblems(withContact({ kind: 'LOCATION' }), fields)).toEqual([]);
+  });
+
   it('closes an unknown template once another one is chosen', () => {
     const draft = toDraft(RESUME_CONTENT_FIXTURE);
     const { fields } = resolveProblems(draft, [problem('template', 'unknown-template')]);

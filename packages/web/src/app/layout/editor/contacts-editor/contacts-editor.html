@@ -1,0 +1,51 @@
+<div class="contacts">
+  @for (row of list.rows(); track row.item.key) {
+    <div [attr.data-key]="row.item.key">
+      @if (row.item.removed) {
+        <mr-removed-row
+          [message]="'contactsEditor.removed' | transloco"
+          (undo)="list.restore(row.item.key)"
+        />
+      } @else {
+        @let contact = row.item.value;
+        @let name = 'contactsEditor.contact' | transloco: { name: contact.label.trim() || row.number };
+        <mr-form-item
+          [title]="contact.label"
+          [titleError]="errors.of(row.item.key, 'label')"
+          [titleLabel]="'contactsEditor.label' | transloco"
+          [placeholder]="'contactsEditor.labelPlaceholder' | transloco"
+          [name]="name"
+          [first]="row.first"
+          [last]="row.last"
+          (titleChange)="list.change(row.item.key, { label: $event })"
+          (moved)="list.move(row.item.key, $event)"
+          (removed)="list.remove(row.item.key)"
+        >
+          <mr-select-field
+            mrItemLead
+            class="kind"
+            [label]="'contactsEditor.kindLabel' | transloco"
+            [options]="kindOptions()"
+            [value]="contact.kind"
+            [error]="errors.of(row.item.key, 'kind')"
+            (valueChange)="changeKind(row.item.key, $event)"
+          />
+          @if (contact.kind !== 'LOCATION') {
+            <mr-text-field
+              class="link"
+              [label]="'contactsEditor.href' | transloco"
+              [placeholder]="'contactsEditor.hrefPlaceholder' | transloco"
+              [value]="contact.href ?? ''"
+              [error]="errors.of(row.item.key, 'href')"
+              (valueChange)="list.change(row.item.key, { href: $event })"
+            />
+          }
+        </mr-form-item>
+      }
+    </div>
+  }
+  <mr-button class="add" variant="ghost" (click)="list.add({ kind: 'EMAIL', label: '', href: '' })">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+    {{ 'contactsEditor.add' | transloco }}
+  </mr-button>
+</div>

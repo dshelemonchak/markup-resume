@@ -1,0 +1,36 @@
+<div class="degrees">
+  @for (row of list.rows(); track row.item.key) {
+    <div [attr.data-key]="row.item.key">
+      @if (row.item.removed) {
+        <mr-removed-row [message]="'degreesEditor.removed' | transloco" (undo)="list.restore(row.item.key)" />
+      } @else {
+        @let degree = row.item.value;
+        <mr-form-item
+          [title]="degree.degreeName"
+          [titleError]="errors.of(row.item.key, 'degreeName')"
+          [titleLabel]="'degreesEditor.name' | transloco"
+          [placeholder]="'degreesEditor.namePlaceholder' | transloco"
+          [name]="'degreesEditor.degree' | transloco: { name: degree.degreeName.trim() || row.number }"
+          [first]="row.first"
+          [last]="row.last"
+          (titleChange)="list.change(row.item.key, { degreeName: $event })"
+          (moved)="list.move(row.item.key, $event)"
+          (removed)="list.remove(row.item.key)"
+        >
+          <mr-date-range
+            [from]="degree.fromDate"
+            [to]="degree.toDate"
+            [fromError]="errors.of(row.item.key, 'fromDate')"
+            [toError]="errors.of(row.item.key, 'toDate')"
+            (fromChange)="list.change(row.item.key, { fromDate: $event })"
+            (toChange)="list.change(row.item.key, { toDate: $event })"
+          />
+        </mr-form-item>
+      }
+    </div>
+  }
+  <mr-button class="add" variant="ghost" (click)="list.add({ degreeName: '', fromDate: '', toDate: null })">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+    {{ 'degreesEditor.add' | transloco }}
+  </mr-button>
+</div>
