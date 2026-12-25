@@ -1,6 +1,6 @@
 {
-  "title": "Example — latex template",
-  "template": "latex",
+  "title": "Example — formal template",
+  "template": "formal",
   "person": {
     "name": "Alex Morgan",
     "headline": "Senior Frontend Engineer · Lisbon, Portugal · Remote",

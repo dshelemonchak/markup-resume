@@ -83,8 +83,8 @@ class TemplateLibraryTest {
     }
 
     @Test
-    void listsTheClassicAndLatexTemplates() {
-        assertThat(templates.names()).containsExactly("classic", "latex");
+    void listsTheClassicAndFormalTemplates() {
+        assertThat(templates.names()).containsExactly("classic", "formal");
     }
 
     @Test

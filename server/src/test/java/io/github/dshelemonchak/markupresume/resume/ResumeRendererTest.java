@@ -96,28 +96,28 @@ class ResumeRendererTest {
     }
 
     @Test
-    void rendersTheSectionsOfTheLatexExampleInTheOrderOfItsJson() throws IOException {
-        String example = Files.readString(TEMPLATES.resolve("latex/example.json"));
+    void rendersTheSectionsOfTheFormalExampleInTheOrderOfItsJson() throws IOException {
+        String example = Files.readString(TEMPLATES.resolve("formal/example.json"));
         List<String> types = Pattern.compile("\"type\":\\s*\"(\\w+)\"")
                 .matcher(example)
                 .results()
                 .map(found -> found.group(1))
                 .toList();
 
-        assertThat(order(render("latex", TemplateVariant.VISUAL)).stream().filter(types::contains))
+        assertThat(order(render("formal", TemplateVariant.VISUAL)).stream().filter(types::contains))
                 .containsExactlyElementsOf(types);
     }
 
     @Test
-    void addsOnlyColonsToTheSkillGroupTitlesInTheLatexAtsVersion() throws IOException {
-        String json = Files.readString(TEMPLATES.resolve("latex/example.json"));
+    void addsOnlyColonsToTheSkillGroupTitlesInTheFormalAtsVersion() throws IOException {
+        String json = Files.readString(TEMPLATES.resolve("formal/example.json"));
         List<String> headings = ResumeContentMapper.JSON.readValue(json, ResumeContent.class).sections().stream()
                 .filter(Skills.class::isInstance)
                 .flatMap(section -> ((Skills) section).items().stream())
                 .map(group -> group.heading())
                 .toList();
 
-        String text = Jsoup.parse(render("latex", TemplateVariant.ATS)).body().text();
+        String text = Jsoup.parse(render("formal", TemplateVariant.ATS)).body().text();
 
         assertThat(text).doesNotContain(",,", "::");
         assertThat(headings).isNotEmpty().allSatisfy(heading -> assertThat(text).contains(heading + ":"));

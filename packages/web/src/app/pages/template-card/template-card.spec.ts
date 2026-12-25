@@ -46,10 +46,10 @@ describe('TemplateCard', () => {
   });
 
   it('titles and describes a template it knows, and keeps the raw name in the prompt', async () => {
-    const { root } = await render('latex');
-    expect(root.querySelector('h2')!.textContent?.trim()).toBe('LaTeX');
+    const { root } = await render('formal');
+    expect(root.querySelector('h2')!.textContent?.trim()).toBe('Formal');
     expect(root.querySelector('.description')!.textContent).toContain('ruled section headings');
-    expect(root.querySelector('pre')!.textContent).toBe('Create a CV for me on the latex template.');
+    expect(root.querySelector('pre')!.textContent).toBe('Create a CV for me on the formal template.');
   });
 
   it('shows the raw name and no description for a template without texts', async () => {

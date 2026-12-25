@@ -1,12 +1,12 @@
-# Template "latex" (version 1.0.0)
+# Template "formal" (version 1.0.0)
 
-One A4 page in one column, in the manner of a LaTeX CV: a centred name, the headline and the contacts,
+One A4 page in one column: a centred name, the headline and the contacts,
 then the sections, each under a rule. A CV is JSON content; Markup Résumé renders the page from it with this template,
 so the layout and styles come from the template and the content only holds text.
 
 ## The content
 
-- One JSON object: `title`, `template` (`"latex"`), `person` and `sections`, as in the example at the end. Send
+- One JSON object: `title`, `template` (`"formal"`), `person` and `sections`, as in the example at the end. Send
   only the fields shown there; an unknown field, an unknown section type or a missing required field is rejected,
   and the error lists each problem to fix.
 - `title` names the CV in the Markup Résumé viewer; it is not printed on the page.

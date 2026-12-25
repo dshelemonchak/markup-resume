@@ -4,9 +4,9 @@ import { ResumeApi, type TemplateDto } from '../../api/resume-api';
 import { DocumentCanvas } from '../../layout/document-canvas/document-canvas';
 import { CopyBlock } from '../../ui/copy-block/copy-block';
 
-const DESCRIBED_TEMPLATES: ReadonlySet<string> = new Set(['classic', 'latex']);
+const DESCRIBED_TEMPLATES: ReadonlySet<string> = new Set(['classic', 'formal']);
 
-/** t(templates.classic.title, templates.classic.description, templates.latex.title, templates.latex.description) */
+/** t(templates.classic.title, templates.classic.description, templates.formal.title, templates.formal.description) */
 
 @Component({
   selector: 'mr-template-card',

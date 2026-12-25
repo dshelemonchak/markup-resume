@@ -49,10 +49,10 @@ describe('Templates', () => {
 
   it('shows one card per template, then the one about templates to come', async () => {
     const { fixture, http, root } = render();
-    http.expectOne('/api/v1/templates').flush([{ name: 'classic' }, { name: 'latex' }]);
+    http.expectOne('/api/v1/templates').flush([{ name: 'classic' }, { name: 'formal' }]);
     await fixture.whenStable();
     const names = [...root.querySelectorAll('mr-template-card h2')].map((name) => name.textContent?.trim());
-    expect(names).toEqual(['Classic', 'LaTeX']);
+    expect(names).toEqual(['Classic', 'Formal']);
     expect(root.querySelector('li:last-child h2')?.textContent?.trim()).toBe('More templates');
   });
 });

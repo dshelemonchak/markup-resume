@@ -84,9 +84,9 @@
       "title": "Classic",
       "description": "One A4 page: a summary across the top, then a narrow sidebar with contacts, skills, education and languages next to the experience."
     },
-    "latex": {
-      "title": "LaTeX",
-      "description": "One column in the style of a LaTeX CV: centred name and contacts, ruled section headings, dates on the right."
+    "formal": {
+      "title": "Formal",
+      "description": "One column: centred name and contacts, ruled section headings, dates on the right."
     },
     "more": {
       "title": "More templates",
