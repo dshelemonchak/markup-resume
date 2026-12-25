@@ -1,8 +1,17 @@
-import { ChangeDetectionStrategy, Component, inject, output, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Button } from '../../../ui/button/button';
 import { Dialog } from '../../../ui/dialog/dialog';
 import { ResumeDrafts } from '../../resume-draft/resume-draft';
+import { openProblems } from '../../resume-saving/resume-problems';
 import { ResumeSaving } from '../../resume-saving/resume-saving';
 import { SaveProblemLine } from '../save-problem/save-problem';
 
@@ -26,6 +35,15 @@ export class UnsavedEdits {
   protected readonly resumeDrafts = inject(ResumeDrafts);
   protected readonly resumeSaving = inject(ResumeSaving);
   protected readonly pending = signal<PendingAction | null>(null);
+  protected readonly problem = computed(() => {
+    const slug = this.pending()?.slug;
+    const draft = slug === undefined ? undefined : this.resumeDrafts.draft(slug);
+    const problem = slug === undefined ? undefined : this.resumeSaving.state(slug).problem;
+    if (!draft || problem?.kind !== 'invalid' || problem.message || problem.fields.length === 0) {
+      return problem;
+    }
+    return openProblems(draft, problem.fields).length > 0 ? problem : undefined;
+  });
   private readonly dialog = viewChild.required(Dialog);
 
   askToLeave(slug: string, openNext: string): void {

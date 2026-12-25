@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { type DraftList, newItem } from '../../../layout/resume-draft/resume-draft-list';
+import { type DraftList, newItem } from '../draft-list';
 import { StringList } from './string-list';
 
 describe('StringList', () => {

@@ -1,5 +1,5 @@
 import type { ResumeContent } from '../resume-content/resume-content';
-import { type DraftItem, newItem } from './resume-draft-list';
+import { type DraftItem, newItem } from '../../ui/form/draft-list';
 
 export type Drafted<T> = T extends readonly (infer E)[]
   ? readonly DraftItem<Drafted<E>>[]

@@ -17,6 +17,9 @@
         @let projectCount =
           (count === 1 ? 'employersEditor.project' : 'employersEditor.projects') | transloco: { count };
         @let countText = own ? roleCount : projectCount;
+        @let name =
+          (own ? 'projectsEditor.project' : 'employersEditor.employer')
+            | transloco: { name: employer.name.trim() || row.number };
         <mr-form-item
           [collapsible]="true"
           [open]="open"
@@ -25,10 +28,7 @@
           [titleError]="errors.of(row.item.key, 'name')"
           [titleLabel]="(own ? 'projectsEditor.name' : 'employersEditor.name') | transloco"
           [placeholder]="(own ? 'projectsEditor.name' : 'employersEditor.namePlaceholder') | transloco"
-          [name]="
-            (own ? 'projectsEditor.project' : 'employersEditor.employer')
-              | transloco: { name: employer.name.trim() || row.number }
-          "
+          [name]="name"
           [first]="row.first"
           [last]="row.last"
           (toggled)="toggle(row.item.key)"
@@ -37,6 +37,7 @@
           (removed)="list.remove(row.item.key)"
         >
           <mr-date-range
+            [itemName]="name"
             [from]="employer.fromDate"
             [to]="employer.toDate"
             [fromError]="errors.of(row.item.key, 'fromDate')"

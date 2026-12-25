@@ -5,12 +5,12 @@ import { DateRange } from '../../../ui/form/date-range/date-range';
 import { FormItem } from '../../../ui/form/form-item/form-item';
 import { RemovedRow } from '../../../ui/form/removed-row/removed-row';
 import { shownDateRange } from '../../../ui/form/resume-date';
-import { injectItemList } from '../item-list';
+import { injectItemList } from '../../../ui/form/item-list';
 import { ResumeFieldErrors } from '../../resume-saving/resume-field-errors';
 import { ProjectsEditor } from '../projects-editor/projects-editor';
 import type { Employer, Experience, Projects } from '../../resume-content/resume-content';
 import type { Drafted } from '../../resume-draft/resume-draft-content';
-import type { DraftList } from '../../resume-draft/resume-draft-list';
+import type { DraftList } from '../../../ui/form/draft-list';
 
 @Component({
   selector: 'mr-employers-editor',

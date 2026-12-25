@@ -15,6 +15,9 @@
         @let count = kept(project.achievements);
         @let countText =
           (count === 1 ? 'projectsEditor.achievement' : 'projectsEditor.achievements') | transloco: { count };
+        @let name =
+          (own ? 'rolesEditor.role' : 'projectsEditor.project')
+            | transloco: { name: project.role.trim() || row.number };
         <mr-form-item
           [collapsible]="true"
           [open]="open"
@@ -23,10 +26,7 @@
           [titleError]="errors.of(row.item.key, 'role')"
           [titleLabel]="'rolesEditor.name' | transloco"
           [placeholder]="'rolesEditor.name' | transloco"
-          [name]="
-            (own ? 'rolesEditor.role' : 'projectsEditor.project')
-              | transloco: { name: project.role.trim() || row.number }
-          "
+          [name]="name"
           [first]="row.first"
           [last]="row.last"
           (toggled)="toggled.emit(row.item.key)"
@@ -43,6 +43,7 @@
           />
           @if (!own) {
             <mr-date-range
+              [itemName]="name"
               [from]="project.fromDate"
               [to]="project.toDate"
               [fromError]="errors.of(row.item.key, 'fromDate')"

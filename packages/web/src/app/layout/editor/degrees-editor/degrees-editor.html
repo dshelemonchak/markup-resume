@@ -5,12 +5,13 @@
         <mr-removed-row [message]="'degreesEditor.removed' | transloco" (undo)="list.restore(row.item.key)" />
       } @else {
         @let degree = row.item.value;
+        @let name = 'degreesEditor.degree' | transloco: { name: degree.degreeName.trim() || row.number };
         <mr-form-item
           [title]="degree.degreeName"
           [titleError]="errors.of(row.item.key, 'degreeName')"
           [titleLabel]="'degreesEditor.name' | transloco"
           [placeholder]="'degreesEditor.namePlaceholder' | transloco"
-          [name]="'degreesEditor.degree' | transloco: { name: degree.degreeName.trim() || row.number }"
+          [name]="name"
           [first]="row.first"
           [last]="row.last"
           (titleChange)="list.change(row.item.key, { degreeName: $event })"
@@ -18,6 +19,7 @@
           (removed)="list.remove(row.item.key)"
         >
           <mr-date-range
+            [itemName]="name"
             [from]="degree.fromDate"
             [to]="degree.toDate"
             [fromError]="errors.of(row.item.key, 'fromDate')"

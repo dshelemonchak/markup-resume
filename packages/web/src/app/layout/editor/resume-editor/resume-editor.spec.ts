@@ -373,6 +373,17 @@ describe('ResumeEditor', () => {
     expect(drafts.dirty('cv')).toBe(false);
   });
 
+  it('takes the newer revision once the edits are typed back by hand', async () => {
+    const { root, type, drafts, changeElsewhere } = await renderDirty();
+    await changeElsewhere(10, 'claude');
+    expect(root.querySelector('mr-conflict-notice')).not.toBeNull();
+
+    await type(0, RESUME_CONTENT_FIXTURE.title);
+
+    expect(root.querySelector('mr-conflict-notice')).toBeNull();
+    expect(drafts.revisions('cv')).toEqual({ basedOn: 10, seen: 10 });
+  });
+
   it('ignores the change event of its own save', async () => {
     const { root, press, answer, status, changeElsewhere } = await renderDirty();
     await press('Save as @10');

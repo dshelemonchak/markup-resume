@@ -7,7 +7,7 @@ import {
   removeItem,
   replaceItemValue,
   restoreItem,
-} from '../resume-draft/resume-draft-list';
+} from './draft-list';
 
 export function injectItemList<T>(list: WritableSignal<DraftList<T>>) {
   const injector = inject(Injector);
@@ -22,10 +22,10 @@ export function injectItemList<T>(list: WritableSignal<DraftList<T>>) {
   return {
     rows: computed(() => itemRows(list())),
     focus,
-    add(value: T): void {
+    add(value: T, selector = 'input'): void {
       const added = insertItem(list(), value);
       list.set(added);
-      focus(added.at(-1)!.key, 'input');
+      focus(added.at(-1)!.key, selector);
     },
     change(key: string, change: Partial<T>): void {
       const item = list().find((candidate) => candidate.key === key)!;

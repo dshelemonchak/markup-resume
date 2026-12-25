@@ -7,11 +7,11 @@ import { RemovedRow } from '../../../ui/form/removed-row/removed-row';
 import { shownDateRange } from '../../../ui/form/resume-date';
 import { StringList } from '../../../ui/form/string-list/string-list';
 import { TextField } from '../../../ui/form/text-field/text-field';
-import { injectItemList } from '../item-list';
+import { injectItemList } from '../../../ui/form/item-list';
 import { ResumeFieldErrors } from '../../resume-saving/resume-field-errors';
 import type { Employer, Experience, Project, Projects } from '../../resume-content/resume-content';
 import type { Drafted } from '../../resume-draft/resume-draft-content';
-import type { DraftList } from '../../resume-draft/resume-draft-list';
+import type { DraftList } from '../../../ui/form/draft-list';
 
 @Component({
   selector: 'mr-projects-editor',

@@ -6,7 +6,7 @@ import {
   removeItem,
   replaceItemValue,
   restoreItem,
-} from './resume-draft-list';
+} from './draft-list';
 
 const a = newItem('a');
 const b = newItem('b');
@@ -14,7 +14,7 @@ const c = newItem('c');
 const list = [a, b, c];
 const values = (items: DraftList<string>) => items.map((item) => item.value);
 
-describe('resume draft list', () => {
+describe('draft list', () => {
   it('inserts at the end or at an index', () => {
     expect(values(insertItem(list, 'd'))).toEqual(['a', 'b', 'c', 'd']);
     expect(values(insertItem(list, 'd', 1))).toEqual(['a', 'd', 'b', 'c']);

@@ -28,7 +28,7 @@
           }}
         </p>
       }
-      @if (state.problem; as problem) {
+      @if (problem(); as problem) {
         <mr-save-problem [problem]="problem" [revision]="next" />
       }
       <div class="actions">

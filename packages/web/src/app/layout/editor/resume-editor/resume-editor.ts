@@ -25,7 +25,7 @@ import { EmployersEditor } from '../employers-editor/employers-editor';
 import { ResumeDrafts } from '../../resume-draft/resume-draft';
 import type { Drafted, ResumeDraft } from '../../resume-draft/resume-draft-content';
 import type { Employer, School, Section } from '../../resume-content/resume-content';
-import { replaceItemValue } from '../../resume-draft/resume-draft-list';
+import { replaceItemValue } from '../../../ui/form/draft-list';
 import { ResumeFieldErrors } from '../../resume-saving/resume-field-errors';
 import type { FieldProblem } from '../../resume-saving/resume-problems';
 import { ResumeSaving } from '../../resume-saving/resume-saving';
@@ -98,6 +98,7 @@ export class ResumeEditor {
 
   constructor() {
     effect(() => {
+      this.dirty();
       if (!this.resumeSaving.state(this.slug()).saving) {
         this.openLoaded();
       }

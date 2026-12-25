@@ -5,11 +5,11 @@ import { FormItem } from '../../../ui/form/form-item/form-item';
 import { RemovedRow } from '../../../ui/form/removed-row/removed-row';
 import { SelectField } from '../../../ui/form/select-field/select-field';
 import { TextField } from '../../../ui/form/text-field/text-field';
-import { injectItemList } from '../item-list';
+import { injectItemList } from '../../../ui/form/item-list';
 import { ResumeFieldErrors } from '../../resume-saving/resume-field-errors';
 import type { Contact, ContactKind } from '../../resume-content/resume-content';
 import type { Drafted } from '../../resume-draft/resume-draft-content';
-import type { DraftList } from '../../resume-draft/resume-draft-list';
+import type { DraftList } from '../../../ui/form/draft-list';
 
 const KINDS: readonly ContactKind[] = [
   'EMAIL',

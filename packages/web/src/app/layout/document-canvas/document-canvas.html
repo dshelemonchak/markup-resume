@@ -6,18 +6,31 @@
       [style.width.px]="pageWidth * scale()"
       [style.height.px]="contentHeight() * scale()"
     >
-      <iframe
-        #frame
-        class="frame"
-        [title]="'canvas.title' | transloco"
-        sandbox="allow-same-origin"
-        [src]="safeSrc()"
-        [attr.srcdoc]="safeHtml()"
-        [style.width.px]="pageWidth"
-        [style.height.px]="contentHeight()"
-        [style.transform]="'scale(' + scale() + ')'"
-        (load)="onLoad()"
-      ></iframe>
+      @if (safeHtml() === null) {
+        <iframe
+          #frame
+          class="frame"
+          [title]="'canvas.title' | transloco"
+          sandbox="allow-same-origin"
+          [src]="safeSrc()"
+          [style.width.px]="pageWidth"
+          [style.height.px]="contentHeight()"
+          [style.transform]="'scale(' + scale() + ')'"
+          (load)="onLoad()"
+        ></iframe>
+      } @else {
+        <iframe
+          #frame
+          class="frame"
+          [title]="'canvas.title' | transloco"
+          sandbox="allow-same-origin"
+          [attr.srcdoc]="safeHtml()"
+          [style.width.px]="pageWidth"
+          [style.height.px]="contentHeight()"
+          [style.transform]="'scale(' + scale() + ')'"
+          (load)="onLoad()"
+        ></iframe>
+      }
       @if (overflowing()) {
         <div class="overflow" role="status">
           <span class="visually-hidden">{{ 'canvas.overflow' | transloco }}</span>

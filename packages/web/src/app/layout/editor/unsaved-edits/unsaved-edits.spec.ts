@@ -161,6 +161,20 @@ describe('UnsavedEdits', () => {
     expect(drafts.dirty('cv')).toBe(true);
   });
 
+  it('stops blaming a rejected field once it is changed', async () => {
+    const { root, drafts, press, answer } = await render();
+    await press('save');
+    await answer(
+      { error: 'invalid-content', problems: [{ path: 'title', code: 'required', message: 'Title' }] },
+      422,
+    );
+    expect(root.querySelector('mr-save-problem')).not.toBeNull();
+
+    drafts.set('cv', { ...drafts.draft('cv')!, title: 'Fixed' });
+    TestBed.tick();
+    expect(root.querySelector('mr-save-problem')).toBeNull();
+  });
+
   it('disables every action while saving, and does not export after a dismissal', async () => {
     const { exported, press, answer, button, dialog } = await render(true);
     await press('save');

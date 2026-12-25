@@ -238,8 +238,8 @@ export class Workspace {
       this.signOutFailed.set(true);
       return;
     }
-    this.resumeSaving.clear();
     await this.router.navigate(['/']);
+    this.resumeSaving.clear();
   }
 
   protected async togglePinResume(slug: string): Promise<void> {

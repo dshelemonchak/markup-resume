@@ -13,6 +13,7 @@ import { TextField } from '../text-field/text-field';
 export class DateRange {
   readonly from = model.required<string>();
   readonly to = model.required<string | null>();
+  readonly itemName = input.required<string>();
   readonly fromError = input<string | null>(null);
   readonly toError = input<string | null>(null);
 

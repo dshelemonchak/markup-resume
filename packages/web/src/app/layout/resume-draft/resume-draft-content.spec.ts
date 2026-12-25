@@ -2,7 +2,7 @@ import example from '../../../../../styles/templates/classic/example.json';
 import type { ResumeContent } from '../resume-content/resume-content';
 import { RESUME_CONTENT_FIXTURE } from '../resume-content/resume-content.fixture';
 import { toContent, toDraft } from './resume-draft-content';
-import { insertItem, removeItem } from './resume-draft-list';
+import { insertItem, removeItem } from '../../ui/form/draft-list';
 
 const content: ResumeContent = {
   title: 'CV',

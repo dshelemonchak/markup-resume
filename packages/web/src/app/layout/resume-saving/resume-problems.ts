@@ -1,7 +1,7 @@
 import type { ResumeProblemDto } from '../../api/resume-api';
 import type { Contact } from '../resume-content/resume-content';
 import { type ResumeDraft, sentItems } from '../resume-draft/resume-draft-content';
-import type { DraftItem } from '../resume-draft/resume-draft-list';
+import type { DraftItem } from '../../ui/form/draft-list';
 
 export interface FieldProblem {
   readonly id: string;

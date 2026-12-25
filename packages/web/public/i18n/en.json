@@ -311,6 +311,7 @@
     "drag": "Reorder {{ item }}"
   },
   "dateRange": {
+    "label": "Dates of {{item}}",
     "from": "From date",
     "fromPlaceholder": "MM.YYYY",
     "to": "To date, empty means present",

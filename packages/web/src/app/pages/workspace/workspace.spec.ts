@@ -237,7 +237,9 @@ describe('Workspace', () => {
   it('previews the unsaved draft, and the saved document again after the edits are dropped', async () => {
     const { fixture, http, root, frameSrc } = await render();
     const drafts = TestBed.inject(ResumeDrafts);
-    const frame = root.querySelector('mr-document-canvas iframe')!;
+    const ignoreFrameLoad = (event: Event) => event.stopImmediatePropagation();
+    root.addEventListener('load', ignoreFrameLoad, { capture: true });
+    const frame = () => root.querySelector('mr-document-canvas iframe')!;
     const showing = () => root.querySelector('.showing')?.textContent?.replace(/\s+/g, ' ').trim();
     drafts.open('first', RESUME_CONTENT_FIXTURE, 1);
     vi.useFakeTimers();
@@ -250,12 +252,12 @@ describe('Workspace', () => {
     }
     http.expectOne('/api/v1/resumes/render').flush('<p>Mine</p>');
     await fixture.whenStable();
-    expect(frame.getAttribute('srcdoc')).toBe('<p>Mine</p>');
+    expect(frame().getAttribute('srcdoc')).toBe('<p>Mine</p>');
     expect(showing()).toBe('Showing first@1 · unsaved edits');
 
     drafts.discard('first');
     await fixture.whenStable();
-    expect(frame.hasAttribute('srcdoc')).toBe(false);
+    expect(frame().hasAttribute('srcdoc')).toBe(false);
     expect(frameSrc()).toBe('/api/v1/resumes/first/document?v=0');
     expect(showing()).toBe('Showing first.html');
   });
@@ -660,5 +662,44 @@ describe('Workspace', () => {
     http.expectOne('/api/v1/user').flush(null, UNAUTHORIZED);
     await fixture.whenStable();
     expect(drafts.anyDirty()).toBe(false);
+  });
+
+  it('leaves nothing of the CV in memory after signing out', async () => {
+    Object.assign(HTMLDialogElement.prototype, {
+      showModal(this: HTMLDialogElement) {
+        this.open = true;
+      },
+      close(this: HTMLDialogElement) {
+        this.open = false;
+      },
+    });
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    const { fixture, http, root } = await render();
+    root.querySelector<HTMLButtonElement>('mr-document-header .edit button')!.click();
+    TestBed.tick();
+    http.expectOne('/api/v1/resumes/first/content').flush({
+      revision: 1,
+      author: 'user',
+      content: RESUME_CONTENT_FIXTURE,
+    });
+    http.expectOne('/api/v1/templates').flush([{ name: 'classic' }]);
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
+    const drafts = TestBed.inject(ResumeDrafts);
+    expect(drafts.draft('first')).toBeDefined();
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockImplementation(() => {
+      TestBed.tick();
+      fixture.destroy();
+      return Promise.resolve(true);
+    });
+
+    root.querySelector<HTMLButtonElement>('mr-sidebar .sign-out')!.click();
+    http
+      .expectOne({ method: 'POST', url: '/auth/logout' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(drafts.draft('first')).toBeUndefined();
+    vi.restoreAllMocks();
   });
 });

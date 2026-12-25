@@ -4,11 +4,11 @@ import { Button } from '../../../ui/button/button';
 import { DateRange } from '../../../ui/form/date-range/date-range';
 import { FormItem } from '../../../ui/form/form-item/form-item';
 import { RemovedRow } from '../../../ui/form/removed-row/removed-row';
-import { injectItemList } from '../item-list';
+import { injectItemList } from '../../../ui/form/item-list';
 import { ResumeFieldErrors } from '../../resume-saving/resume-field-errors';
 import type { Degree } from '../../resume-content/resume-content';
 import type { Drafted } from '../../resume-draft/resume-draft-content';
-import type { DraftList } from '../../resume-draft/resume-draft-list';
+import type { DraftList } from '../../../ui/form/draft-list';
 
 @Component({
   selector: 'mr-degrees-editor',

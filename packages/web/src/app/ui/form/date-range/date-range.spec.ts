@@ -6,6 +6,7 @@ describe('DateRange', () => {
     const fixture = TestBed.createComponent(DateRange);
     fixture.componentRef.setInput('from', from);
     fixture.componentRef.setInput('to', to);
+    fixture.componentRef.setInput('itemName', 'employer Acme');
     await fixture.whenStable();
     const inputs = (fixture.nativeElement as HTMLElement).querySelectorAll('input');
     const emitted: (string | null)[] = [];
@@ -30,6 +31,12 @@ describe('DateRange', () => {
     expect(inputs[1]!.value).toBe('');
     expect(inputs[1]!.placeholder).toBe('present');
     expect(emitted).toEqual([]);
+  });
+
+  it('names the pair of fields after its item', async () => {
+    const { fixture } = await render('', null);
+    const group = (fixture.nativeElement as HTMLElement).querySelector('[role="group"]')!;
+    expect(group.getAttribute('aria-label')).toBe('Dates of employer Acme');
   });
 
   it('stores a finished MM.YYYY in English and keeps the typed text', async () => {

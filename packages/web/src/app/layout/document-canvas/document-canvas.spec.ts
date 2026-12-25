@@ -33,18 +33,32 @@ describe('DocumentCanvas', () => {
 
   it('shows the draft as srcdoc with the same sandbox, and the document again once it is gone', async () => {
     const { fixture, root } = await render();
-    const frame = root.querySelector('iframe')!;
-    expect(frame.hasAttribute('srcdoc')).toBe(false);
+    const frame = () => root.querySelector('iframe')!;
+    expect(frame().hasAttribute('srcdoc')).toBe(false);
 
     fixture.componentRef.setInput('html', '<!doctype html><style>p{color:red}</style><p>Draft</p>');
     await fixture.whenStable();
-    expect(frame.getAttribute('srcdoc')).toBe('<!doctype html><style>p{color:red}</style><p>Draft</p>');
-    expect(frame.getAttribute('sandbox')).toBe('allow-same-origin');
+    expect(frame().getAttribute('srcdoc')).toBe('<!doctype html><style>p{color:red}</style><p>Draft</p>');
+    expect(frame().getAttribute('sandbox')).toBe('allow-same-origin');
+    expect(frame().hasAttribute('src')).toBe(false);
 
     fixture.componentRef.setInput('html', null);
     await fixture.whenStable();
-    expect(frame.hasAttribute('srcdoc')).toBe(false);
-    expect(frame.getAttribute('src')).toBe('/api/v1/resumes/sample/document');
+    expect(frame().hasAttribute('srcdoc')).toBe(false);
+    expect(frame().getAttribute('src')).toBe('/api/v1/resumes/sample/document');
+  });
+
+  it('starts a new frame for the draft, so that Back leaves the page, and keeps it while the draft changes', async () => {
+    const { fixture, root } = await render();
+    const saved = root.querySelector('iframe');
+    fixture.componentRef.setInput('html', '<p>One</p>');
+    await fixture.whenStable();
+    const draft = root.querySelector('iframe');
+    expect(draft).not.toBe(saved);
+
+    fixture.componentRef.setInput('html', '<p>Two</p>');
+    await fixture.whenStable();
+    expect(root.querySelector('iframe')).toBe(draft);
   });
 
   it('says so while the preview is out of date', async () => {

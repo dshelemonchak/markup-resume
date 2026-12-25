@@ -1,8 +1,8 @@
 <div class="list">
-  @for (row of rows(); track row.item.key) {
+  @for (row of list.rows(); track row.item.key) {
     <div [attr.data-key]="row.item.key">
       @if (row.item.removed) {
-        <mr-removed-row [message]="removedMessage()" (undo)="restore(row.item.key)" />
+        <mr-removed-row [message]="removedMessage()" (undo)="list.restore(row.item.key, 'textarea')" />
       } @else {
         @let name = 'stringList.item' | transloco: { name: itemName(), number: row.number };
         <div class="row">
@@ -21,14 +21,14 @@
             [name]="name"
             [first]="row.first"
             [last]="row.last"
-            (moved)="move(row.item.key, $event)"
-            (removed)="remove(row.item.key)"
+            (moved)="list.move(row.item.key, $event)"
+            (removed)="list.remove(row.item.key)"
           />
         </div>
       }
     </div>
   }
-  <mr-button class="add" variant="ghost" (click)="add()">
+  <mr-button class="add" variant="ghost" (click)="list.add('', 'textarea')">
     <i class="bi bi-plus-lg" aria-hidden="true"></i>
     {{ addLabel() }}
   </mr-button>

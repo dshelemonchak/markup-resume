@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { newItem } from '../../resume-draft/resume-draft-list';
+import { newItem } from '../../../ui/form/draft-list';
 import { EducationEditor } from './education-editor';
 
 describe('EducationEditor', () => {

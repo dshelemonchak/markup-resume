@@ -1,6 +1,6 @@
 import { toDraft } from '../resume-draft/resume-draft-content';
 import { RESUME_CONTENT_FIXTURE } from '../resume-content/resume-content.fixture';
-import { newItem, removeItem, replaceItemValue } from '../resume-draft/resume-draft-list';
+import { newItem, removeItem, replaceItemValue } from '../../ui/form/draft-list';
 import { openProblems, resolveProblems } from './resume-problems';
 import type { Experience } from '../resume-content/resume-content';
 import type { Drafted } from '../resume-draft/resume-draft-content';

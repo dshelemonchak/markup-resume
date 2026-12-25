@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import type { SkillGroup } from '../../resume-content/resume-content';
 import { toDraft, type Drafted } from '../../resume-draft/resume-draft-content';
 import { RESUME_CONTENT_FIXTURE } from '../../resume-content/resume-content.fixture';
-import type { DraftList } from '../../resume-draft/resume-draft-list';
+import type { DraftList } from '../../../ui/form/draft-list';
 import { SkillsEditor } from './skills-editor';
 
 describe('SkillsEditor', () => {
