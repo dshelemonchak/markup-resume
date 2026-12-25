@@ -74,7 +74,7 @@ export class DocumentCanvas {
   });
 
   private readonly available = signal({ width: 0, height: 0 });
-  private readonly loaded = signal(false);
+  private readonly loadedFrame = signal<HTMLIFrameElement | null>(null);
   protected readonly contentHeight = signal<number>(PAGE.height);
   private readonly font = signal<string | null>(null);
   private stopWatchingSize: (() => void) | undefined;
@@ -108,7 +108,10 @@ export class DocumentCanvas {
 
     effect(() => {
       const mode = this.mode();
-      if (this.loaded()) this.applyMode(mode);
+      const loaded = this.loadedFrame();
+      if (loaded && loaded === this.frame().nativeElement) {
+        this.applyMode(mode);
+      }
     });
 
     effect(() => this.documentInfo.emit(this.info()));
@@ -158,7 +161,11 @@ export class DocumentCanvas {
   }
 
   protected onLoad(): void {
-    this.loaded.set(true);
+    const frame = this.frame().nativeElement;
+    if (frame.contentWindow?.location.href === 'about:blank') {
+      return;
+    }
+    this.loadedFrame.set(frame);
     this.applyMode(this.mode());
     this.watchSize();
   }

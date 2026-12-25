@@ -664,7 +664,11 @@ describe('Workspace', () => {
     expect(drafts.anyDirty()).toBe(false);
   });
 
-  it('leaves nothing of the CV in memory after signing out', async () => {
+  it.each([
+    ['after signing out', () => Promise.resolve(true)],
+    ['when the page after signing out does not load', () => Promise.reject(new Error('chunk'))],
+  ])('leaves nothing of the CV in memory %s', async (_, navigated) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     Object.assign(HTMLDialogElement.prototype, {
       showModal(this: HTMLDialogElement) {
         this.open = true;
@@ -690,7 +694,7 @@ describe('Workspace', () => {
     vi.spyOn(TestBed.inject(Router), 'navigate').mockImplementation(() => {
       TestBed.tick();
       fixture.destroy();
-      return Promise.resolve(true);
+      return navigated();
     });
 
     root.querySelector<HTMLButtonElement>('mr-sidebar .sign-out')!.click();

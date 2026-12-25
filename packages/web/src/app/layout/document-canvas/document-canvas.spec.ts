@@ -144,6 +144,38 @@ describe('DocumentCanvas', () => {
     expect(root.querySelector('.overflow')).toBeNull();
   });
 
+  it('keeps the height while the frame of the draft is still loading, also when the mode changes', async () => {
+    const { fixture, root } = await render();
+    root.addEventListener('load', (event) => event.isTrusted && event.stopImmediatePropagation(), true);
+    const saved = root.querySelector('iframe')!;
+    const document = window.document.implementation.createHTMLDocument('CV');
+    Object.defineProperty(saved, 'contentDocument', { value: document });
+    document.documentElement.getBoundingClientRect = () => ({ height: 1800 }) as DOMRect;
+    saved.dispatchEvent(new Event('load'));
+    await fixture.whenStable();
+
+    fixture.componentRef.setInput('html', '<p>Draft</p>');
+    await fixture.whenStable();
+    const draft = root.querySelector('iframe')!;
+    const blank = window.document.implementation.createHTMLDocument('');
+    Object.defineProperty(draft, 'contentDocument', { value: blank });
+    fixture.componentRef.setInput('mode', 'ats');
+    await fixture.whenStable();
+    expect(draft.style.height).toBe('1800px');
+
+    const location = { href: 'about:blank' };
+    Object.defineProperty(draft, 'contentWindow', { value: { location } });
+    draft.dispatchEvent(new Event('load'));
+    await fixture.whenStable();
+    expect(draft.style.height).toBe('1800px');
+
+    location.href = 'about:srcdoc';
+    draft.dispatchEvent(new Event('load'));
+    await fixture.whenStable();
+    expect(draft.style.height).toBe('1123px');
+    expect(blank.documentElement.getAttribute('data-resume-mode')).toBe('ats');
+  });
+
   describe('overflow shadow', () => {
     /** Loads a frame document of the given height. */
     async function load(fixture: Awaited<ReturnType<typeof render>>['fixture'], height: number) {

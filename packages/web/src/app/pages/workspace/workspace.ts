@@ -238,7 +238,11 @@ export class Workspace {
       this.signOutFailed.set(true);
       return;
     }
-    await this.router.navigate(['/']);
+    try {
+      await this.router.navigate(['/']);
+    } catch (error) {
+      console.error(error);
+    }
     this.resumeSaving.clear();
   }
 
