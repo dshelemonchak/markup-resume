@@ -9,6 +9,7 @@ import { toContent } from '../resume-draft/resume-draft-content';
 
 const DEBOUNCE_MS = 500;
 const DEFAULT_RETRY_SECONDS = 60;
+const UNREACHABLE_RETRY_SECONDS = 5;
 
 export interface DraftPreview {
   readonly html: string | null;
@@ -21,19 +22,19 @@ export function injectDraftPreview(
   mode: Signal<PreviewMode>,
 ): Signal<DraftPreview | null> {
   const api = inject(ResumeApi);
-  const drafts = inject(ResumeDrafts);
+  const resumeDrafts = inject(ResumeDrafts);
 
   const wanted = computed(
     () => {
       const selected = slug();
-      if (!selected || !drafts.dirty(selected)) {
+      if (!selected || !resumeDrafts.dirty(selected)) {
         return null;
       }
       return {
         slug: selected,
         mode: mode(),
-        json: JSON.stringify(toContent(drafts.draft(selected)!)),
-        basedOn: drafts.revisions(selected)!.basedOn,
+        json: JSON.stringify(toContent(resumeDrafts.draft(selected)!)),
+        basedOn: resumeDrafts.revisions(selected)!.basedOn,
       };
     },
     {
@@ -46,10 +47,10 @@ export function injectDraftPreview(
     return api.renderResume(json, previewMode).pipe(
       catchError((error: unknown) => {
         const failed = of(null);
-        if (!(error instanceof HttpErrorResponse) || (error.status !== 429 && error.status !== 503)) {
+        const seconds = retrySeconds(error);
+        if (seconds === null) {
           return failed;
         }
-        const seconds = Number(error.headers.get('Retry-After')) || DEFAULT_RETRY_SECONDS;
         return concat(failed, timer(seconds * 1000).pipe(switchMap(() => render(json, previewMode))));
       }),
     );
@@ -65,11 +66,12 @@ export function injectDraftPreview(
         : of(null),
     ),
     scan(
-      (last: (DraftPreview & { slug: string }) | null, answer) =>
+      (last: (DraftPreview & { slug: string; mode: PreviewMode }) | null, answer) =>
         answer && {
           slug: answer.slug,
+          mode: answer.mode,
           basedOn: answer.basedOn,
-          html: answer.html ?? (last?.slug === answer.slug ? last.html : null),
+          html: answer.html ?? (last?.slug === answer.slug && last.mode === answer.mode ? last.html : null),
           failed: answer.html === null,
         },
       null,
@@ -81,4 +83,21 @@ export function injectDraftPreview(
     const last = rendered();
     return wanted() && last?.slug === slug() ? last : null;
   });
+}
+
+function retrySeconds(error: unknown): number | null {
+  if (!(error instanceof HttpErrorResponse)) {
+    return null;
+  }
+  switch (error.status) {
+    case 0:
+    case 502:
+    case 504:
+      return UNREACHABLE_RETRY_SECONDS;
+    case 429:
+    case 503:
+      return Number(error.headers.get('Retry-After')) || DEFAULT_RETRY_SECONDS;
+    default:
+      return null;
+  }
 }

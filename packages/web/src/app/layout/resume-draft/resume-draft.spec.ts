@@ -126,4 +126,47 @@ describe('ResumeDrafts', () => {
     expect(drafts.revisions('cv')).toEqual({ basedOn: 3, seen: 3 });
     expect(drafts.dirty('cv')).toBe(true);
   });
+
+  describe('while a save is on its way', () => {
+    const land = {
+      answered: (drafts: ResumeDrafts, sent: ResumeContent) => drafts.saved('cv', sent, 2),
+      loaded: (drafts: ResumeDrafts, sent: ResumeContent) => drafts.open('cv', sent, 2),
+    };
+    const sending = () => {
+      const drafts = opened();
+      rename(drafts, 'Sent');
+      const sent = toContent(drafts.draft('cv')!);
+      drafts.sending('cv', sent);
+      return { drafts, sent };
+    };
+
+    it.each(['answered', 'loaded'] as const)('keeps an edit typed back to the old text (%s)', (how) => {
+      const { drafts, sent } = sending();
+      rename(drafts, RESUME_CONTENT_FIXTURE.title);
+      land[how](drafts, sent);
+
+      expect(drafts.draft('cv')?.title).toBe(RESUME_CONTENT_FIXTURE.title);
+      expect(drafts.dirty('cv')).toBe(true);
+      expect(drafts.revisions('cv')).toEqual({ basedOn: 2, seen: 2 });
+    });
+
+    it.each(['answered', 'loaded'] as const)('shows the saved text after Discard (%s)', (how) => {
+      const { drafts, sent } = sending();
+      drafts.discard('cv');
+      land[how](drafts, sent);
+
+      expect(drafts.draft('cv')?.title).toBe('Sent');
+      expect(drafts.dirty('cv')).toBe(false);
+    });
+
+    it('ignores a late answer older than the revision already open', () => {
+      const { drafts, sent } = sending();
+      drafts.open('cv', sent, 2);
+      drafts.open('cv', { ...RESUME_CONTENT_FIXTURE, title: 'Claude' }, 3);
+      drafts.saved('cv', sent, 2);
+
+      expect(drafts.draft('cv')?.title).toBe('Claude');
+      expect(drafts.revisions('cv')).toEqual({ basedOn: 3, seen: 3 });
+    });
+  });
 });

@@ -33,16 +33,15 @@ export class ResumeDrafts {
     if (resume && revision <= resume.basedOn) {
       return false;
     }
+    if (resume?.sent && comparable(base) === comparable(resume.sent)) {
+      this.saved(slug, base, revision);
+      return true;
+    }
     if (!resume || !this.dirty(slug)) {
       const discarded = resume?.discarded;
       this.store(slug, { base, draft: toDraft(base), basedOn: revision, seen: revision, discarded });
-      return false;
     }
-    if (!resume.sent || comparable(base) !== comparable(resume.sent)) {
-      return false;
-    }
-    this.store(slug, { ...resume, base, basedOn: revision, seen: revision, sent: undefined });
-    return true;
+    return false;
   }
 
   sending(slug: string, sent: ResumeContent): void {
@@ -70,8 +69,8 @@ export class ResumeDrafts {
 
   saved(slug: string, sent: ResumeContent, revision: number): void {
     const resume = this.opened().get(slug);
-    if (resume) {
-      const draft = this.dirty(slug) ? resume.draft : toDraft(sent);
+    if (resume && revision >= resume.basedOn) {
+      const draft = resume.discarded ? toDraft(sent) : resume.draft;
       this.store(slug, { base: sent, draft, basedOn: revision, seen: revision });
     }
   }

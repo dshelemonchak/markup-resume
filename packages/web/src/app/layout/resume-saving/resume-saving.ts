@@ -57,7 +57,9 @@ export class ResumeSaving {
   }
 
   confirm(slug: string, revision: number): void {
-    this.put(slug, { savedAs: revision });
+    if (!this.state(slug).saving) {
+      this.put(slug, { savedAs: revision });
+    }
   }
 
   async save(slug: string): Promise<number | null> {

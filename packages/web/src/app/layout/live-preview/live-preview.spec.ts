@@ -88,6 +88,30 @@ describe('injectDraftPreview', () => {
     expect(renders()).toHaveLength(0);
   });
 
+  it('does not show the page of one mode for the other', () => {
+    const { mode, preview, edit, wait, renders } = setup();
+    edit('Mine');
+    wait(500);
+    renders()[0]!.flush('<p>Mine</p>');
+    mode.set('ats');
+    wait(500);
+    renders()[0]!.flush('{}', { status: 422, statusText: 'Invalid' });
+
+    expect(preview()).toMatchObject({ html: null, failed: true });
+  });
+
+  it('tries again after the server could not be reached', () => {
+    const { preview, edit, wait, renders } = setup();
+    edit('Mine');
+    wait(500);
+    renders()[0]!.error(new ProgressEvent('error'));
+    expect(preview()).toMatchObject({ failed: true });
+    wait(5000);
+    renders()[0]!.flush('<p>Mine</p>');
+
+    expect(preview()).toMatchObject({ html: '<p>Mine</p>', failed: false });
+  });
+
   it('shows nothing of another CV', () => {
     const { slug, preview, edit, wait, renders } = setup();
     edit('Mine');
