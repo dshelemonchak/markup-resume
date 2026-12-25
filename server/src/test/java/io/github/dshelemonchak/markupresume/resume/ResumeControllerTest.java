@@ -22,7 +22,8 @@ class ResumeControllerTest {
         given(resumeService.readDocument(any(), any(), any()))
                 .willReturn(new ResumeDocumentResult.Found("<!doctype html>", 1, 1));
 
-        ResponseEntity<Object> response = new ResumeController(resumeService, mock(ResumeDraftRenderer.class))
+        ResponseEntity<Object> response = new ResumeController(
+                        resumeService, mock(ResumeDraftRenderer.class), mock(ResumeRenderer.class))
                 .document(new CurrentUser(UUID.randomUUID(), "Alex"), "senior-angular", null);
 
         assertThat(response.getHeaders().getFirst("Content-Security-Policy")).isEqualTo(DOCUMENT_POLICY);
@@ -34,7 +35,8 @@ class ResumeControllerTest {
         given(resumeDraftRenderer.render(any(), any(), any()))
                 .willReturn(new ResumeDraftRendering.Busy(Duration.ofSeconds(1)));
 
-        ResponseEntity<Object> response = new ResumeController(mock(ResumeService.class), resumeDraftRenderer)
+        ResponseEntity<Object> response = new ResumeController(
+                        mock(ResumeService.class), resumeDraftRenderer, mock(ResumeRenderer.class))
                 .renderDraft(new CurrentUser(UUID.randomUUID(), "Alex"), null, "{}");
 
         assertThat(response.getStatusCode().value()).isEqualTo(503);

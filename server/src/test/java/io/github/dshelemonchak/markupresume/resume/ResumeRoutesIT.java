@@ -6,6 +6,7 @@ import static org.mockito.Mockito.doAnswer;
 
 import io.github.dshelemonchak.markupresume.session.SessionAuthenticationFilter;
 import io.github.dshelemonchak.markupresume.session.SessionTokens;
+import io.github.dshelemonchak.markupresume.template.TemplateLibrary;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -61,6 +62,9 @@ class ResumeRoutesIT {
 
     @MockitoSpyBean
     ResumeDocumentValidator validator;
+
+    @Autowired
+    TemplateLibrary templateLibrary;
 
     private UUID alex;
 
@@ -191,6 +195,42 @@ class ResumeRoutesIT {
         assertThat(get("/api/v1/resumes/Bad_Id/content").body()).isEqualTo("{\"error\":\"invalid-slug\"}");
         assertThat(get("/api/v1/resumes/missing/content").statusCode()).isEqualTo(404);
         assertThat(get("/api/v1/resumes/missing/content").body()).isEqualTo("{\"error\":\"not-found\"}");
+    }
+
+    @Test
+    void servesEveryTemplatesExampleAsItServesAStoredDocument() throws Exception {
+        createResume("senior-angular", "Senior Angular", content("classic", "Alex"));
+        HttpResponse<String> stored = get("/api/v1/resumes/senior-angular/document");
+
+        for (String template : templateLibrary.names()) {
+            HttpResponse<String> example = get("/api/v1/templates/" + template + "/document");
+
+            assertThat(example.statusCode()).isEqualTo(200);
+            assertThat(example.body()).contains("Alex Morgan");
+            for (String header : List.of("Content-Type", "Content-Security-Policy", "Cache-Control")) {
+                assertThat(example.headers().firstValue(header))
+                        .isPresent()
+                        .isEqualTo(stored.headers().firstValue(header));
+            }
+        }
+    }
+
+    @Test
+    void answers404ForTheExampleOfAnythingButATemplateName() throws Exception {
+        assertAnswer(get("/api/v1/templates/modern/document"), 404, "{\"error\":\"not-found\"}");
+        assertAnswer(get("/api/v1/templates/classic@1.0.0/document"), 404, "{\"error\":\"not-found\"}");
+    }
+
+    @Test
+    void answers401ForATemplateExampleWhenSignedOut() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(
+                        URI.create("http://localhost:" + port + "/api/v1/templates/classic/document"))
+                .build();
+
+        assertThat(HttpClient.newHttpClient()
+                        .send(request, HttpResponse.BodyHandlers.ofString())
+                        .statusCode())
+                .isEqualTo(401);
     }
 
     @Test

@@ -42,6 +42,21 @@ class ResumeRendererTest {
     }
 
     @Test
+    void rendersEveryTemplatesOwnExample() {
+        for (String template : templateLibrary.names()) {
+            assertThat(renderer.renderExample(template).orElseThrow().html())
+                    .contains("Alex Morgan")
+                    .contains("data-resume-lib=\"" + template + "@");
+        }
+    }
+
+    @Test
+    void rendersNoExampleForAnythingButATemplateName() {
+        assertThat(renderer.renderExample("modern")).isEmpty();
+        assertThat(renderer.renderExample("classic@1.0.0")).isEmpty();
+    }
+
+    @Test
     void rendersEverySectionTypeInEveryTemplateAndVariant() throws IOException {
         List<String> types = Arrays.stream(
                         Section.class.getAnnotation(JsonSubTypes.class).value())
