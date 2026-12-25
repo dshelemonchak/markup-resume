@@ -1,6 +1,13 @@
-import { HttpClient, HttpContext, HttpErrorResponse, httpResource } from '@angular/common/http';
+import {
+  HttpClient,
+  HttpContext,
+  HttpErrorResponse,
+  type HttpResourceRef,
+  httpResource,
+} from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { type Observable, firstValueFrom } from 'rxjs';
+import type { ResumeContent } from '../layout/resume-content/resume-content';
 import type { PreviewMode } from '../layout/preview-mode';
 import type { ResumeTag } from '../layout/resume-list-item';
 import { HANDLES_OWN_401, SessionExpiry } from './session-expiry';
@@ -21,9 +28,31 @@ const RESOURCE_RETRY_MS = 5_000;
 export interface ResumeListItemDto {
   readonly slug: string;
   readonly title: string;
+  readonly revision: number;
   readonly updatedAt: string;
   readonly pinned: boolean;
   readonly tags: readonly ResumeTag[];
+}
+
+export interface ResumeContentDto {
+  readonly revision: number;
+  readonly author: 'user' | 'claude' | 'system';
+  readonly content: ResumeContent;
+}
+
+export interface SavedRevisionDto {
+  readonly revision: number;
+  readonly saved: boolean;
+}
+
+export interface ResumeProblemDto {
+  readonly path: string | null;
+  readonly code: string;
+  readonly message: string;
+}
+
+export interface TemplateDto {
+  readonly name: string;
 }
 
 /** Shape of GET /api/v1/user: the signed-in user (ADR-0027). */
@@ -197,7 +226,7 @@ export class ResumeApi {
       );
       saveFile(
         response.body ?? new Blob(),
-        fileName(response.headers.get('Content-Disposition')) ?? `${slug}.pdf`,
+        fileName(response.headers.get('Content-Disposition')) ?? `${slug.split('@')[0]}.pdf`,
       );
       return { kind: 'downloaded' };
     } catch (error) {
@@ -218,11 +247,56 @@ export class ResumeApi {
     );
   }
 
+  resumeContent(slug: () => string): HttpResourceRef<ResumeContentDto | undefined> {
+    return httpResource<ResumeContentDto>(() => {
+      this.revision();
+      return { url: contentUrl(slug()), timeout: REQUEST_TIMEOUT_MS };
+    });
+  }
+
+  readContent(slug: string): Promise<ResumeContentDto> {
+    return firstValueFrom(this.http.get<ResumeContentDto>(contentUrl(slug), { timeout: REQUEST_TIMEOUT_MS }));
+  }
+
+  saveRevision(
+    slug: string,
+    basedOn: number,
+    seen: number,
+    content: ResumeContent,
+  ): Promise<SavedRevisionDto> {
+    return firstValueFrom(
+      this.http.post<SavedRevisionDto>(`${API}/resumes/${encodeURIComponent(slug)}/revisions`, content, {
+        params: { basedOn, seen },
+        timeout: REQUEST_TIMEOUT_MS,
+      }),
+    );
+  }
+
+  templates(): HttpResourceRef<readonly TemplateDto[] | undefined> {
+    return httpResource<readonly TemplateDto[]>(() => ({
+      url: `${API}/templates`,
+      timeout: REQUEST_TIMEOUT_MS,
+    }));
+  }
+
+  renderResume(json: string, mode: PreviewMode): Observable<string> {
+    return this.http.post(`${API}/resumes/render`, json, {
+      headers: { 'Content-Type': 'application/json' },
+      params: mode === 'ats' ? { mode } : {},
+      responseType: 'text',
+      timeout: REQUEST_TIMEOUT_MS,
+    });
+  }
+
   /** The document for the preview: the visual version, or the same document restyled as ATS. */
   documentUrl(slug: string, revision: number, mode: PreviewMode = 'visual'): string {
     const ats = mode === 'ats' ? '&mode=ats' : '';
     return `${API}/resumes/${encodeURIComponent(slug)}/document?v=${revision}${ats}`;
   }
+}
+
+function contentUrl(slug: string): string {
+  return `${API}/resumes/${encodeURIComponent(slug)}/content`;
 }
 
 /** A 401 from the API: nobody is signed in, or the session ended. */

@@ -283,5 +283,37 @@
   "sheet": {
     "expand": "Expand to full screen",
     "collapse": "Collapse"
+  },
+  "fieldError": {
+    "required": "{{ field }} is required",
+    "link-not-allowed": "This link is not allowed for this contact kind",
+    "unknown-template": "There is no such template",
+    "invalid": "{{ field }} is not valid",
+    "one": "1 error: {{ message }}",
+    "many": "{{ count }} errors: {{ message }}",
+    "field": {
+      "title": "CV title",
+      "template": "Template",
+      "name": "Name",
+      "headline": "Headline",
+      "contactLabel": "Contact label",
+      "contactKind": "Contact kind",
+      "contactLink": "Contact link",
+      "section": "Section",
+      "sectionTitle": "Section title",
+      "paragraph": "Paragraph",
+      "language": "Language",
+      "groupHeading": "Group heading",
+      "skill": "Skill",
+      "schoolName": "School name",
+      "degreeName": "Degree",
+      "employerName": "Employer name",
+      "projectName": "Project name",
+      "fromDate": "From date",
+      "toDate": "To date",
+      "role": "Role",
+      "domain": "Domain",
+      "achievement": "Achievement"
+    }
   }
 }
