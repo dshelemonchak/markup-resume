@@ -12,3 +12,12 @@
 .compact {
   border-radius: var(--mr-glass-radius-compact);
 }
+
+.flat {
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}

@@ -1,0 +1,36 @@
+<div class="item-actions">
+  <div ngbDropdown placement="bottom-end">
+    <button
+      type="button"
+      class="more"
+      ngbDropdownToggle
+      [attr.aria-label]="'itemActions.actions' | transloco: { item: name() }"
+    >
+      <i class="bi bi-three-dots" aria-hidden="true"></i>
+    </button>
+    <div ngbDropdownMenu class="menu">
+      <mr-glass-panel variant="compact">
+        <div class="menu-items">
+          <button type="button" ngbDropdownItem [disabled]="first()" (click)="moved.emit(-1)">
+            {{ 'itemActions.moveUp' | transloco }}
+          </button>
+          <button type="button" ngbDropdownItem [disabled]="last()" (click)="moved.emit(1)">
+            {{ 'itemActions.moveDown' | transloco }}
+          </button>
+          <button type="button" class="danger" ngbDropdownItem (click)="removed.emit()">
+            {{ 'itemActions.delete' | transloco }}
+          </button>
+        </div>
+      </mr-glass-panel>
+    </div>
+  </div>
+  <mr-button
+    class="remove"
+    [class.menu-only]="menuOnlyOnTouch()"
+    variant="ghost"
+    [label]="'itemActions.remove' | transloco: { item: name() }"
+    (click)="removed.emit()"
+  >
+    <i class="bi bi-x-lg" aria-hidden="true"></i>
+  </mr-button>
+</div>

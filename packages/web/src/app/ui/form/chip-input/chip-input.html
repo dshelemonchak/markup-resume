@@ -1,0 +1,19 @@
+<span class="chip" [class.invalid]="error()">
+  <input
+    #field
+    type="text"
+    class="input mr-text-small"
+    [attr.aria-label]="label()"
+    [attr.aria-invalid]="error() ? true : null"
+    [attr.aria-describedby]="error() ? errorId : null"
+    [attr.size]="value().length || 1"
+    [value]="value()"
+    (input)="value.set(field.value)"
+  />
+  <mr-button variant="ghost" [label]="removeLabel()" (click)="removed.emit()">
+    <i class="bi bi-x-lg" aria-hidden="true"></i>
+  </mr-button>
+</span>
+@if (error(); as message) {
+  <span class="error mr-text-small" [id]="errorId">{{ message }}</span>
+}

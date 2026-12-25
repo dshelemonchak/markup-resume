@@ -27,6 +27,10 @@ export class Dialog {
     this.dialog().nativeElement.showModal();
   }
 
+  isOpen(): boolean {
+    return this.dialog().nativeElement.open;
+  }
+
   close(): void {
     this.dialog().nativeElement.close();
   }

@@ -1,0 +1,21 @@
+<div class="range">
+  <mr-text-field
+    class="date"
+    [label]="'dateRange.from' | transloco"
+    [placeholder]="'dateRange.fromPlaceholder' | transloco"
+    [value]="shownFrom()"
+    [error]="fromError()"
+    (valueChange)="typeFrom($event)"
+    (focusout)="typedFrom.set(null)"
+  />
+  <span class="dash" aria-hidden="true">–</span>
+  <mr-text-field
+    class="date"
+    [label]="'dateRange.to' | transloco"
+    [placeholder]="'dateRange.toPlaceholder' | transloco"
+    [value]="shownTo()"
+    [error]="toError()"
+    (valueChange)="typeTo($event)"
+    (focusout)="typedTo.set(null)"
+  />
+</div>

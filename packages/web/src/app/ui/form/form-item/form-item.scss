@@ -1,0 +1,81 @@
+@use '../../../../styles/breakpoints' as *;
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+
+  &:hover .actions,
+  &:focus-within .actions {
+    opacity: 1;
+  }
+}
+
+.title-field {
+  display: block;
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.collapsed {
+  display: block;
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.caption {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.summary {
+  color: var(--mr-text-muted);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  &:empty,
+  &[hidden] {
+    display: none;
+  }
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+  opacity: 0;
+}
+
+@media (hover: none) {
+  .actions {
+    opacity: 1;
+  }
+}
+
+@include media-breakpoint-down(xl) {
+  .actions {
+    opacity: 1;
+  }
+
+  .drag {
+    display: none;
+  }
+}

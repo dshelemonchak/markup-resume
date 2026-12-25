@@ -1,0 +1,40 @@
+<section class="section">
+  @let editing = open() && titleLabel() !== '';
+  <div class="head">
+    <h3 class="heading" [class.full]="!editing">
+      <mr-button
+        class="toggle"
+        variant="plain"
+        [fullWidth]="!editing"
+        [label]="editing ? ('formSection.collapse' | transloco: { title: title() }) : null"
+        [expanded]="open()"
+        [describedby]="error() ? bodyId + '-error' : null"
+        (click)="open.set(!open())"
+      >
+        <i class="bi" [class]="open() ? 'bi-chevron-down' : 'bi-chevron-right'" aria-hidden="true"></i>
+        @if (!editing) {
+          <span class="title mr-text-card-title">{{ title() }}</span>
+        }
+        @if (!open()) {
+          @if (errorSummary(); as message) {
+            <span class="summary bad mr-text-small">
+              <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+              {{ message }}
+            </span>
+          } @else {
+            <span class="summary mr-text-small">{{ summary() }}</span>
+          }
+        }
+      </mr-button>
+    </h3>
+    @if (editing) {
+      <mr-text-field class="title-field" [label]="titleLabel()" [error]="titleError()" [(value)]="title" />
+    }
+  </div>
+  <div class="body" [id]="bodyId" [hidden]="!open()">
+    @if (error(); as message) {
+      <p class="error mr-text-small" [id]="bodyId + '-error'">{{ message }}</p>
+    }
+    <ng-content />
+  </div>
+</section>

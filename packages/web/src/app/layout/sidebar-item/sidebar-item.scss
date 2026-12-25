@@ -1,4 +1,5 @@
 @use '../../../styles/breakpoints' as *;
+@use '../../../styles/glass-menu' as *;
 
 .item {
   position: relative;
@@ -95,37 +96,7 @@
 
 // The row's actions, on glass (DESIGN.md: menus are glass).
 .menu {
-  // The glass inside draws the surface; Bootstrap's menu only places it.
-  --bs-dropdown-bg: transparent;
-  --bs-dropdown-border-width: 0;
-  --bs-dropdown-border-radius: var(--mr-glass-radius-compact);
-  --bs-dropdown-min-width: 168px;
-  --bs-dropdown-padding-x: 0;
-  --bs-dropdown-padding-y: 0;
-  --bs-dropdown-item-padding-x: 10px;
-  --bs-dropdown-item-padding-y: 0;
-  --bs-dropdown-item-border-radius: 6px;
-  --bs-dropdown-font-size: var(--mr-font-size-body);
-  --bs-dropdown-link-color: var(--bs-body-color);
-  --bs-dropdown-link-hover-color: var(--bs-body-color);
-  --bs-dropdown-link-hover-bg: var(--mr-item-hover-bg);
-  --bs-dropdown-link-active-color: var(--bs-body-color);
-  --bs-dropdown-link-active-bg: var(--mr-raised-pressed);
-
-  button {
-    display: flex;
-    align-items: center;
-    min-height: 36px;
-  }
-
-  .menu-items {
-    padding: 4px;
-  }
-
-  .danger {
-    --bs-dropdown-link-color: var(--mr-danger-text);
-    --bs-dropdown-link-hover-color: var(--mr-danger-text);
-  }
+  @include glass-menu;
 }
 
 // One dot per tag, stacked; the grey one when there is none.

@@ -91,4 +91,21 @@ describe('Sheet', () => {
     expect(dialog.open).toBe(false);
     expect(closedCount()).toBe(1);
   });
+
+  it('docked, shows its content in the page, and goes back to a closed sheet', async () => {
+    onPhone(false);
+    const { fixture, dialog, closedCount } = await render();
+    fixture.componentInstance.open();
+    fixture.componentRef.setInput('docked', true);
+    await fixture.whenStable();
+    expect(dialog.open).toBe(true);
+    expect(dialog.getAttribute('role')).toBe('none');
+    expect(dialog.querySelector('.grabber')).toBeNull();
+    expect(fixture.componentInstance.isOpen()).toBe(false);
+
+    fixture.componentRef.setInput('docked', false);
+    await fixture.whenStable();
+    expect(dialog.open).toBe(false);
+    expect(closedCount()).toBe(0);
+  });
 });

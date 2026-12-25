@@ -284,6 +284,29 @@
     "expand": "Expand to full screen",
     "collapse": "Collapse"
   },
+  "formSection": {
+    "collapse": "Collapse {{ title }}"
+  },
+  "stringList": {
+    "item": "{{ name }} {{ number }}"
+  },
+  "removedRow": {
+    "undo": "Undo"
+  },
+  "itemActions": {
+    "actions": "More actions for {{ item }}",
+    "remove": "Remove {{ item }}",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "delete": "Delete",
+    "drag": "Reorder {{ item }}"
+  },
+  "dateRange": {
+    "from": "From date",
+    "fromPlaceholder": "MM.YYYY",
+    "to": "To date, empty means present",
+    "toPlaceholder": "present"
+  },
   "fieldError": {
     "required": "{{ field }} is required",
     "link-not-allowed": "This link is not allowed for this contact kind",

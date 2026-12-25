@@ -5,8 +5,10 @@
   [class.icon-only]="label() !== null && !fullWidth()"
   [disabled]="disabled()"
   [attr.aria-label]="label()"
+  [attr.aria-describedby]="describedby()"
   [attr.aria-pressed]="pressed()"
   [attr.aria-current]="current()"
+  [attr.aria-expanded]="expanded()"
   [attr.aria-haspopup]="haspopup()"
 >
   <ng-content />

@@ -1,0 +1,54 @@
+<div class="item">
+  <div class="head">
+    @if (collapsible()) {
+      <mr-button
+        class="toggle"
+        variant="plain"
+        [class.collapsed]="!open()"
+        [fullWidth]="!open()"
+        [label]="open() ? ('formSection.collapse' | transloco: { title: name() }) : null"
+        [expanded]="open()"
+        (click)="toggled.emit()"
+      >
+        <i class="bi" [class]="open() ? 'bi-chevron-down' : 'bi-chevron-right'" aria-hidden="true"></i>
+        @if (!open()) {
+          <span class="caption">
+            <span class="mr-text-body">{{ title().trim() || name() }}</span>
+            <span class="summary mr-text-small">{{ summary() }}</span>
+          </span>
+        }
+      </mr-button>
+    }
+    <ng-content select="[mrItemLead]" />
+    @if (open()) {
+      <mr-text-field
+        class="title-field"
+        [label]="titleLabel()"
+        [placeholder]="placeholder()"
+        [error]="titleError()"
+        [(value)]="title"
+      />
+    }
+    <div class="actions">
+      <mr-button
+        class="drag"
+        mrDummy
+        variant="ghost"
+        [disabled]="true"
+        [label]="'itemActions.drag' | transloco: { item: name() }"
+      >
+        <i class="bi bi-grip-vertical" aria-hidden="true"></i>
+      </mr-button>
+      <mr-item-actions
+        [name]="name()"
+        [first]="first()"
+        [last]="last()"
+        (moved)="moved.emit($event)"
+        (removed)="removed.emit()"
+      />
+    </div>
+  </div>
+  <div class="body" [hidden]="!open()">
+    <ng-content />
+  </div>
+</div>

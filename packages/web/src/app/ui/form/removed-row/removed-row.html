@@ -1,0 +1,4 @@
+<div class="removed mr-text-small" role="group" [attr.aria-label]="message()">
+  <span>{{ message() }}</span>
+  <mr-button variant="link" (click)="undo.emit()">{{ 'removedRow.undo' | transloco }}</mr-button>
+</div>

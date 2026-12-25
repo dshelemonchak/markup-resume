@@ -1,0 +1,31 @@
+<label class="visually-hidden" [for]="id">{{ label() }}</label>
+@if (multiline()) {
+  <textarea
+    #area
+    class="form-control"
+    rows="1"
+    [class.is-invalid]="error()"
+    [id]="id"
+    [placeholder]="placeholder()"
+    [value]="value()"
+    [attr.aria-invalid]="error() ? true : null"
+    [attr.aria-describedby]="error() ? id + '-error' : null"
+    (input)="value.set(area.value)"
+  ></textarea>
+} @else {
+  <input
+    #field
+    type="text"
+    class="form-control"
+    [class.is-invalid]="error()"
+    [id]="id"
+    [placeholder]="placeholder()"
+    [value]="value()"
+    [attr.aria-invalid]="error() ? true : null"
+    [attr.aria-describedby]="error() ? id + '-error' : null"
+    (input)="value.set(field.value)"
+  />
+}
+@if (error(); as message) {
+  <p class="error mr-text-small" [id]="id + '-error'">{{ message }}</p>
+}

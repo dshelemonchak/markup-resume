@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-export type GlassPanelVariant = 'panel' | 'compact';
+export type GlassPanelVariant = 'panel' | 'compact' | 'flat';
 
 /** The element the panel is drawn as, so a sidebar stays an <aside> and a toolbar a <header> for screen readers. */
 export type GlassPanelElement = 'div' | 'aside' | 'header' | 'footer' | 'section';

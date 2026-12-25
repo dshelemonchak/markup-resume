@@ -1,0 +1,11 @@
+.removed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px;
+  border: 1px dashed var(--mr-separator);
+  border-radius: 8px;
+  color: var(--mr-text-muted);
+}

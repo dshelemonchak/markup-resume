@@ -1,0 +1,35 @@
+@use '../../../../styles/breakpoints' as *;
+
+select {
+  appearance: auto;
+  width: 100%;
+  min-height: 44px;
+  border-color: var(--mr-control-border);
+  background-color: var(--mr-input-bg);
+  box-shadow: var(--mr-shadow-input);
+  font-size: var(--mr-font-size-body);
+
+  &:focus-visible {
+    outline: 2px solid var(--mr-accent);
+    outline-offset: 2px;
+  }
+
+  &.is-invalid {
+    border-color: var(--mr-danger-text);
+  }
+}
+
+.error {
+  margin: 4px 0 0;
+  color: var(--mr-danger-text);
+}
+
+.hint {
+  color: var(--mr-text-muted);
+}
+
+@include media-breakpoint-down(md) {
+  select {
+    font-size: var(--mr-font-size-field-phone);
+  }
+}

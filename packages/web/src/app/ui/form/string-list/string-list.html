@@ -1,0 +1,35 @@
+<div class="list">
+  @for (row of rows(); track row.item.key) {
+    <div [attr.data-key]="row.item.key">
+      @if (row.item.removed) {
+        <mr-removed-row [message]="removedMessage()" (undo)="restore(row.item.key)" />
+      } @else {
+        @let name = 'stringList.item' | transloco: { name: itemName(), number: row.number };
+        <div class="row">
+          <mr-text-field
+            class="field"
+            [multiline]="true"
+            [label]="name"
+            [placeholder]="placeholder()"
+            [value]="row.item.value"
+            [error]="errors().get(row.item.key) ?? null"
+            (valueChange)="type(row.item.key, $event)"
+          />
+          <mr-item-actions
+            class="actions"
+            [menuOnlyOnTouch]="true"
+            [name]="name"
+            [first]="row.first"
+            [last]="row.last"
+            (moved)="move(row.item.key, $event)"
+            (removed)="remove(row.item.key)"
+          />
+        </div>
+      }
+    </div>
+  }
+  <mr-button class="add" variant="ghost" (click)="add()">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+    {{ addLabel() }}
+  </mr-button>
+</div>

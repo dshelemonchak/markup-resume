@@ -1,0 +1,43 @@
+@use '../../../../styles/breakpoints' as *;
+@use '../../../../styles/glass-menu' as *;
+
+.item-actions {
+  display: flex;
+}
+
+.more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--bs-secondary-color);
+
+  &:hover {
+    background: var(--mr-pressed-bg);
+    color: var(--bs-body-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mr-accent);
+    outline-offset: 1px;
+  }
+
+  &::after {
+    display: none;
+  }
+}
+
+.menu {
+  @include glass-menu;
+}
+
+@include media-breakpoint-down(xl) {
+  .menu-only {
+    display: none;
+  }
+}
