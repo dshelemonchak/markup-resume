@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
 import io.github.dshelemonchak.markupresume.resume.content.ResumeContent;
 import io.github.dshelemonchak.markupresume.resume.content.ResumeContentMapper;
 import io.github.dshelemonchak.markupresume.resume.content.Section;
+import io.github.dshelemonchak.markupresume.resume.content.Skills;
 import io.github.dshelemonchak.markupresume.template.TemplateLibrary;
 import io.github.dshelemonchak.markupresume.template.TemplateVariant;
 import java.io.IOException;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
 
 /** The documents built from each template's own example.json. */
@@ -76,6 +78,34 @@ class ResumeRendererTest {
         assertThat(visual).contains("<h3>Frontend</h3>");
         assertThat(ats).contains("<b>Angular</b>,</li>");
         assertThat(ats).contains("<h3>Frontend:</h3>");
+    }
+
+    @Test
+    void rendersTheSectionsOfTheLatexExampleInTheOrderOfItsJson() throws IOException {
+        String example = Files.readString(TEMPLATES.resolve("latex/example.json"));
+        List<String> types = Pattern.compile("\"type\":\\s*\"(\\w+)\"")
+                .matcher(example)
+                .results()
+                .map(found -> found.group(1))
+                .toList();
+
+        assertThat(order(render("latex", TemplateVariant.VISUAL)).stream().filter(types::contains))
+                .containsExactlyElementsOf(types);
+    }
+
+    @Test
+    void addsOnlyColonsToTheSkillGroupTitlesInTheLatexAtsVersion() throws IOException {
+        String json = Files.readString(TEMPLATES.resolve("latex/example.json"));
+        List<String> headings = ResumeContentMapper.JSON.readValue(json, ResumeContent.class).sections().stream()
+                .filter(Skills.class::isInstance)
+                .flatMap(section -> ((Skills) section).items().stream())
+                .map(group -> group.heading())
+                .toList();
+
+        String text = Jsoup.parse(render("latex", TemplateVariant.ATS)).body().text();
+
+        assertThat(text).doesNotContain(",,", "::");
+        assertThat(headings).isNotEmpty().allSatisfy(heading -> assertThat(text).contains(heading + ":"));
     }
 
     private String render(String template, TemplateVariant variant) throws IOException {

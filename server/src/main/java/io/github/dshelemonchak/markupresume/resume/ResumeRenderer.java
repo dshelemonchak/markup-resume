@@ -77,6 +77,7 @@ public class ResumeRenderer {
         Context context = new Context();
         context.setVariable("title", content.title());
         context.setVariable("person", content.person());
+        context.setVariable("sections", sections);
         context.setVariable(
                 "summary",
                 sections.stream()

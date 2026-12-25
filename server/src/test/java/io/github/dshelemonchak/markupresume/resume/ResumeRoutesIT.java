@@ -421,7 +421,7 @@ class ResumeRoutesIT {
                 send(path, "application/json", content("modern", "Alex")),
                 422,
                 "{\"error\":\"invalid-content\",\"problems\":[{\"path\":\"template\",\"code\":\"unknown-template\","
-                        + "\"message\":\"Unknown template \\\"modern\\\"; use one of: classic.\"}]}");
+                        + "\"message\":\"Unknown template \\\"modern\\\"; use one of: classic, latex.\"}]}");
         assertAnswer(
                 send(path, "application/json", "x".repeat(300_000)),
                 413,

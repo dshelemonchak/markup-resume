@@ -1,0 +1,44 @@
+:root {
+  --resume-fs-body: 10.5px;
+  --resume-lh-body: 14px;
+  --resume-lh-tight: 13px;
+}
+
+.resume-header {
+  text-align: left;
+}
+.resume-contact-list {
+  justify-content: flex-start;
+  column-gap: 20px;
+}
+.resume-contact {
+  padding: 0;
+}
+.resume-contact:not(:last-child) {
+  background: none;
+}
+
+.resume-page section {
+  margin-top: 8px;
+  border-top: 0;
+  padding-top: 0;
+}
+.resume-page section > h2 {
+  margin-bottom: 2px;
+  font-size: 13px;
+  line-height: 17px;
+}
+.resume-page section > :not(h2) {
+  margin-left: 0;
+}
+
+.resume-skill-group + .resume-skill-group {
+  margin-top: 0;
+}
+.resume-achievements {
+  margin-top: 0;
+}
+.resume-achievements li {
+  background-position: left 6px;
+  text-align: left;
+}
