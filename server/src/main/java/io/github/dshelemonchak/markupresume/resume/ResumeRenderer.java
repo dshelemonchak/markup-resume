@@ -7,6 +7,7 @@ import io.github.dshelemonchak.markupresume.resume.content.Languages;
 import io.github.dshelemonchak.markupresume.resume.content.Project;
 import io.github.dshelemonchak.markupresume.resume.content.Projects;
 import io.github.dshelemonchak.markupresume.resume.content.ResumeContent;
+import io.github.dshelemonchak.markupresume.resume.content.ResumeContentMapper;
 import io.github.dshelemonchak.markupresume.resume.content.RichText;
 import io.github.dshelemonchak.markupresume.resume.content.School;
 import io.github.dshelemonchak.markupresume.resume.content.Section;
@@ -17,6 +18,7 @@ import io.github.dshelemonchak.markupresume.template.TemplateVariant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.DataNode;
 import org.jsoup.nodes.Document;
@@ -71,12 +73,24 @@ public class ResumeRenderer {
         return new RenderedResume(document.outerHtml());
     }
 
+    public Optional<RenderedResume> renderExample(String templateName) {
+        if (!templateLibrary.names().contains(templateName)) {
+            return Optional.empty();
+        }
+        return templateLibrary
+                .guide(templateName)
+                .map(guide -> render(
+                        ResumeContentMapper.JSON.readValue(guide.example(), ResumeContent.class),
+                        TemplateVariant.VISUAL));
+    }
+
     private Context modelOf(ResumeContent content) {
         List<SectionView> sections =
                 content.sections().stream().map(ResumeRenderer::toView).toList();
         Context context = new Context();
         context.setVariable("title", content.title());
         context.setVariable("person", content.person());
+        context.setVariable("sections", sections);
         context.setVariable(
                 "summary",
                 sections.stream()

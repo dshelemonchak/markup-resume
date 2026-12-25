@@ -1,0 +1,28 @@
+<main class="page" aria-labelledby="templates-title">
+  <div class="content">
+    <header class="head">
+      <h1 id="templates-title" class="title mr-text-page-title">{{ 'nav.templates' | transloco }}</h1>
+      <p class="intro mr-text-lead">{{ 'templates.intro' | transloco }}</p>
+    </header>
+
+    @if (templates.error() && !templates.isLoading()) {
+      <div class="state mr-text-body" role="alert">
+        <span>{{ 'templates.failed' | transloco }}</span>
+        <mr-button (click)="templates.reload()">{{ 'templates.retry' | transloco }}</mr-button>
+      </div>
+    } @else if (templates.hasValue()) {
+      <ul class="grid">
+        @for (template of templates.value(); track template.name) {
+          <li class="item">
+            <mr-template-card class="tile" [template]="template" />
+          </li>
+        }
+        <li class="item more">
+          <mr-more-templates-card class="tile" />
+        </li>
+      </ul>
+    } @else {
+      <p class="state mr-text-body" role="status">{{ 'templates.loading' | transloco }}</p>
+    }
+  </div>
+</main>

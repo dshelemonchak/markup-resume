@@ -148,14 +148,14 @@ accent underline and `aria-current="page"`.
 
 ### Screens
 
-| Route           | Screen       | Content                                                                                     |
-| --------------- | ------------ | ------------------------------------------------------------------------------------------- |
-| `/`             | Landing      | what the product does, sign in with GitHub, the MCP tools, the PDF check, what is coming    |
-| `/cvs`          | CV editor    | left: all CVs with quick switching; center: the sheet and the status bar; right: CV editing |
-| `/applications` | Applications | tracker table linked to the exact revision sent, cover letter, status                       |
-| `/master-file`  | Master file  | optional free-text file with the whole experience, used when Claude writes a CV             |
-| `/templates`    | Templates    | template cards with "Copy prompt" and an example                                            |
-| `/account`      | Account      | name, sign-in method, numbers, Claude connections, sign out                                 |
+| Route           | Screen       | Content                                                                                                             |
+| --------------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `/`             | Landing      | what the product does, sign in with GitHub, the MCP tools, the PDF check, what is coming                            |
+| `/cvs`          | CV editor    | left: all CVs with quick switching; center: the sheet and the status bar; right: CV editing                         |
+| `/applications` | Applications | tracker table linked to the exact revision sent, cover letter, status                                               |
+| `/master-file`  | Master file  | optional free-text file with the whole experience, used when Claude writes a CV                                     |
+| `/templates`    | Templates    | a card per template: its rendered example as wide as the card, a description, the prompt for Claude, "Open example" |
+| `/account`      | Account      | name, sign-in method, numbers, Claude connections, sign out                                                         |
 
 The CV editor's right panel holds the vacancy fields (link, company, position, location, status) and "Mark as
 applied with @N". Both sidebars are resizable (`role="separator"`).

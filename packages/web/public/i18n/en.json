@@ -73,10 +73,29 @@
       "copyLetter": "Copy text"
     }
   },
+  "templates": {
+    "intro": "A template fixes the design; Claude only writes the content. To use one, copy its prompt and send it to Claude, or pick the template in the CV editor.",
+    "loading": "Loading templates…",
+    "failed": "Could not load the templates.",
+    "retry": "Retry",
+    "open": "Open example",
+    "prompt": "Create a CV for me on the {{name}} template.",
+    "classic": {
+      "title": "Classic",
+      "description": "One A4 page: a summary across the top, then a narrow sidebar with contacts, skills, education and languages next to the experience."
+    },
+    "formal": {
+      "title": "Formal",
+      "description": "One column: centred name and contacts, ruled section headings, dates on the right."
+    },
+    "more": {
+      "title": "More templates",
+      "text": "Coming soon. Each new template ships with its own rules for Claude and an example CV."
+    }
+  },
   "inDevelopment": {
     "status": "In development",
     "masterFile": "Everything you have done, in your own words and at any length. Claude picks from it for each CV.",
-    "templates": "Pick a design for your CV. A template fixes the look; Claude only writes the content.",
     "account": "Your sign-in methods, the Claude apps you connected, and numbers on your CVs and applications."
   },
   "landing": {

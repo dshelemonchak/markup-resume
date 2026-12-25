@@ -1,0 +1,221 @@
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  src: url('/api/v1/fonts/inter-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  src: url('/api/v1/fonts/inter-latin-700-normal.woff2') format('woff2');
+}
+
+:root {
+  --resume-page-margin: 48px;
+  --resume-section-gap: 12px;
+
+  --resume-font: 'Inter', -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --resume-fs-name: 26px;
+  --resume-lh-name: 32px;
+  --resume-fs-heading: 15px;
+  --resume-lh-heading: 20px;
+  --resume-fs-body: 11px;
+  --resume-lh-body: 15px;
+  --resume-lh-tight: 14px;
+  --resume-indent: 22px;
+
+  --resume-ink: #000;
+  --resume-meta: #505050;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  print-color-adjust: exact;
+}
+
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--resume-ink);
+  font-family: var(--resume-font);
+}
+
+@page {
+  size: A4;
+  margin: 48px;
+}
+.resume-page {
+  width: 794px;
+  min-height: calc(794px * 297 / 210);
+  padding: var(--resume-page-margin);
+  font-size: var(--resume-fs-body);
+  line-height: var(--resume-lh-body);
+  font-kerning: normal;
+  font-variant-ligatures: none;
+  letter-spacing: normal;
+  hyphens: manual;
+  overflow-wrap: break-word;
+}
+@media print {
+  .resume-page {
+    width: auto;
+    min-height: 0;
+    padding: 0;
+  }
+}
+
+:where(.resume-page) :where(h1, h2, h3, h4, p, ul) {
+  margin: 0;
+  padding: 0;
+}
+:where(.resume-page) :where(h3, h4) {
+  font-size: var(--resume-fs-body);
+}
+:where(.resume-page) :where(ul) {
+  list-style: none;
+}
+:where(.resume-page) :where(a) {
+  color: inherit;
+  text-decoration: none;
+}
+:where(.resume-page) :where(time) {
+  font: inherit;
+}
+
+.resume-header {
+  text-align: center;
+}
+.resume-name {
+  font-size: var(--resume-fs-name);
+  line-height: var(--resume-lh-name);
+  font-weight: 700;
+}
+.resume-headline {
+  margin-top: 4px;
+}
+.resume-contact-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 2px;
+}
+.resume-contact {
+  min-width: 0;
+  padding: 0 8px;
+}
+.resume-contact:not(:last-child) {
+  background: linear-gradient(var(--resume-ink), var(--resume-ink)) right center / 1px 9px no-repeat;
+}
+
+.resume-page section {
+  margin-top: var(--resume-section-gap);
+  border-top: 1px solid var(--resume-ink);
+  padding-top: 4px;
+}
+.resume-page section > h2 {
+  margin-bottom: 4px;
+  font-size: var(--resume-fs-heading);
+  line-height: var(--resume-lh-heading);
+  font-weight: 700;
+}
+.resume-page section > :not(h2) {
+  margin-left: var(--resume-indent);
+}
+
+.resume-summary p + p {
+  margin-top: 6px;
+}
+
+.resume-skill-group h3,
+.resume-skill-line,
+.resume-skill-line li {
+  display: inline;
+}
+.resume-skill-group h3 {
+  margin-right: 8px;
+  font-weight: 700;
+}
+.resume-skill-group + .resume-skill-group {
+  margin-top: 2px;
+}
+
+:is(.resume-employer-header, .resume-project-header, .resume-degree) {
+  display: flex;
+  align-items: baseline;
+  column-gap: 16px;
+}
+:is(.resume-employer-name, .resume-position, .resume-degree-name) {
+  flex: 1;
+  min-width: 0;
+}
+.resume-dates {
+  flex: none;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.resume-employer-name,
+.resume-school-name {
+  font-weight: 700;
+}
+:is(.resume-employer, .resume-school) + :is(.resume-employer, .resume-school) {
+  margin-top: 8px;
+}
+.resume-project-header,
+.resume-degree {
+  color: var(--resume-meta);
+  line-height: var(--resume-lh-tight);
+}
+.resume-project + .resume-project {
+  margin-top: 6px;
+}
+.resume-role,
+.resume-domain {
+  display: inline;
+  font-weight: 400;
+}
+.resume-role {
+  margin-right: 8px;
+}
+.resume-domain {
+  background: linear-gradient(var(--resume-meta), var(--resume-meta)) left center / 1px 9px no-repeat;
+  padding-left: 8px;
+}
+
+.resume-achievements {
+  margin-top: 2px;
+}
+.resume-achievements li {
+  background: linear-gradient(var(--resume-ink), var(--resume-ink)) left 7px / 7px 1px no-repeat;
+  padding-left: 14px;
+  text-align: justify;
+}
+
+.resume-language-list {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 24px;
+}
+.resume-language-list li {
+  min-width: 0;
+}
+
+:is(
+  .resume-employer-header,
+  .resume-project-header,
+  .resume-degree,
+  .resume-skill-group,
+  .resume-achievements li
+) {
+  break-inside: avoid;
+}
+.resume-page :is(h2, h3, h4, .resume-employer-header, .resume-project-header) {
+  break-after: avoid;
+}

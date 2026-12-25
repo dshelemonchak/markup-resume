@@ -62,7 +62,9 @@ them; ask if a check needs one.
   `rules.md` (the same rules for Claude) and `example.json`; `TemplateLibraryTest` and `ResumeRendererTest` keep
   them consistent. Any change to a template's files bumps its version (the heading of `rules.md`, which the server
   reads). A CV that names an earlier version of a template gets the latest one with the same major version, so minor
-  and patch changes must stay compatible; a breaking change takes a new major.
+  and patch changes must stay compatible; a breaking change takes a new major. A new template also gets its ATS styles
+  (`packages/styles/ats/<name>.css`) and its title and description on `/templates` (`templates.<name>` in `en.json`,
+  `DESCRIBED_TEMPLATES` in `template-card.ts`).
 - **SVG:** separate `.svg` files only, never `data:` URIs.
 - **Database:** schema changes are new Flyway migrations in `server/src/main/resources/db/migration/`
   (`V<n>__description.sql`). Never edit an applied one.

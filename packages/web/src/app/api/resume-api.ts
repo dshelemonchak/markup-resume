@@ -279,6 +279,10 @@ export class ResumeApi {
     }));
   }
 
+  templateDocumentUrl(name: string): string {
+    return `${API}/templates/${encodeURIComponent(name)}/document`;
+  }
+
   renderResume(json: string, mode: PreviewMode): Observable<string> {
     return this.http.post(`${API}/resumes/render`, json, {
       headers: { 'Content-Type': 'application/json' },

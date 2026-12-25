@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The CVs of the signed-in user, as the Node app's /api/v1/resumes routes answer them. */
+/** The CVs of the signed-in user, as the Node app's /api/v1/resumes routes answer them, and each template's example. */
 @RestController
 class ResumeController {
 
@@ -30,10 +30,13 @@ class ResumeController {
 
     private final ResumeService resumeService;
     private final ResumeDraftRenderer resumeDraftRenderer;
+    private final ResumeRenderer resumeRenderer;
 
-    ResumeController(ResumeService resumeService, ResumeDraftRenderer resumeDraftRenderer) {
+    ResumeController(
+            ResumeService resumeService, ResumeDraftRenderer resumeDraftRenderer, ResumeRenderer resumeRenderer) {
         this.resumeService = resumeService;
         this.resumeDraftRenderer = resumeDraftRenderer;
+        this.resumeRenderer = resumeRenderer;
     }
 
     @GetMapping("/api/v1/resumes")
@@ -61,6 +64,14 @@ class ResumeController {
                         new NoVariantResponse("no-variant", noVariant.problem()));
             case ResumeDocumentResult.Found found -> page(found.html());
         };
+    }
+
+    @GetMapping("/api/v1/templates/{name}/document")
+    ResponseEntity<Object> templateExample(@PathVariable String name) {
+        return resumeRenderer
+                .renderExample(name)
+                .map(example -> page(example.html()))
+                .orElseGet(() -> JsonErrors.response(HttpStatus.NOT_FOUND.value(), new FailureResponse("not-found")));
     }
 
     @GetMapping("/api/v1/resumes/{slug}/content")

@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
 import io.github.dshelemonchak.markupresume.resume.content.ResumeContent;
 import io.github.dshelemonchak.markupresume.resume.content.ResumeContentMapper;
 import io.github.dshelemonchak.markupresume.resume.content.Section;
+import io.github.dshelemonchak.markupresume.resume.content.Skills;
 import io.github.dshelemonchak.markupresume.template.TemplateLibrary;
 import io.github.dshelemonchak.markupresume.template.TemplateVariant;
 import java.io.IOException;
@@ -16,6 +17,8 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.Test;
 
 /** The documents built from each template's own example.json. */
@@ -37,6 +40,21 @@ class ResumeRendererTest {
         assertThat(html)
                 .contains(Files.readString(TEMPLATES.resolve("classic/template.css"))
                         .stripTrailing());
+    }
+
+    @Test
+    void rendersEveryTemplatesOwnExample() {
+        for (String template : templateLibrary.names()) {
+            assertThat(renderer.renderExample(template).orElseThrow().html())
+                    .contains("Alex Morgan")
+                    .contains("data-resume-lib=\"" + template + "@");
+        }
+    }
+
+    @Test
+    void rendersNoExampleForAnythingButATemplateName() {
+        assertThat(renderer.renderExample("modern")).isEmpty();
+        assertThat(renderer.renderExample("classic@1.0.0")).isEmpty();
     }
 
     @Test
@@ -65,6 +83,11 @@ class ResumeRendererTest {
                 .containsSubsequence("education", "languages", "experience");
         assertThat(order(render("classic", TemplateVariant.ATS)))
                 .containsSubsequence("skills", "experience", "projects", "education", "languages");
+
+        assertThat(order(render("formal", TemplateVariant.VISUAL)))
+                .containsSubsequence("summary", "skills", "education", "experience", "projects", "languages");
+        assertThat(order(render("formal", TemplateVariant.ATS)))
+                .containsSubsequence("summary", "skills", "experience", "projects", "education", "languages");
     }
 
     @Test
@@ -78,8 +101,127 @@ class ResumeRendererTest {
         assertThat(ats).contains("<h3>Frontend:</h3>");
     }
 
+    @Test
+    void rendersTheSectionsOfTheFormalExampleInTheOrderOfItsJson() throws IOException {
+        String example = Files.readString(TEMPLATES.resolve("formal/example.json"));
+        List<String> types = Pattern.compile("\"type\":\\s*\"(\\w+)\"")
+                .matcher(example)
+                .results()
+                .map(found -> found.group(1))
+                .toList();
+
+        assertThat(order(render("formal", TemplateVariant.VISUAL)).stream().filter(types::contains))
+                .containsExactlyElementsOf(types);
+    }
+
+    @Test
+    void addsOnlyColonsToTheSkillGroupTitlesInTheFormalAtsVersion() throws IOException {
+        String json = Files.readString(TEMPLATES.resolve("formal/example.json"));
+        List<String> headings = ResumeContentMapper.JSON.readValue(json, ResumeContent.class).sections().stream()
+                .filter(Skills.class::isInstance)
+                .flatMap(section -> ((Skills) section).items().stream())
+                .map(group -> group.heading())
+                .toList();
+
+        String text = Jsoup.parse(render("formal", TemplateVariant.ATS)).body().text();
+
+        assertThat(text).doesNotContain(",,", "::");
+        assertThat(headings).isNotEmpty().allSatisfy(heading -> assertThat(text).contains(heading + ":"));
+    }
+
+    @Test
+    void rendersNoDomainForABlankOneInTheFormalTemplate() {
+        for (String domain : List.of("", "   ")) {
+            String single = employer("March 2019", null, project("March 2019", null, domain));
+            String several = employer(
+                    "March 2019", null, project("May 2021", null, domain), project("March 2019", "April 2021", domain));
+            for (String type : List.of("experience", "projects")) {
+                for (String employer : List.of(single, several)) {
+                    assertThat(renderFormal(section(type, employer)).select(".resume-domain"))
+                            .as(type + " \"" + domain + "\"")
+                            .isEmpty();
+                }
+            }
+        }
+        for (String type : List.of("experience", "projects")) {
+            String filled = employer("March 2019", null, project("March 2019", null, "Retail"));
+
+            assertThat(renderFormal(section(type, filled))
+                            .select(".resume-domain")
+                            .text())
+                    .isEqualTo("Retail");
+        }
+    }
+
+    @Test
+    void printsASingleProjectsDatesInTheFormalTemplateOnlyWhenTheyDifferFromTheEmployers() {
+        for (String toDate : Arrays.asList(null, "April 2021")) {
+            String same = employer("March 2019", toDate, project("March 2019", toDate, null));
+            String different = employer("March 2019", toDate, project("May 2019", toDate, null));
+
+            assertThat(renderFormal(section("experience", same)).select(".resume-employer .resume-dates"))
+                    .as("same, to " + toDate)
+                    .hasSize(1);
+            assertThat(renderFormal(section("experience", different)).select(".resume-employer .resume-dates"))
+                    .as("different, to " + toDate)
+                    .hasSize(2);
+        }
+    }
+
+    @Test
+    void rendersSparseContentInTheFormalTemplate() {
+        String experience = section("experience", employer("March 2019", null, project("March 2019", null, null)));
+
+        Document bare = renderFormal(experience);
+        Document unlinked = renderFormal("[{\"kind\": \"LOCATION\", \"label\": \"Lisbon\"}]", experience);
+
+        assertThat(bare.select(".resume-headline, .resume-contact-list, .resume-domain"))
+                .isEmpty();
+        assertThat(bare.select(".resume-role").text()).isEqualTo("Engineer");
+        assertThat(unlinked.select(".resume-contact").text()).isEqualTo("Lisbon");
+        assertThat(unlinked.select(".resume-contact a")).isEmpty();
+    }
+
+    private Document renderFormal(String section) {
+        return renderFormal("[]", section);
+    }
+
+    private Document renderFormal(String contacts, String section) {
+        String json = """
+                {"title": "Sparse", "template": "formal",
+                 "person": {"name": "Alex Morgan", "headline": null, "contacts": %s},
+                 "sections": [%s]}
+                """.formatted(contacts, section);
+        return Jsoup.parse(renderJson(json, TemplateVariant.VISUAL));
+    }
+
+    private static String section(String type, String employer) {
+        return """
+                {"type": "%s", "title": "Work", "items": [%s]}
+                """.formatted(type, employer);
+    }
+
+    private static String employer(String fromDate, String toDate, String... projects) {
+        return """
+                {"name": "Northwind", "fromDate": %s, "toDate": %s, "projects": [%s]}
+                """.formatted(quoted(fromDate), quoted(toDate), String.join(",", projects));
+    }
+
+    private static String project(String fromDate, String toDate, String domain) {
+        return """
+                {"fromDate": %s, "toDate": %s, "role": "Engineer", "domain": %s, "achievements": []}
+                """.formatted(quoted(fromDate), quoted(toDate), quoted(domain));
+    }
+
+    private static String quoted(String value) {
+        return value == null ? "null" : "\"" + value + "\"";
+    }
+
     private String render(String template, TemplateVariant variant) throws IOException {
-        String json = Files.readString(TEMPLATES.resolve(template).resolve("example.json"));
+        return renderJson(Files.readString(TEMPLATES.resolve(template).resolve("example.json")), variant);
+    }
+
+    private String renderJson(String json, TemplateVariant variant) {
         ResumeContent content = ResumeContentMapper.JSON.readValue(json, ResumeContent.class);
         return renderer.render(content, variant).html();
     }

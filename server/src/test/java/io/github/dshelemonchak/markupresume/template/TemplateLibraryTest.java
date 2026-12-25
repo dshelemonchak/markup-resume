@@ -83,6 +83,11 @@ class TemplateLibraryTest {
     }
 
     @Test
+    void listsTheClassicAndFormalTemplates() {
+        assertThat(templates.names()).containsExactly("classic", "formal");
+    }
+
+    @Test
     void givesTheGuideOfTheLatestVersionForATemplatesName() {
         String ref = templates.refs().getFirst();
 
@@ -122,14 +127,14 @@ class TemplateLibraryTest {
     }
 
     @Test
-    void givesEveryTemplateAnAtsVersionThatIsItsOwnCssWithTheOneColumnStylesAfterIt() {
+    void givesEveryTemplateAnAtsVersionThatIsItsOwnCssWithItsAtsStylesAfterIt() throws IOException {
         for (String ref : templates.refs()) {
             String ats = templates.styles(ref, TemplateVariant.ATS).orElseThrow();
 
             assertThat(ats)
                     .as(ref)
                     .startsWith(templates.styles(ref, TemplateVariant.VISUAL).orElseThrow());
-            assertThat(ats).as(ref).contains(".resume-columns");
+            assertThat(ats).as(ref).endsWith(Files.readString(ATS.resolve(ref.split("@")[0] + ".css")));
         }
     }
 
@@ -154,6 +159,15 @@ class TemplateLibraryTest {
             long height = Math.round(width * 297.0 / 210);
             assertThat(rules).as(ref).contains(width + " × " + height + " px");
             assertThat(rules).as(ref).contains((width - 2 * margin) + " × " + (height - 2 * margin) + " px");
+        }
+    }
+
+    @Test
+    void positionsNoElementSinceThatMovesItsTextToTheEndOfThePdf() {
+        for (String ref : templates.refs()) {
+            assertThat(templates.styles(ref, TemplateVariant.ATS).orElseThrow())
+                    .as(ref)
+                    .doesNotContainPattern("(?<![\\w-])position:\\s*(relative|absolute|fixed|sticky)");
         }
     }
 
@@ -186,18 +200,18 @@ class TemplateLibraryTest {
     }
 
     @Test
-    void holdsInTheAssetFoldersTheFontsAndIconsTheClassicTemplateLoads() {
-        Matcher urls = Pattern.compile("url\\('/api/v1/(fonts|icons)/([\\w.-]+)'\\)")
-                .matcher(templates
-                        .styles("classic@1.0.0", TemplateVariant.VISUAL)
-                        .orElseThrow());
-        int found = 0;
-        while (urls.find()) {
-            found++;
-            Path dir = urls.group(1).equals("fonts") ? FONTS : ICONS;
-            assertThat(dir.resolve(urls.group(2))).exists();
+    void holdsInTheAssetFoldersTheFontsAndIconsEveryTemplateLoads() {
+        for (String ref : templates.refs()) {
+            Matcher urls = Pattern.compile("url\\('/api/v1/(fonts|icons)/([\\w.-]+)'\\)")
+                    .matcher(templates.styles(ref, TemplateVariant.VISUAL).orElseThrow());
+            int found = 0;
+            while (urls.find()) {
+                found++;
+                Path dir = urls.group(1).equals("fonts") ? FONTS : ICONS;
+                assertThat(dir.resolve(urls.group(2))).as(ref).exists();
+            }
+            assertThat(found).as(ref).isPositive();
         }
-        assertThat(found).isPositive();
     }
 
     private static String pixels(String css, String property) {

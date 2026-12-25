@@ -1,0 +1,21 @@
+.card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-height: 120px;
+  padding: 24px;
+  border: 1.5px dashed var(--mr-control-border);
+  border-radius: var(--mr-glass-radius);
+  text-align: center;
+}
+
+.title,
+.text {
+  margin: 0;
+}
+
+.text {
+  color: var(--bs-secondary-color);
+}
