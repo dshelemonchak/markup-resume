@@ -11,6 +11,7 @@
         @let name = 'contactsEditor.contact' | transloco: { name: contact.label.trim() || row.number };
         <mr-form-item
           [title]="contact.label"
+          [titleBelow]="true"
           [titleError]="errors.of(row.item.key, 'label')"
           [titleLabel]="'contactsEditor.label' | transloco"
           [placeholder]="'contactsEditor.labelPlaceholder' | transloco"

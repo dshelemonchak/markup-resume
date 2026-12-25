@@ -56,6 +56,11 @@ export class ResumeSaving {
     this.put(slug, { ...this.state(slug), problem: undefined });
   }
 
+  clear(): void {
+    this.resumeDrafts.clear();
+    this.states.set(new Map());
+  }
+
   confirm(slug: string, revision: number): void {
     if (!this.state(slug).saving) {
       this.put(slug, { savedAs: revision });
@@ -107,7 +112,9 @@ export class ResumeSaving {
   }
 
   private put(slug: string, state: SaveState): void {
-    this.states.update((states) => new Map(states).set(slug, state));
+    if (this.resumeDrafts.draft(slug)) {
+      this.states.update((states) => new Map(states).set(slug, state));
+    }
   }
 }
 

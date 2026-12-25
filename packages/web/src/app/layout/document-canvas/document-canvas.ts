@@ -54,6 +54,8 @@ const PINCH_MOVE_PX = 4;
 export class DocumentCanvas {
   /** URL of the CV document. App-provided, never user input. */
   readonly src = input.required<string>();
+  readonly html = input<string | null>(null);
+  readonly stale = input(false);
   readonly mode = input<PreviewMode>('visual');
   readonly zoom = model<ZoomSetting>('fit');
   /** Emitted whenever the measured pages, font or the applied scale change. */
@@ -66,6 +68,10 @@ export class DocumentCanvas {
 
   protected readonly pageWidth = PAGE.width;
   protected readonly safeSrc = computed(() => this.sanitizer.bypassSecurityTrustResourceUrl(this.src()));
+  protected readonly safeHtml = computed(() => {
+    const html = this.html();
+    return html === null ? null : this.sanitizer.bypassSecurityTrustHtml(html);
+  });
 
   private readonly available = signal({ width: 0, height: 0 });
   private readonly loaded = signal(false);

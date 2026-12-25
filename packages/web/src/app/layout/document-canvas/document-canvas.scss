@@ -16,6 +16,7 @@
   padding-top: var(--mr-canvas-inset-top, 24px);
   padding-bottom: var(--mr-canvas-inset-bottom, 24px);
   padding-left: var(--mr-canvas-inset-left, 0px);
+  padding-right: var(--mr-canvas-inset-right, 0px);
   // Thin, translucent scrollbar: it runs under the floating header's right edge.
   scrollbar-width: thin;
   scrollbar-color: var(--mr-scrollbar) transparent;
@@ -49,4 +50,23 @@
   height: 48px;
   background: linear-gradient(to top, var(--mr-overflow-color), transparent);
   pointer-events: none;
+}
+
+.notice {
+  position: absolute;
+  top: var(--mr-canvas-inset-top, 8px);
+  right: var(--mr-canvas-inset-right, 0px);
+  left: var(--mr-canvas-inset-left, 0px);
+  display: flex;
+  justify-content: center;
+  padding: 0 8px;
+  pointer-events: none;
+}
+
+.notice-text {
+  padding: 4px 12px;
+  border-radius: var(--mr-glass-radius-compact);
+  background: var(--mr-paper);
+  box-shadow: var(--mr-shadow-sheet);
+  color: var(--mr-danger-text);
 }

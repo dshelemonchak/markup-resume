@@ -1,19 +1,22 @@
 <label class="visually-hidden" [for]="id">{{ label() }}</label>
-<select
-  #field
-  class="form-control"
-  [id]="id"
-  [class.is-invalid]="error()"
-  [attr.aria-invalid]="error() ? true : null"
-  [attr.aria-describedby]="error() ? id + '-error ' + id + '-hint' : id + '-hint'"
-  (change)="value.set(field.value)"
->
-  @for (option of options(); track option.value) {
-    <option [value]="option.value" [selected]="option.value === value()">
-      {{ option.label }}
-    </option>
-  }
-</select>
+<div class="control">
+  <select
+    #field
+    class="form-control"
+    [id]="id"
+    [class.is-invalid]="error()"
+    [attr.aria-invalid]="error() ? true : null"
+    [attr.aria-describedby]="error() ? id + '-error ' + id + '-hint' : id + '-hint'"
+    (change)="value.set(field.value)"
+  >
+    @for (option of options(); track option.value) {
+      <option [value]="option.value" [selected]="option.value === value()">
+        {{ option.label }}
+      </option>
+    }
+  </select>
+  <i class="bi bi-chevron-down chevron" aria-hidden="true"></i>
+</div>
 @if (error(); as message) {
   <p class="error mr-text-small" [id]="id + '-error'">{{ message }}</p>
 }

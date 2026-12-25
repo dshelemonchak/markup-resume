@@ -178,4 +178,18 @@ describe('ResumeSaving', () => {
     expect(await result).toBe(10);
     expect(saving.state('cv')).toEqual({ savedAs: 10 });
   });
+
+  it('forgets drafts and states on sign-out, also for a save still on its way', async () => {
+    const { drafts, saving, result, request } = send();
+    saving.clear();
+    expect(drafts.draft('cv')).toBeUndefined();
+    expect(saving.state('cv')).toEqual({});
+    request.flush(
+      { error: 'revision-conflict', revision: 11, author: 'user' },
+      { status: 409, statusText: 'Conflict' },
+    );
+
+    expect(await result).toBeNull();
+    expect(saving.state('cv')).toEqual({});
+  });
 });

@@ -12,6 +12,7 @@
         [title]="'canvas.title' | transloco"
         sandbox="allow-same-origin"
         [src]="safeSrc()"
+        [attr.srcdoc]="safeHtml()"
         [style.width.px]="pageWidth"
         [style.height.px]="contentHeight()"
         [style.transform]="'scale(' + scale() + ')'"
@@ -23,5 +24,10 @@
         </div>
       }
     </div>
+  </div>
+  <div class="notice mr-text-small" role="status">
+    @if (stale()) {
+      <span class="notice-text">{{ 'canvas.stale' | transloco }}</span>
+    }
   </div>
 </div>

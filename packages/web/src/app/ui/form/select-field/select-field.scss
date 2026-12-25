@@ -1,9 +1,26 @@
 @use '../../../../styles/breakpoints' as *;
 
+.control {
+  position: relative;
+}
+
+.chevron {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  color: var(--mr-text-muted);
+  font-size: var(--mr-font-size-small);
+  line-height: 1;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
 select {
-  appearance: auto;
+  appearance: none;
   width: 100%;
   min-height: 44px;
+  padding-right: 32px;
+  text-overflow: ellipsis;
   border-color: var(--mr-control-border);
   background-color: var(--mr-input-bg);
   box-shadow: var(--mr-shadow-input);

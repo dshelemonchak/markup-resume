@@ -7,6 +7,8 @@ import type { ResumeListItemDto } from '../../api/resume-api';
 import { sessionExpiryInterceptor } from '../../api/session-expiry';
 import { ConnectClaude } from '../../layout/connect-claude/connect-claude';
 import { Landing } from '../landing/landing';
+import { RESUME_CONTENT_FIXTURE } from '../../layout/resume-content/resume-content.fixture';
+import { ResumeDrafts } from '../../layout/resume-draft/resume-draft';
 import { Workspace } from './workspace';
 
 class FakeEventSource {
@@ -159,6 +161,103 @@ describe('Workspace', () => {
     } finally {
       log.mockRestore();
     }
+  });
+
+  it('shows the CV panel only while a CV is shown', async () => {
+    const { root } = await render();
+    expect(root.querySelector('mr-resume-panel aside')).not.toBeNull();
+    expect(root.querySelector('.workspace')!.classList).toContain('with-panel');
+  });
+
+  it('has no CV panel while there is no CV', async () => {
+    const { root } = await render([]);
+    expect(root.querySelector('mr-resume-panel')).toBeNull();
+    expect(root.querySelector('.workspace')!.classList).not.toContain('with-panel');
+  });
+
+  it('asks before opening another CV while the current one has unsaved edits', async () => {
+    Object.assign(HTMLDialogElement.prototype, {
+      showModal(this: HTMLDialogElement) {
+        this.open = true;
+      },
+      close(this: HTMLDialogElement) {
+        this.open = false;
+      },
+    });
+    const { fixture, root, frameSrc } = await render();
+    const drafts = TestBed.inject(ResumeDrafts);
+    drafts.open('first', RESUME_CONTENT_FIXTURE, 1);
+    drafts.set('first', { ...drafts.draft('first')!, title: 'Mine' });
+    const openSecond = async () => {
+      root.querySelectorAll<HTMLButtonElement>('mr-sidebar-item .item-main button')[1]!.click();
+      await fixture.whenStable();
+    };
+
+    await openSecond();
+    expect(root.querySelector<HTMLDialogElement>('mr-unsaved-edits dialog')!.open).toBe(true);
+    expect(frameSrc()).toContain('/resumes/first/');
+
+    root.querySelector<HTMLButtonElement>('mr-unsaved-edits .discard button')!.click();
+    await fixture.whenStable();
+    expect(frameSrc()).toContain('/resumes/second/');
+  });
+
+  it('opens the editor from the header, which says that the server has a newer revision', async () => {
+    Object.assign(HTMLDialogElement.prototype, {
+      showModal(this: HTMLDialogElement) {
+        this.open = true;
+      },
+      close(this: HTMLDialogElement) {
+        this.open = false;
+        this.dispatchEvent(new Event('close'));
+      },
+    });
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    const { fixture, http, root } = await render();
+    const drafts = TestBed.inject(ResumeDrafts);
+    drafts.open('first', RESUME_CONTENT_FIXTURE, 1);
+    drafts.set('first', { ...drafts.draft('first')!, title: 'Mine' });
+    FakeEventSource.last!.emit('resume-changed');
+    TestBed.tick();
+    http.expectOne('/api/v1/resumes').flush([{ ...CVS[0]!, revision: 2 }, CVS[1]!]);
+    await fixture.whenStable();
+    const edit = root.querySelector<HTMLButtonElement>('mr-document-header .edit button')!;
+    expect(edit.textContent).toContain('changed on the server');
+
+    edit.click();
+    TestBed.tick();
+    expect(root.querySelector<HTMLDialogElement>('mr-resume-panel dialog')!.open).toBe(true);
+    expect(root.querySelector('mr-resume-editor')).not.toBeNull();
+
+    root.querySelector<HTMLButtonElement>('mr-resume-panel .close button')!.click();
+    TestBed.tick();
+    expect(edit.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('previews the unsaved draft, and the saved document again after the edits are dropped', async () => {
+    const { fixture, http, root, frameSrc } = await render();
+    const drafts = TestBed.inject(ResumeDrafts);
+    const frame = root.querySelector('mr-document-canvas iframe')!;
+    const showing = () => root.querySelector('.showing')?.textContent?.replace(/\s+/g, ' ').trim();
+    drafts.open('first', RESUME_CONTENT_FIXTURE, 1);
+    vi.useFakeTimers();
+    try {
+      drafts.set('first', { ...drafts.draft('first')!, title: 'Mine' });
+      TestBed.tick();
+      vi.advanceTimersByTime(500);
+    } finally {
+      vi.useRealTimers();
+    }
+    http.expectOne('/api/v1/resumes/render').flush('<p>Mine</p>');
+    await fixture.whenStable();
+    expect(frame.getAttribute('srcdoc')).toBe('<p>Mine</p>');
+    expect(showing()).toBe('Showing first@1 · unsaved edits');
+
+    drafts.discard('first');
+    await fixture.whenStable();
+    expect(frame.hasAttribute('srcdoc')).toBe(false);
+    expect(frameSrc()).toBe('/api/v1/resumes/first/document?v=0');
+    expect(showing()).toBe('Showing first.html');
   });
 
   it('shows one pane at a time on a phone: the list, then the CV opened from it, then the list again', async () => {
@@ -474,5 +573,92 @@ describe('Workspace', () => {
     expect(click).toHaveBeenCalledOnce();
     expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe('First – CV.pdf');
     vi.restoreAllMocks();
+  });
+
+  it('asks what to export while the CV has unsaved edits', async () => {
+    Object.assign(HTMLDialogElement.prototype, {
+      showModal(this: HTMLDialogElement) {
+        this.open = true;
+      },
+      close(this: HTMLDialogElement) {
+        this.open = false;
+      },
+    });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    Object.assign(URL, { createObjectURL: () => 'blob:pdf', revokeObjectURL: () => {} });
+    const { fixture, http, root } = await render();
+    const drafts = TestBed.inject(ResumeDrafts);
+    drafts.open('first', RESUME_CONTENT_FIXTURE, 1);
+    drafts.set('first', { ...drafts.draft('first')!, title: 'Mine' });
+
+    root.querySelector<HTMLButtonElement>('mr-document-header .export button')!.click();
+
+    expect(root.querySelector<HTMLDialogElement>('mr-unsaved-edits dialog')!.open).toBe(true);
+    http.expectNone('/api/v1/resumes/first/pdf');
+    await fixture.whenStable();
+
+    root.querySelector<HTMLButtonElement>('mr-unsaved-edits .export-saved button')!.click();
+
+    const refused = new Blob([JSON.stringify({ problems: [{ code: 'font-type3', font: 'Shapes' }] })]);
+    http.expectOne('/api/v1/resumes/first%401/pdf').flush(refused, { status: 422, statusText: '422' });
+    await fixture.whenStable();
+    expect(drafts.dirty('first')).toBe(true);
+    [...root.querySelectorAll<HTMLButtonElement>('mr-export-report button')]
+      .find((button) => button.textContent.includes('Download anyway'))!
+      .click();
+    http.expectOne('/api/v1/resumes/first%401/pdf?force=1').flush(new Blob(['%PDF-']));
+    await fixture.whenStable();
+    expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe('first.pdf');
+    vi.restoreAllMocks();
+  });
+
+  it('keeps the selected CV through a new workspace and a list that came back empty', async () => {
+    const first = await render();
+    first.root.querySelectorAll<HTMLButtonElement>('mr-sidebar-item .item-main button')[1]!.click();
+    await first.fixture.whenStable();
+    first.fixture.destroy();
+
+    const fixture = TestBed.createComponent(Workspace);
+    const root = fixture.nativeElement as HTMLElement;
+    const selected = () => root.querySelector('[aria-current="true"] .title')?.textContent;
+    await fixture.whenStable();
+    expect(selected()).toBe('Second');
+
+    for (const list of [[], CVS]) {
+      FakeEventSource.last!.emit('resume-changed');
+      TestBed.tick();
+      TestBed.inject(HttpTestingController).expectOne('/api/v1/resumes').flush(list);
+      await fixture.whenStable();
+    }
+    expect(selected()).toBe('Second');
+  });
+
+  it('asks before signing out with unsaved edits, and drops them once confirmed', async () => {
+    Object.assign(HTMLDialogElement.prototype, {
+      showModal(this: HTMLDialogElement) {
+        this.open = true;
+      },
+      close(this: HTMLDialogElement) {
+        this.open = false;
+      },
+    });
+    const { fixture, http, root } = await render();
+    const drafts = TestBed.inject(ResumeDrafts);
+    drafts.open('first', RESUME_CONTENT_FIXTURE, 1);
+    drafts.set('first', { ...drafts.draft('first')!, title: 'Mine' });
+
+    root.querySelector<HTMLButtonElement>('mr-sidebar .sign-out')!.click();
+    http.expectNone('/auth/logout');
+    expect(root.querySelector<HTMLDialogElement>('mr-sign-out-warning dialog')!.open).toBe(true);
+
+    root.querySelector<HTMLButtonElement>('mr-sign-out-warning .discard button')!.click();
+    http
+      .expectOne({ method: 'POST', url: '/auth/logout' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await Promise.resolve();
+    TestBed.tick();
+    http.expectOne('/api/v1/user').flush(null, UNAUTHORIZED);
+    await fixture.whenStable();
+    expect(drafts.anyDirty()).toBe(false);
   });
 });

@@ -31,6 +31,31 @@ describe('DocumentCanvas', () => {
     expect(frame.getAttribute('src')).toBe('/api/v1/resumes/sample/document');
   });
 
+  it('shows the draft as srcdoc with the same sandbox, and the document again once it is gone', async () => {
+    const { fixture, root } = await render();
+    const frame = root.querySelector('iframe')!;
+    expect(frame.hasAttribute('srcdoc')).toBe(false);
+
+    fixture.componentRef.setInput('html', '<!doctype html><style>p{color:red}</style><p>Draft</p>');
+    await fixture.whenStable();
+    expect(frame.getAttribute('srcdoc')).toBe('<!doctype html><style>p{color:red}</style><p>Draft</p>');
+    expect(frame.getAttribute('sandbox')).toBe('allow-same-origin');
+
+    fixture.componentRef.setInput('html', null);
+    await fixture.whenStable();
+    expect(frame.hasAttribute('srcdoc')).toBe(false);
+    expect(frame.getAttribute('src')).toBe('/api/v1/resumes/sample/document');
+  });
+
+  it('says so while the preview is out of date', async () => {
+    const { fixture, root } = await render();
+    const notice = root.querySelector('.notice[role="status"]');
+    expect(notice?.textContent?.trim()).toBe('');
+    fixture.componentRef.setInput('stale', true);
+    await fixture.whenStable();
+    expect(notice?.textContent).toContain('may be out of date');
+  });
+
   it('applies the zoom setting as the scale and reports it', async () => {
     const { fixture, root } = await render();
     const reported: DocumentInfo[] = [];

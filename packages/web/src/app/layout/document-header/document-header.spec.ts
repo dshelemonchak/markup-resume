@@ -35,6 +35,15 @@ describe('DocumentHeader', () => {
     expect(root.querySelector('mr-glass-panel header')).not.toBeNull();
   });
 
+  it('says the preview shows unsaved edits of a revision', async () => {
+    const { fixture, root } = await render(CV);
+    fixture.componentRef.setInput('draftOf', 9);
+    await fixture.whenStable();
+    expect(root.querySelector('.showing')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Showing senior-angular@9 · unsaved edits',
+    );
+  });
+
   it('shows a placeholder when no CV is selected', async () => {
     const { root } = await render(null);
     expect(root.querySelector('h1')?.textContent?.trim()).toBe('No CV selected');
@@ -80,5 +89,26 @@ describe('DocumentHeader', () => {
     fixture.componentInstance.back.subscribe(() => back++);
     root.querySelector<HTMLButtonElement>('.phone-title button[aria-label="All CVs"]')!.click();
     expect(back).toBe(1);
+  });
+
+  it('offers to edit, marked while there are unsaved edits or a conflict', async () => {
+    const { fixture, root } = await render(CV);
+    let opened = 0;
+    fixture.componentInstance.edit.subscribe(() => opened++);
+    const button = () => root.querySelector<HTMLButtonElement>('.edit button')!;
+    button().click();
+    expect(opened).toBe(1);
+    expect(button().textContent?.trim()).toBe('Edit');
+
+    fixture.componentRef.setInput('draftState', 'unsaved');
+    await fixture.whenStable();
+    expect(button().textContent).toContain('unsaved changes');
+
+    fixture.componentRef.setInput('draftState', 'conflict');
+    await fixture.whenStable();
+    expect(button().textContent).toContain('changed on the server');
+    expect(root.querySelector('[role="status"].conflict-status')?.textContent).toContain(
+      'changed on the server',
+    );
   });
 });

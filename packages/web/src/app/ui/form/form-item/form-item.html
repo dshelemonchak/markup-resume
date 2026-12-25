@@ -20,14 +20,8 @@
       </mr-button>
     }
     <ng-content select="[mrItemLead]" />
-    @if (open()) {
-      <mr-text-field
-        class="title-field"
-        [label]="titleLabel()"
-        [placeholder]="placeholder()"
-        [error]="titleError()"
-        [(value)]="title"
-      />
+    @if (open() && !titleBelow()) {
+      <ng-container [ngTemplateOutlet]="titleField" />
     }
     <div class="actions">
       <mr-button
@@ -49,6 +43,18 @@
     </div>
   </div>
   <div class="body" [hidden]="!open()">
+    @if (titleBelow()) {
+      <ng-container [ngTemplateOutlet]="titleField" />
+    }
     <ng-content />
   </div>
 </div>
+<ng-template #titleField>
+  <mr-text-field
+    class="title-field"
+    [label]="titleLabel()"
+    [placeholder]="placeholder()"
+    [error]="titleError()"
+    [(value)]="title"
+  />
+</ng-template>

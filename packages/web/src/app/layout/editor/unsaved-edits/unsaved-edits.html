@@ -1,0 +1,77 @@
+<mr-dialog
+  [heading]="
+    pending()?.openNext === null ? ('exportEdits.title' | transloco) : ('leaveEdits.title' | transloco)
+  "
+>
+  @if (pending(); as pending) {
+    @let revisions = resumeDrafts.revisions(pending.slug);
+    @if (revisions) {
+      @let conflict = resumeSaving.conflictingRevision(pending.slug);
+      @let newest = conflict ?? revisions.seen;
+      @let next = newest + 1;
+      @let state = resumeSaving.state(pending.slug);
+      @let exporting = pending.openNext === null;
+      @let resume = pending.slug + '@' + revisions.basedOn;
+      <p class="text">
+        {{
+          exporting
+            ? ('exportEdits.text' | transloco: { resume, revision: next, saved: newest })
+            : ('leaveEdits.text' | transloco: { resume, revision: next })
+        }}
+      </p>
+      @if (conflict !== null) {
+        <p class="text" role="alert">
+          {{
+            exporting
+              ? ('exportEdits.conflict' | transloco: { revision: conflict })
+              : ('leaveEdits.conflict' | transloco: { revision: conflict })
+          }}
+        </p>
+      }
+      @if (state.problem; as problem) {
+        <mr-save-problem [problem]="problem" [revision]="next" />
+      }
+      <div class="actions">
+        @if (exporting) {
+          <mr-button
+            class="export-saved"
+            variant="ghost"
+            [disabled]="state.saving === true"
+            (click)="exportRevision(pending.slug, newest)"
+          >
+            {{ 'exportEdits.saved' | transloco: { revision: newest } }}
+          </mr-button>
+        } @else {
+          <mr-button
+            class="discard"
+            variant="ghost"
+            [disabled]="state.saving === true"
+            (click)="discard(pending)"
+          >
+            {{ 'leaveEdits.discard' | transloco }}
+          </mr-button>
+        }
+        <mr-button class="stay" [disabled]="exporting && state.saving === true" (click)="keep(pending)">
+          {{ 'leaveEdits.keep' | transloco }}
+        </mr-button>
+        <mr-button
+          class="save"
+          variant="primary"
+          [disabled]="state.saving === true || conflict !== null"
+          (click)="save(pending)"
+        >
+          @if (state.saving) {
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            {{ 'resumeEditor.saving' | transloco }}
+          } @else {
+            {{
+              exporting
+                ? ('exportEdits.save' | transloco)
+                : ('resumeEditor.save' | transloco: { revision: next })
+            }}
+          }
+        </mr-button>
+      </div>
+    }
+  }
+</mr-dialog>

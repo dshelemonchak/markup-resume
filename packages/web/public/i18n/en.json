@@ -194,10 +194,18 @@
       "ask": "Already connected? Ask Claude:"
     }
   },
+  "resumePanel": {
+    "title": "Edit CV",
+    "close": "Close editing"
+  },
   "header": {
+    "edit": "Edit",
+    "unsaved": "unsaved changes",
+    "conflict": "The CV changed on the server while you have unsaved edits",
     "noCv": "No CV selected",
     "back": "All CVs",
     "showing": "Showing",
+    "unsavedEdits": "unsaved edits",
     "export": "Export PDF",
     "exporting": "Exporting…",
     "status": {
@@ -232,7 +240,8 @@
   },
   "canvas": {
     "title": "CV preview",
-    "overflow": "The CV is longer than one page"
+    "overflow": "The CV is longer than one page",
+    "stale": "The preview could not be updated and may be out of date."
   },
   "dialog": {
     "close": "Close"
@@ -450,6 +459,26 @@
     "other": "@{{ revision }} was saved while you edited.",
     "reload": "Reload @{{ revision }}",
     "keep": "Keep editing"
+  },
+  "exportEdits": {
+    "title": "Export with unsaved edits?",
+    "text": "Your edits to {{ resume }} are not saved. Save them as @{{ revision }} and export that, or export @{{ saved }} as it is and keep your edits.",
+    "conflict": "@{{ revision }} was saved while you were editing. Keep editing to choose what to do, or export @{{ revision }} as it is.",
+    "save": "Save and export",
+    "saved": "Export saved @{{ revision }}"
+  },
+  "leaveEdits": {
+    "title": "Unsaved changes",
+    "text": "Your edits to {{ resume }} are not saved. Save them as @{{ revision }}, discard them, or keep editing.",
+    "conflict": "@{{ revision }} was saved while you were editing. Keep editing to choose what to do.",
+    "discard": "Discard edits",
+    "keep": "Keep editing"
+  },
+  "signOutWarning": {
+    "title": "Sign out?",
+    "text": "You have unsaved edits. Signing out discards them.",
+    "keep": "Keep editing",
+    "discard": "Discard edits and sign out"
   },
   "fieldError": {
     "required": "{{ field }} is required",
