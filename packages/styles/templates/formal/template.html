@@ -73,7 +73,7 @@
                     <h4 class="resume-role" th:text="${project.role()}">Role</h4>
                     <p
                       class="resume-domain"
-                      th:if="${project.domain() != null}"
+                      th:unless="${#strings.isEmpty(#strings.trim(project.domain()))}"
                       th:text="${project.domain()}"
                     >
                       Domain
@@ -113,7 +113,7 @@
                     <h4 class="resume-role" th:text="${project.role()}">Role</h4>
                     <p
                       class="resume-domain"
-                      th:if="${project.domain() != null}"
+                      th:unless="${#strings.isEmpty(#strings.trim(project.domain()))}"
                       th:text="${project.domain()}"
                     >
                       Domain

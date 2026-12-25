@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, type ElementRef, input, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  type ElementRef,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Button } from '../button/button';
 
@@ -15,6 +23,9 @@ import { Button } from '../button/button';
 })
 export class CopyBlock {
   readonly text = input.required<string>();
+  readonly context = input<string>();
+
+  protected readonly suffix = computed(() => (this.context() ? `: ${this.context()}` : ''));
 
   private readonly code = viewChild.required<ElementRef<HTMLElement>>('code');
 

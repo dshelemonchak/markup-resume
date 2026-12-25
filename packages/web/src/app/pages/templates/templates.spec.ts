@@ -33,17 +33,32 @@ describe('Templates', () => {
     expect(root.textContent).toContain('pick the template in the CV editor');
   });
 
-  it('says the templates failed to load, and Retry asks again', async () => {
+  it('says the templates failed to load, and shows the loading line while Retry asks again', async () => {
     const { fixture, http, root } = render();
-    http.expectOne('/api/v1/templates').flush('boom', { status: 500, statusText: 'Server Error' });
+    const fail = () =>
+      http.expectOne('/api/v1/templates').flush('boom', { status: 500, statusText: 'Server Error' });
+    const retry = () => {
+      root.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
+      TestBed.tick();
+      fixture.detectChanges();
+      expect(root.querySelector('[role="alert"]')).toBeNull();
+      expect(root.querySelector('[role="status"]')?.textContent).toContain('Loading templates');
+    };
+    fail();
     await fixture.whenStable();
     expect(root.querySelector('[role="alert"]')?.textContent).toContain('Could not load the templates.');
 
-    root.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
-    TestBed.tick();
+    retry();
+    fail();
+    await fixture.whenStable();
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain('Could not load the templates.');
+    expect(root.querySelector('.state[role="status"]')).toBeNull();
+
+    retry();
     http.expectOne('/api/v1/templates').flush([{ name: 'classic' }]);
     await fixture.whenStable();
     expect(root.querySelector('[role="alert"]')).toBeNull();
+    expect(root.querySelector('.state[role="status"]')).toBeNull();
     expect(root.querySelectorAll('mr-template-card').length).toBe(1);
   });
 

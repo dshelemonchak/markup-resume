@@ -13,7 +13,10 @@
     } @else {
       <h2 class="name mr-text-card-title">{{ template().name }}</h2>
     }
-    <mr-copy-block [text]="'templates.prompt' | transloco: { name: template().name }" />
+    <mr-copy-block
+      [text]="'templates.prompt' | transloco: { name: template().name }"
+      [context]="template().name"
+    />
     <a class="open btn btn-outline-secondary" [href]="url()" target="_blank" rel="noopener">
       {{ 'templates.open' | transloco }}<span class="visually-hidden">: {{ template().name }}</span>
     </a>

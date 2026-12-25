@@ -4,14 +4,14 @@
     @switch (state()) {
       @case ('copied') {
         <i class="bi bi-check-lg" aria-hidden="true"></i>
-        {{ 'copyBlock.copied' | transloco }}
+        {{ 'copyBlock.copied' | transloco }}<span class="visually-hidden">{{ suffix() }}</span>
       }
       @case ('selected') {
-        {{ 'copyBlock.pressToCopy' | transloco }}
+        {{ 'copyBlock.pressToCopy' | transloco }}<span class="visually-hidden">{{ suffix() }}</span>
       }
       @default {
         <i class="bi bi-copy" aria-hidden="true"></i>
-        {{ 'copyBlock.copy' | transloco }}
+        {{ 'copyBlock.copy' | transloco }}<span class="visually-hidden">{{ suffix() }}</span>
       }
     }
   </mr-button>

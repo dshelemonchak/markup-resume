@@ -59,6 +59,17 @@ describe('TemplateCard', () => {
     expect(root.textContent).not.toContain('templates.');
   });
 
+  it('names each Copy button after its template', async () => {
+    const formal = await render('formal');
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const other = await render();
+    const name = (root: HTMLElement) =>
+      root.querySelector('mr-copy-block button')!.textContent?.replace(/\s+/g, ' ').trim();
+    expect(name(formal.root)).toBe('Copy: formal');
+    expect(name(other.root)).toBe('Copy: dev classic');
+  });
+
   it('gives the prompt that names the template', async () => {
     const { root } = await render();
     expect(root.querySelector('pre')!.textContent).toBe('Create a CV for me on the dev classic template.');
