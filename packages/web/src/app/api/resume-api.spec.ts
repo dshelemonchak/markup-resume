@@ -9,6 +9,12 @@ describe('ResumeApi', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
   });
 
+  it('encodes the name in the URL of a template document', () => {
+    expect(TestBed.inject(ResumeApi).templateDocumentUrl('a b/c')).toBe(
+      '/api/v1/templates/a%20b%2Fc/document',
+    );
+  });
+
   it('loads the content of the slug again on a change, and the templates', () => {
     const api = TestBed.inject(ResumeApi);
     const http = TestBed.inject(HttpTestingController);

@@ -1,0 +1,21 @@
+<article class="card">
+  <div class="preview">
+    <div class="sheet" inert>
+      <mr-document-canvas class="canvas" [src]="url()" />
+    </div>
+  </div>
+  <div class="body">
+    @if (described()) {
+      <h2 class="name mr-text-card-title">{{ 'templates.' + template().name + '.title' | transloco }}</h2>
+      <p class="description mr-text-body">
+        {{ 'templates.' + template().name + '.description' | transloco }}
+      </p>
+    } @else {
+      <h2 class="name mr-text-card-title">{{ template().name }}</h2>
+    }
+    <mr-copy-block [text]="'templates.prompt' | transloco: { name: template().name }" />
+    <a class="open btn btn-outline-secondary" [href]="url()" target="_blank" rel="noopener">
+      {{ 'templates.open' | transloco }}<span class="visually-hidden">: {{ template().name }}</span>
+    </a>
+  </div>
+</article>
