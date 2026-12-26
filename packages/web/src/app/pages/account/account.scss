@@ -1,0 +1,44 @@
+@use '../../../styles/breakpoints' as *;
+
+.page {
+  height: calc(100% + 2 * var(--mr-gap));
+  margin: calc(-1 * var(--mr-gap));
+  overflow-y: auto;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 32px 16px 48px;
+}
+
+.title {
+  margin: 0;
+}
+
+.heading {
+  margin: 0 0 8px;
+}
+
+.status {
+  margin: 8px 0 0;
+  color: var(--bs-secondary-color);
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 40px 20px;
+  color: var(--bs-secondary-color);
+  text-align: center;
+}
+
+@include media-breakpoint-up(md) {
+  .setting {
+    max-width: 360px;
+  }
+}

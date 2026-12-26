@@ -4,7 +4,7 @@ import { GlassPanel } from '../../ui/glass-panel/glass-panel';
 import { SECTION_PICTURES, type Section } from '../in-development-section';
 
 /**
- * t(nav.masterFile, nav.account, inDevelopment.masterFile, inDevelopment.account)
+ * t(nav.masterFile, inDevelopment.masterFile)
  */
 
 /**

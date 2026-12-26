@@ -155,7 +155,7 @@ accent underline and `aria-current="page"`.
 | `/applications` | Applications | tracker table linked to the exact revision sent, cover letter, status                                               |
 | `/master-file`  | Master file  | optional free-text file with the whole experience, used when Claude writes a CV                                     |
 | `/templates`    | Templates    | a card per template: its rendered example as wide as the card, a description, the prompt for Claude, "Open example" |
-| `/account`      | Account      | name, sign-in method, numbers, Claude connections, sign out                                                         |
+| `/account`      | Account      | the default template; later the name, sign-in method, numbers, Claude connections, sign out                         |
 
 The CV editor's right panel holds the vacancy fields (link, company, position, location, status) and "Mark as
 applied with @N". Both sidebars are resizable (`role="separator"`).

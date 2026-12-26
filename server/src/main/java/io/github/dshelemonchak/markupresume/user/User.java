@@ -1,5 +1,6 @@
 package io.github.dshelemonchak.markupresume.user;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
@@ -16,6 +17,9 @@ public class User {
     private String name;
 
     private String email;
+
+    @Column(name = "default_template", insertable = false)
+    private String defaultTemplate;
 
     protected User() {}
 
@@ -35,5 +39,13 @@ public class User {
 
     public String getName() {
         return name;
+    }
+
+    public String getDefaultTemplate() {
+        return defaultTemplate;
+    }
+
+    public void setDefaultTemplate(String defaultTemplate) {
+        this.defaultTemplate = defaultTemplate;
     }
 }

@@ -1,5 +1,6 @@
 package io.github.dshelemonchak.markupresume.user;
 
+import io.github.dshelemonchak.markupresume.template.TemplateLibrary;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,16 +15,19 @@ public class UserService {
     private final UserRepository userRepository;
     private final UserIdentityRepository userIdentityRepository;
     private final TransactionTemplate transactions;
+    private final TemplateLibrary templateLibrary;
     private final long maxUsers;
 
     UserService(
             UserRepository userRepository,
             UserIdentityRepository userIdentityRepository,
             TransactionTemplate transactions,
+            TemplateLibrary templateLibrary,
             @Value("${markup.max-users}") long maxUsers) {
         this.userRepository = userRepository;
         this.userIdentityRepository = userIdentityRepository;
         this.transactions = transactions;
+        this.templateLibrary = templateLibrary;
         this.maxUsers = maxUsers;
     }
 
@@ -56,6 +60,19 @@ public class UserService {
 
     public Optional<CurrentUser> findById(UUID id) {
         return userRepository.findById(id).map(CurrentUser::of);
+    }
+
+    public String defaultTemplate(UUID userId) {
+        return userRepository.findById(userId).orElseThrow().getDefaultTemplate();
+    }
+
+    public boolean changeDefaultTemplate(UUID userId, String template) {
+        if (!templateLibrary.names().contains(template)) {
+            return false;
+        }
+        transactions.executeWithoutResult(
+                status -> userRepository.findById(userId).orElseThrow().setDefaultTemplate(template));
+        return true;
     }
 
     private User create(GitHubAccount account) {

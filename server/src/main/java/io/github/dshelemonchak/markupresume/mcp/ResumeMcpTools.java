@@ -16,6 +16,7 @@ import io.github.dshelemonchak.markupresume.template.TemplateGuide;
 import io.github.dshelemonchak.markupresume.template.TemplateLibrary;
 import io.github.dshelemonchak.markupresume.time.WireTime;
 import io.github.dshelemonchak.markupresume.user.CurrentUser;
+import io.github.dshelemonchak.markupresume.user.UserService;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import java.util.List;
 import java.util.Optional;
@@ -47,10 +48,12 @@ public class ResumeMcpTools {
 
     private final ResumeService resumeService;
     private final TemplateLibrary templateLibrary;
+    private final UserService userService;
 
-    ResumeMcpTools(ResumeService resumeService, TemplateLibrary templateLibrary) {
+    ResumeMcpTools(ResumeService resumeService, TemplateLibrary templateLibrary, UserService userService) {
         this.resumeService = resumeService;
         this.templateLibrary = templateLibrary;
+        this.userService = userService;
     }
 
     @McpTool(
@@ -198,14 +201,18 @@ public class ResumeMcpTools {
             description = "Returns a CV template's rules: the JSON content shape,"
                     + " the rules for the text, the page limits (page size, block heights, and what to cut when the CV"
                     + " is too long) and a complete example of the content. Call it before create_resume or"
-                    + " write_resume, for the template the CV names in its template field (or the one you will use for"
-                    + " a new CV).",
+                    + " write_resume, for the template the CV names in its template field.",
             annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
     public CallToolResult readTemplate(
             @McpToolParam(
-                            description = "The template the CV names in its template field, or for a new CV one of"
-                                    + " the templates the server instructions list.")
+                            description = "The template the CV names in its template field. For a new CV: the one the"
+                                    + " user named, or else the template of the CV it is based on. Leave it out when"
+                                    + " there is neither: you get the rules of the user's default template.",
+                            required = false)
                     String template) {
+        if (template == null || template.isBlank()) {
+            template = userService.defaultTemplate(caller().id());
+        }
         Optional<TemplateGuide> guide = templateLibrary.guide(template);
         if (guide.isEmpty()) {
             return failure("There is no template \"" + template + "\". Templates: "

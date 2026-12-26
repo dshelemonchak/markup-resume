@@ -33,7 +33,10 @@ export const routes: Routes = [
         path: 'templates',
         loadComponent: () => import('./pages/templates/templates').then((m) => m.Templates),
       },
-      inDevelopment('account', 'account'),
+      {
+        path: 'account',
+        loadComponent: () => import('./pages/account/account').then((m) => m.Account),
+      },
       {
         path: 'dev-playground',
         loadComponent: () => import('./pages/playground/playground').then((m) => m.Playground),

@@ -97,10 +97,18 @@
       "text": "Coming soon. Each new template ships with its own rules for Claude and an example CV."
     }
   },
+  "account": {
+    "defaultTemplate": "Default template",
+    "defaultTemplateHint": "Claude uses it for a new CV when you name no template and it is not based on another CV.",
+    "saved": "Saved",
+    "saveFailed": "Could not save the default template.",
+    "loading": "Loading your settings…",
+    "failed": "Could not load your settings.",
+    "retry": "Retry"
+  },
   "inDevelopment": {
     "status": "In development",
-    "masterFile": "Everything you have done, in your own words and at any length. Claude picks from it for each CV.",
-    "account": "Your sign-in methods, the Claude apps you connected, and numbers on your CVs and applications."
+    "masterFile": "Everything you have done, in your own words and at any length. Claude picks from it for each CV."
   },
   "landing": {
     "source": "Source on GitHub",
@@ -310,7 +318,7 @@
       "signIn": "Then run <code>/mcp</code> in Claude Code and sign in with GitHub."
     },
     "ask": "Then ask Claude:",
-    "prompt": "Create a CV for me on the classic template."
+    "prompt": "Create a CV for me."
   },
   "sheet": {
     "expand": "Expand to full screen",
