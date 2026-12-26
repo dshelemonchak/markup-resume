@@ -1,0 +1,36 @@
+<main class="page" aria-labelledby="account-title">
+  <div class="content">
+    <h1 id="account-title" class="title mr-text-page-title">{{ 'nav.account' | transloco }}</h1>
+
+    @if (loadFailed()) {
+      <div class="state mr-text-body" role="alert">
+        <span>{{ 'account.failed' | transloco }}</span>
+        <mr-button (click)="retry()">{{ 'account.retry' | transloco }}</mr-button>
+      </div>
+    } @else if (settings.hasValue() && templates.hasValue()) {
+      <section class="setting" aria-labelledby="account-template-title">
+        <h2 id="account-template-title" class="heading mr-text-card-title">
+          {{ 'account.defaultTemplate' | transloco }}
+        </h2>
+        <mr-select-field
+          [label]="'account.defaultTemplate' | transloco"
+          [options]="options()"
+          [value]="shown()"
+          [error]="outcome() === 'failed' ? ('account.saveFailed' | transloco) : null"
+          (valueChange)="choose($event)"
+        >
+          {{ 'account.defaultTemplateHint' | transloco }}
+        </mr-select-field>
+        <p class="status mr-text-small" role="status">
+          @if (outcome() === 'saved') {
+            {{ 'account.saved' | transloco }}
+          } @else if (outcome() === 'failed') {
+            <span class="visually-hidden">{{ 'account.saveFailed' | transloco }}</span>
+          }
+        </p>
+      </section>
+    } @else {
+      <p class="state mr-text-body" role="status">{{ 'account.loading' | transloco }}</p>
+    }
+  </div>
+</main>
