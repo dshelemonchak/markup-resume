@@ -1,4 +1,4 @@
-# Template "classic" (version 1.1.0)
+# Template "classic" (version 1.2.0)
 
 One A4 page: name and headline, a summary across the page, then a narrow sidebar (contacts, skills, education,
 languages) next to the main column (experience, then open source). A CV is JSON content; Markup Résumé renders the page
@@ -18,8 +18,9 @@ from it with this template, so the layout and styles come from the template and 
 Section types: `summary`, `skills`, `education`, `experience`, `projects`, `languages`.
 
 Each entry of `sections` has a `type` and a `title`, the heading printed above it. `summary` goes across the page;
-`skills`, `education` and `languages` go into the sidebar, `experience` and `projects` into the main column. Within a
-column the sections print in the order of the array. Sections may be left out.
+`skills`, `education` and `languages` go into the sidebar, `experience` and `projects` into the main column. The
+template fixes the order: `summary`; in the sidebar, under the contacts, `skills`, `education`, `languages`; in the main
+column `experience`, `projects`. The order of the array does not matter. Sections may be left out.
 
 ## Blocks
 

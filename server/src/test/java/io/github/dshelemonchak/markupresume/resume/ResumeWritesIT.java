@@ -62,7 +62,7 @@ class ResumeWritesIT {
                 .containsEntry("author", "claude")
                 .containsEntry("kind", "write")
                 .containsEntry("template_name", "classic")
-                .containsEntry("template_version", "1.1.0");
+                .containsEntry("template_version", "1.2.0");
         String canonical = jdbc.queryForObject("select content::text from resume_revisions", String.class);
         assertThat(canonical).contains("\"name\": \"Alex Morgan\"");
         String sentCanonically = ResumeContentMapper.JSON.writeValueAsString(

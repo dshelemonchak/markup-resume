@@ -29,6 +29,10 @@ class ResumeRendererTest {
 
     private final TemplateLibrary templateLibrary = new TemplateLibrary(TEMPLATES.toString(), ATS.toString());
     private final ResumeRenderer renderer = new ResumeRenderer(templateLibrary, TEMPLATES.toString());
+    private static final List<String> SECTION_TYPES = Arrays.stream(
+                    Section.class.getAnnotation(JsonSubTypes.class).value())
+            .map(JsonSubTypes.Type::name)
+            .toList();
 
     @Test
     void rendersTheClassicExampleWithItsStylesAndStructure() throws IOException {
@@ -59,14 +63,9 @@ class ResumeRendererTest {
 
     @Test
     void rendersEverySectionTypeInEveryTemplateAndVariant() throws IOException {
-        List<String> types = Arrays.stream(
-                        Section.class.getAnnotation(JsonSubTypes.class).value())
-                .map(JsonSubTypes.Type::name)
-                .toList();
-
         for (String template : templateLibrary.names()) {
             String example = Files.readString(TEMPLATES.resolve(template).resolve("example.json"));
-            for (String type : types) {
+            for (String type : SECTION_TYPES) {
                 assertThat(example).as(template + " example").contains("\"type\": \"" + type + "\"");
                 for (TemplateVariant variant : TemplateVariant.values()) {
                     assertThat(render(template, variant))
@@ -80,9 +79,9 @@ class ResumeRendererTest {
     @Test
     void movesEducationAndLanguagesAfterTheExperienceInTheAtsVersionOnly() throws IOException {
         assertThat(order(render("classic", TemplateVariant.VISUAL)))
-                .containsSubsequence("education", "languages", "experience");
+                .containsSubsequence("summary", "skills", "education", "languages", "experience", "projects");
         assertThat(order(render("classic", TemplateVariant.ATS)))
-                .containsSubsequence("skills", "experience", "projects", "education", "languages");
+                .containsSubsequence("summary", "skills", "experience", "projects", "education", "languages");
 
         assertThat(order(render("formal", TemplateVariant.VISUAL)))
                 .containsSubsequence("summary", "skills", "education", "experience", "projects", "languages");
@@ -102,16 +101,25 @@ class ResumeRendererTest {
     }
 
     @Test
-    void rendersTheSectionsOfTheFormalExampleInTheOrderOfItsJson() throws IOException {
-        String example = Files.readString(TEMPLATES.resolve("formal/example.json"));
-        List<String> types = Pattern.compile("\"type\":\\s*\"(\\w+)\"")
-                .matcher(example)
-                .results()
-                .map(found -> found.group(1))
-                .toList();
+    void rendersTheSectionsInTheOrderOfTheTemplateWhateverTheOrderOfTheJson() throws IOException {
+        for (String template : templateLibrary.names()) {
+            ResumeContent content = ResumeContentMapper.JSON.readValue(
+                    Files.readString(TEMPLATES.resolve(template).resolve("example.json")), ResumeContent.class);
+            ResumeContent reversed = new ResumeContent(
+                    content.title(),
+                    content.template(),
+                    content.person(),
+                    content.sections().reversed());
 
-        assertThat(order(render("formal", TemplateVariant.VISUAL)).stream().filter(types::contains))
-                .containsExactlyElementsOf(types);
+            for (TemplateVariant variant : TemplateVariant.values()) {
+                assertThat(order(renderer.render(reversed, variant).html()))
+                        .as(template + " " + variant)
+                        .filteredOn(SECTION_TYPES::contains)
+                        .containsExactlyElementsOf(order(render(template, variant)).stream()
+                                .filter(SECTION_TYPES::contains)
+                                .toList());
+            }
+        }
     }
 
     @Test

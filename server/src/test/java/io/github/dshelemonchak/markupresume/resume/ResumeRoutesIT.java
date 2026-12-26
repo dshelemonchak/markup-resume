@@ -114,7 +114,7 @@ class ResumeRoutesIT {
                 .hasValue(ResumeControllerTest.DOCUMENT_POLICY);
         assertThat(response.headers().firstValue("Cache-Control")).hasValue("no-store");
         assertThat(response.body()).contains("<h1 class=\"resume-name\">Alex</h1>");
-        assertThat(response.body()).contains("<style id=\"resume-lib\" data-resume-lib=\"classic@1.1.0\">");
+        assertThat(response.body()).contains("<style id=\"resume-lib\" data-resume-lib=\"classic@1.2.0\">");
     }
 
     @Test
@@ -124,7 +124,7 @@ class ResumeRoutesIT {
         HttpResponse<String> ats = get("/api/v1/resumes/senior-angular/document?mode=ats");
 
         assertThat(ats.statusCode()).isEqualTo(200);
-        assertThat(ats.body()).contains("<style id=\"resume-lib\" data-resume-lib=\"classic@1.1.0\">");
+        assertThat(ats.body()).contains("<style id=\"resume-lib\" data-resume-lib=\"classic@1.2.0\">");
         assertThat(ats.body()).contains("<h1 class=\"resume-name\">Alex</h1>");
         assertThat(ats.body())
                 .isNotEqualTo(get("/api/v1/resumes/senior-angular/document").body());

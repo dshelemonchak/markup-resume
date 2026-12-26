@@ -105,7 +105,7 @@ class HtmlRevisionsToJsonMigrationIT {
         row.put("number", 1);
         row.put("based_on_id", null);
         row.put("template_name", "classic");
-        row.put("template_version", "1.1.0");
+        row.put("template_version", "1.2.0");
         row.put("content_bytes", canonicalBytes(id));
         return row;
     }

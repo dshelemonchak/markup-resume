@@ -91,24 +91,6 @@ public class ResumeRenderer {
         context.setVariable("title", content.title());
         context.setVariable("person", content.person());
         context.setVariable("sections", sections);
-        context.setVariable(
-                "summary",
-                sections.stream()
-                        .filter(SummaryView.class::isInstance)
-                        .findFirst()
-                        .orElse(null));
-        context.setVariable(
-                "sidebar",
-                sections.stream()
-                        .filter(section -> section instanceof SkillsView
-                                || section instanceof EducationView
-                                || section instanceof LanguagesView)
-                        .toList());
-        context.setVariable(
-                "main",
-                sections.stream()
-                        .filter(section -> section instanceof ExperienceView || section instanceof ProjectsView)
-                        .toList());
         return context;
     }
 
@@ -279,9 +261,8 @@ public class ResumeRenderer {
                 .filter(Objects::nonNull)
                 .toList();
         Element lastLeft = document.select("section").stream()
-                .filter(section -> moved.stream().noneMatch(movedSection -> isSameOrInside(section, movedSection)))
+                .filter(section -> !moved.contains(section))
                 .reduce((first, second) -> second)
-                .map(ResumeRenderer::outermostSection)
                 .orElse(null);
         if (lastLeft == null) {
             return;
@@ -292,16 +273,5 @@ public class ResumeRenderer {
             anchor.after(section);
             anchor = section;
         }
-    }
-
-    private static boolean isSameOrInside(Element element, Element container) {
-        return element == container || element.parents().stream().anyMatch(parent -> parent == container);
-    }
-
-    private static Element outermostSection(Element section) {
-        return section.parents().stream()
-                .filter(parent -> parent.normalName().equals("section"))
-                .reduce((first, second) -> second)
-                .orElse(section);
     }
 }

@@ -54,7 +54,7 @@ class TemplateLibraryTest {
 
     @Test
     void answersTheLatestVersionOfATemplateByItsName() {
-        assertThat(templates.latest("classic")).contains(new TemplateRef("classic", "1.1.0"));
+        assertThat(templates.latest("classic")).contains(new TemplateRef("classic", "1.2.0"));
         assertThat(templates.latest("modern")).isEmpty();
     }
 
@@ -70,7 +70,7 @@ class TemplateLibraryTest {
 
     @Test
     void knowsNoLaterVersionAndNoOtherMajor() {
-        assertThat(templates.styles("classic@1.1.1", TemplateVariant.VISUAL)).isEmpty();
+        assertThat(templates.styles("classic@1.2.1", TemplateVariant.VISUAL)).isEmpty();
         assertThat(templates.styles("classic@2.0.0", TemplateVariant.VISUAL)).isEmpty();
         assertThat(templates.styles("classic@0.0.4", TemplateVariant.VISUAL)).isEmpty();
     }

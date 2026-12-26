@@ -1,4 +1,4 @@
-# Template "formal" (version 1.0.0)
+# Template "formal" (version 1.1.0)
 
 One A4 page in one column: a centred name, the headline and the contacts,
 then the sections, each under a rule. A CV is JSON content; Markup Résumé renders the page from it with this template,
@@ -17,8 +17,9 @@ so the layout and styles come from the template and the content only holds text.
 
 Section types: `summary`, `skills`, `education`, `experience`, `projects`, `languages`.
 
-Each entry of `sections` has a `type` and a `title`, the heading printed above it. Sections print in the order of the
-array. Sections may be left out.
+Each entry of `sections` has a `type` and a `title`, the heading printed above it. The template fixes the order:
+`summary`, `skills`, `education`, `experience`, `projects`, `languages`. The order of the array does not matter.
+Sections may be left out.
 
 ## Blocks
 
