@@ -114,7 +114,7 @@ class ResumeRoutesIT {
                 .hasValue(ResumeControllerTest.DOCUMENT_POLICY);
         assertThat(response.headers().firstValue("Cache-Control")).hasValue("no-store");
         assertThat(response.body()).contains("<h1 class=\"resume-name\">Alex</h1>");
-        assertThat(response.body()).contains("<style id=\"resume-lib\" data-resume-lib=\"classic@1.1.0\">");
+        assertThat(response.body()).contains("<style id=\"resume-lib\" data-resume-lib=\"classic@1.2.0\">");
     }
 
     @Test
@@ -124,7 +124,7 @@ class ResumeRoutesIT {
         HttpResponse<String> ats = get("/api/v1/resumes/senior-angular/document?mode=ats");
 
         assertThat(ats.statusCode()).isEqualTo(200);
-        assertThat(ats.body()).contains("<style id=\"resume-lib\" data-resume-lib=\"classic@1.1.0\">");
+        assertThat(ats.body()).contains("<style id=\"resume-lib\" data-resume-lib=\"classic@1.2.0\">");
         assertThat(ats.body()).contains("<h1 class=\"resume-name\">Alex</h1>");
         assertThat(ats.body())
                 .isNotEqualTo(get("/api/v1/resumes/senior-angular/document").body());
@@ -145,7 +145,7 @@ class ResumeRoutesIT {
 
     @Test
     void refusesTheAtsVersionOfAContentWhoseTemplateIsUnknown() throws Exception {
-        createResume("senior-angular", "Senior Angular", content("modern", "Alex"));
+        createResume("senior-angular", "Senior Angular", content("unknown", "Alex"));
 
         HttpResponse<String> response = get("/api/v1/resumes/senior-angular/document?mode=ats");
 
@@ -217,7 +217,7 @@ class ResumeRoutesIT {
 
     @Test
     void answers404ForTheExampleOfAnythingButATemplateName() throws Exception {
-        assertAnswer(get("/api/v1/templates/modern/document"), 404, "{\"error\":\"not-found\"}");
+        assertAnswer(get("/api/v1/templates/unknown/document"), 404, "{\"error\":\"not-found\"}");
         assertAnswer(get("/api/v1/templates/classic@1.0.0/document"), 404, "{\"error\":\"not-found\"}");
     }
 
@@ -458,10 +458,10 @@ class ResumeRoutesIT {
         String path = "/api/v1/resumes/render";
 
         assertAnswer(
-                send(path, "application/json", content("modern", "Alex")),
+                send(path, "application/json", content("unknown", "Alex")),
                 422,
                 "{\"error\":\"invalid-content\",\"problems\":[{\"path\":\"template\",\"code\":\"unknown-template\","
-                        + "\"message\":\"Unknown template \\\"modern\\\"; use one of: classic, formal.\"}]}");
+                        + "\"message\":\"Unknown template \\\"unknown\\\"; use one of: classic, formal, modern.\"}]}");
         assertAnswer(
                 send(path, "application/json", "x".repeat(300_000)),
                 413,

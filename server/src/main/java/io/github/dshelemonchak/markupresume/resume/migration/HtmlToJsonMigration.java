@@ -218,7 +218,7 @@ public final class HtmlToJsonMigration {
         List<String> achievements = project.select("> ul.resume-achievements > li").stream()
                 .map(HtmlToJsonMigration::richText)
                 .toList();
-        return new Project(fromDate, toDate, role, domain, achievements);
+        return new Project(fromDate, toDate, role, domain, achievements, null);
     }
 
     private static String[] parseDates(Element datesElement) {

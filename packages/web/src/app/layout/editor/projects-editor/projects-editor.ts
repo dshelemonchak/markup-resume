@@ -38,6 +38,6 @@ export class ProjectsEditor {
   protected add(): void {
     const { fromDate, toDate } =
       this.sectionType() === 'projects' ? this.employer() : { fromDate: '', toDate: null };
-    this.list.add({ fromDate, toDate, role: '', domain: null, achievements: [] });
+    this.list.add({ fromDate, toDate, role: '', domain: null, achievements: [], stack: null });
   }
 }

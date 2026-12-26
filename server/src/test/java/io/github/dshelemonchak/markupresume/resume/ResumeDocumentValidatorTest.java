@@ -160,13 +160,13 @@ class ResumeDocumentValidatorTest {
 
     @Test
     void wantsTheTemplateKnown() {
-        given(templateLibrary.latest("modern")).willReturn(Optional.empty());
+        given(templateLibrary.latest("unknown")).willReturn(Optional.empty());
 
-        assertThat(validator.validate(SENT.replace("\"classic\"", "\"modern\"")))
+        assertThat(validator.validate(SENT.replace("\"classic\"", "\"unknown\"")))
                 .isEqualTo(new ResumeDocumentValidation.Invalid(List.of(new ResumeProblem(
                         "template",
                         ResumeProblem.Code.UNKNOWN_TEMPLATE,
-                        "Unknown template \"modern\"; use one of: classic."))));
+                        "Unknown template \"unknown\"; use one of: classic."))));
     }
 
     @Test

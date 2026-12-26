@@ -88,6 +88,10 @@
       "title": "Formal",
       "description": "One column: centred name and contacts, ruled section headings, dates on the right."
     },
+    "modern": {
+      "title": "Modern",
+      "description": "One column: name on the left and contacts on the right, lined section headings, education in two columns."
+    },
     "more": {
       "title": "More templates",
       "text": "Coming soon. Each new template ships with its own rules for Claude and an example CV."
@@ -461,7 +465,9 @@
     "add": "Add role",
     "removed": "Role removed",
     "domain": "Domain, optional",
-    "domainPlaceholder": "Industry · product"
+    "domainPlaceholder": "Industry · product",
+    "stack": "Stack, optional",
+    "stackPlaceholder": "Java, Spring Boot, Kafka"
   },
   "saveProblem": {
     "unreachable": "Could not save: the server did not answer. Your edits are still here. Try “Save as @{{ revision }}” again.",
@@ -529,6 +535,7 @@
       "toDate": "To date",
       "role": "Role",
       "domain": "Domain",
+      "stack": "Stack",
       "achievement": "Achievement"
     }
   }

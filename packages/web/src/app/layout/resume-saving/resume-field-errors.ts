@@ -9,7 +9,7 @@ import { ResumeSaving } from './resume-saving';
 /** t(fieldError.field.section, fieldError.field.sectionTitle, fieldError.field.paragraph, fieldError.field.language) */
 /** t(fieldError.field.groupHeading, fieldError.field.skill, fieldError.field.schoolName, fieldError.field.degreeName) */
 /** t(fieldError.field.employerName, fieldError.field.projectName, fieldError.field.fromDate) */
-/** t(fieldError.field.toDate, fieldError.field.role, fieldError.field.domain, fieldError.field.achievement) */
+/** t(fieldError.field.toDate, fieldError.field.role, fieldError.field.domain, fieldError.field.achievement, fieldError.field.stack) */
 /** t(fieldError.required, fieldError.link-not-allowed, fieldError.unknown-template) */
 /** t(fieldError.invalid, fieldError.one, fieldError.many) */
 @Injectable({ providedIn: 'root' })

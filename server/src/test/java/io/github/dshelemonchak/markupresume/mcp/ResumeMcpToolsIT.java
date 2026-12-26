@@ -273,11 +273,11 @@ class ResumeMcpToolsIT {
 
     @Test
     void namesTheTemplatesWhenAskedForOneThatDoesNotExist() throws Exception {
-        JsonNode result = callTool("read_template", "{\"template\":\"modern\"}");
+        JsonNode result = callTool("read_template", "{\"template\":\"unknown\"}");
 
         assertThat(result.path("isError").asBoolean()).isTrue();
         assertThat(result.path("content").get(0).path("text").asString())
-                .isEqualTo("There is no template \"modern\". Templates: " + String.join(", ", templateLibrary.names())
+                .isEqualTo("There is no template \"unknown\". Templates: " + String.join(", ", templateLibrary.names())
                         + ".");
     }
 

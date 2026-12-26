@@ -17,7 +17,6 @@ import io.github.dshelemonchak.markupresume.template.TemplateLibrary;
 import io.github.dshelemonchak.markupresume.template.TemplateVariant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.DataNode;
@@ -91,24 +90,6 @@ public class ResumeRenderer {
         context.setVariable("title", content.title());
         context.setVariable("person", content.person());
         context.setVariable("sections", sections);
-        context.setVariable(
-                "summary",
-                sections.stream()
-                        .filter(SummaryView.class::isInstance)
-                        .findFirst()
-                        .orElse(null));
-        context.setVariable(
-                "sidebar",
-                sections.stream()
-                        .filter(section -> section instanceof SkillsView
-                                || section instanceof EducationView
-                                || section instanceof LanguagesView)
-                        .toList());
-        context.setVariable(
-                "main",
-                sections.stream()
-                        .filter(section -> section instanceof ExperienceView || section instanceof ProjectsView)
-                        .toList());
         return context;
     }
 
@@ -158,7 +139,12 @@ public class ResumeRenderer {
     public record EmployerView(String name, String fromDate, String toDate, List<ProjectView> projects) {}
 
     public record ProjectView(
-            String fromDate, String toDate, String role, String domain, List<List<RichText.Fragment>> achievements) {}
+            String fromDate,
+            String toDate,
+            String role,
+            String domain,
+            List<List<RichText.Fragment>> achievements,
+            String stack) {}
 
     private static SectionView toView(Section section) {
         return switch (section) {
@@ -196,7 +182,12 @@ public class ResumeRenderer {
 
     private static ProjectView toProjectView(Project project) {
         return new ProjectView(
-                project.fromDate(), project.toDate(), project.role(), project.domain(), rich(project.achievements()));
+                project.fromDate(),
+                project.toDate(),
+                project.role(),
+                project.domain(),
+                rich(project.achievements()),
+                project.stack());
     }
 
     private static List<List<RichText.Fragment>> rich(List<String> lines) {
@@ -234,7 +225,7 @@ public class ResumeRenderer {
 
     private static void putColonsAfterSkillGroupTitles(Document document) {
         document.select("div.resume-skill-group > h3:first-child").stream()
-                .filter(Element::hasText)
+                .filter(title -> title.hasText() && !title.text().endsWith(":"))
                 .forEach(title -> title.appendText(":"));
     }
 
@@ -275,13 +266,11 @@ public class ResumeRenderer {
 
     private static void moveIntoAtsOrder(Document document) {
         List<Element> moved = ATS_LAST_SECTIONS.stream()
-                .map(document::selectFirst)
-                .filter(Objects::nonNull)
+                .flatMap(selector -> document.select(selector).stream())
                 .toList();
         Element lastLeft = document.select("section").stream()
-                .filter(section -> moved.stream().noneMatch(movedSection -> isSameOrInside(section, movedSection)))
+                .filter(section -> !moved.contains(section))
                 .reduce((first, second) -> second)
-                .map(ResumeRenderer::outermostSection)
                 .orElse(null);
         if (lastLeft == null) {
             return;
@@ -292,16 +281,5 @@ public class ResumeRenderer {
             anchor.after(section);
             anchor = section;
         }
-    }
-
-    private static boolean isSameOrInside(Element element, Element container) {
-        return element == container || element.parents().stream().anyMatch(parent -> parent == container);
-    }
-
-    private static Element outermostSection(Element section) {
-        return section.parents().stream()
-                .filter(parent -> parent.normalName().equals("section"))
-                .reduce((first, second) -> second)
-                .orElse(section);
     }
 }

@@ -51,6 +51,34 @@ describe('resume draft content', () => {
     expect(result.sections).toEqual([{ type: 'languages', title: 'Languages', items: ['German'] }]);
   });
 
+  it('nulls a blank project stack and keeps a filled one', () => {
+    const project = {
+      fromDate: 'May 2020',
+      toDate: null,
+      role: 'Engineer',
+      domain: null,
+      achievements: [],
+    };
+    const projects = [
+      { ...project, stack: '   ' },
+      { ...project, stack: 'Java, Spring' },
+    ];
+    const withStack: ResumeContent = {
+      ...content,
+      sections: [
+        {
+          type: 'experience',
+          title: 'Experience',
+          items: [{ name: 'Acme', fromDate: 'May 2020', toDate: null, projects }],
+        },
+      ],
+    };
+
+    expect(toContent(toDraft(withStack)).sections).toMatchObject([
+      { items: [{ projects: [{ stack: null }, { stack: 'Java, Spring' }] }] },
+    ]);
+  });
+
   it('keeps an untouched blank end date, which null would print as "Present"', () => {
     const blankEnd: ResumeContent = {
       ...content,

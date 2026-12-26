@@ -1,0 +1,35 @@
+.resume-header {
+  display: block;
+}
+.resume-contact-list {
+  max-width: none;
+  padding-top: 0;
+  text-align: left;
+}
+
+.resume-page section {
+  margin-top: 8px;
+}
+.resume-page section > h2 {
+  margin-bottom: 4px;
+  padding-left: 0;
+}
+
+.resume-summary p {
+  text-align: left;
+}
+.resume-employer + .resume-employer {
+  margin-top: 8px;
+}
+.resume-page .resume-achievements,
+.resume-stack {
+  margin-top: 2px;
+}
+.resume-achievements li + li {
+  margin-top: 0;
+}
+
+.resume-school-list {
+  grid-template-columns: minmax(0, 1fr);
+  padding-left: 0;
+}

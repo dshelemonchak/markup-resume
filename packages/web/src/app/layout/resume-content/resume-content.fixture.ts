@@ -79,6 +79,7 @@ export const RESUME_CONTENT_FIXTURE: ResumeContent = {
                 '**Cut load time in half:** lazy routes, smaller bundles and font subsetting.',
                 '**Led the Signals migration:** moved 300 components without a feature freeze.',
               ],
+              stack: 'Angular, TypeScript, RxJS, Signals, Web Components',
             },
             {
               fromDate: 'March 2019',
@@ -89,6 +90,7 @@ export const RESUME_CONTENT_FIXTURE: ResumeContent = {
                 '**Offline first:** stock counts keep working without a connection.',
                 '**Accessible forms:** keyboard and screen reader support for every screen.',
               ],
+              stack: null,
             },
           ],
         },
@@ -109,6 +111,7 @@ export const RESUME_CONTENT_FIXTURE: ResumeContent = {
               role: 'Creator & Maintainer',
               domain: 'Delivery route optimiser · TypeScript, Node.js',
               achievements: ['**Used by small fleets:** plans 200 stops in under a second.'],
+              stack: null,
             },
           ],
         },

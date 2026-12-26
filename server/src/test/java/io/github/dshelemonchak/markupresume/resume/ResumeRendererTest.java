@@ -19,6 +19,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.nodes.TextNode;
 import org.junit.jupiter.api.Test;
 
 /** The documents built from each template's own example.json. */
@@ -29,6 +31,10 @@ class ResumeRendererTest {
 
     private final TemplateLibrary templateLibrary = new TemplateLibrary(TEMPLATES.toString(), ATS.toString());
     private final ResumeRenderer renderer = new ResumeRenderer(templateLibrary, TEMPLATES.toString());
+    private static final List<String> SECTION_TYPES = Arrays.stream(
+                    Section.class.getAnnotation(JsonSubTypes.class).value())
+            .map(JsonSubTypes.Type::name)
+            .toList();
 
     @Test
     void rendersTheClassicExampleWithItsStylesAndStructure() throws IOException {
@@ -53,20 +59,15 @@ class ResumeRendererTest {
 
     @Test
     void rendersNoExampleForAnythingButATemplateName() {
-        assertThat(renderer.renderExample("modern")).isEmpty();
+        assertThat(renderer.renderExample("unknown")).isEmpty();
         assertThat(renderer.renderExample("classic@1.0.0")).isEmpty();
     }
 
     @Test
     void rendersEverySectionTypeInEveryTemplateAndVariant() throws IOException {
-        List<String> types = Arrays.stream(
-                        Section.class.getAnnotation(JsonSubTypes.class).value())
-                .map(JsonSubTypes.Type::name)
-                .toList();
-
         for (String template : templateLibrary.names()) {
             String example = Files.readString(TEMPLATES.resolve(template).resolve("example.json"));
-            for (String type : types) {
+            for (String type : SECTION_TYPES) {
                 assertThat(example).as(template + " example").contains("\"type\": \"" + type + "\"");
                 for (TemplateVariant variant : TemplateVariant.values()) {
                     assertThat(render(template, variant))
@@ -78,15 +79,72 @@ class ResumeRendererTest {
     }
 
     @Test
+    void putsEveryTextInsideAnElementThatThePdfCheckReads() throws IOException {
+        for (String template : templateLibrary.names()) {
+            for (TemplateVariant variant : TemplateVariant.values()) {
+                Document document = Jsoup.parse(render(template, variant));
+
+                assertThat(document.body()
+                                .nodeStream(TextNode.class)
+                                .filter(text -> !text.isBlank())
+                                .filter(text ->
+                                        ((Element) text.parent()).closest("h1, h2, h3, h4, h5, h6, p, li, dt, dd")
+                                                == null)
+                                .map(TextNode::text))
+                        .as(template + " " + variant)
+                        .isEmpty();
+            }
+        }
+    }
+
+    @Test
+    void movesEveryEducationAndLanguagesSectionAfterTheExperienceInTheAtsVersion() {
+        String sections = String.join(
+                ", ",
+                "{\"type\": \"education\", \"title\": \"First school\", \"items\": []}",
+                "{\"type\": \"languages\", \"title\": \"First tongue\", \"items\": [\"English\"]}",
+                "{\"type\": \"education\", \"title\": \"Second school\", \"items\": []}",
+                "{\"type\": \"languages\", \"title\": \"Second tongue\", \"items\": [\"French\"]}",
+                section("experience", employer("March 2019", null, project("March 2019", null, null))));
+        for (String template : templateLibrary.names()) {
+            assertThat(renderSparse(template, "[]", sections, TemplateVariant.ATS)
+                            .select("section h2")
+                            .eachText())
+                    .as(template)
+                    .containsExactly("Work", "First school", "Second school", "First tongue", "Second tongue");
+        }
+    }
+
+    @Test
+    void printsEverySummarySectionInOrderInEveryTemplate() {
+        String summary = "{\"type\": \"summary\", \"title\": \"%s\", \"paragraphs\": []}";
+        String sections = summary.formatted("About") + ", " + summary.formatted("Highlights");
+        for (String template : templateLibrary.names()) {
+            for (TemplateVariant variant : TemplateVariant.values()) {
+                assertThat(renderSparse(template, "[]", sections, variant)
+                                .select(".resume-summary h2")
+                                .eachText())
+                        .as(template + " " + variant)
+                        .containsExactly("About", "Highlights");
+            }
+        }
+    }
+
+    @Test
     void movesEducationAndLanguagesAfterTheExperienceInTheAtsVersionOnly() throws IOException {
         assertThat(order(render("classic", TemplateVariant.VISUAL)))
-                .containsSubsequence("education", "languages", "experience");
+                .containsSubsequence("summary", "skills", "education", "languages", "experience", "projects");
         assertThat(order(render("classic", TemplateVariant.ATS)))
-                .containsSubsequence("skills", "experience", "projects", "education", "languages");
+                .containsSubsequence("summary", "skills", "experience", "projects", "education", "languages");
 
         assertThat(order(render("formal", TemplateVariant.VISUAL)))
                 .containsSubsequence("summary", "skills", "education", "experience", "projects", "languages");
         assertThat(order(render("formal", TemplateVariant.ATS)))
+                .containsSubsequence("summary", "skills", "experience", "projects", "education", "languages");
+
+        assertThat(order(render("modern", TemplateVariant.VISUAL)))
+                .containsSubsequence("summary", "skills", "experience", "education", "projects", "languages");
+        assertThat(order(render("modern", TemplateVariant.ATS)))
                 .containsSubsequence("summary", "skills", "experience", "projects", "education", "languages");
     }
 
@@ -102,16 +160,25 @@ class ResumeRendererTest {
     }
 
     @Test
-    void rendersTheSectionsOfTheFormalExampleInTheOrderOfItsJson() throws IOException {
-        String example = Files.readString(TEMPLATES.resolve("formal/example.json"));
-        List<String> types = Pattern.compile("\"type\":\\s*\"(\\w+)\"")
-                .matcher(example)
-                .results()
-                .map(found -> found.group(1))
-                .toList();
+    void rendersTheSectionsInTheOrderOfTheTemplateWhateverTheOrderOfTheJson() throws IOException {
+        for (String template : templateLibrary.names()) {
+            ResumeContent content = ResumeContentMapper.JSON.readValue(
+                    Files.readString(TEMPLATES.resolve(template).resolve("example.json")), ResumeContent.class);
+            ResumeContent reversed = new ResumeContent(
+                    content.title(),
+                    content.template(),
+                    content.person(),
+                    content.sections().reversed());
 
-        assertThat(order(render("formal", TemplateVariant.VISUAL)).stream().filter(types::contains))
-                .containsExactlyElementsOf(types);
+            for (TemplateVariant variant : TemplateVariant.values()) {
+                assertThat(order(renderer.render(reversed, variant).html()))
+                        .as(template + " " + variant)
+                        .filteredOn(SECTION_TYPES::contains)
+                        .containsExactlyElementsOf(order(render(template, variant)).stream()
+                                .filter(SECTION_TYPES::contains)
+                                .toList());
+            }
+        }
     }
 
     @Test
@@ -130,6 +197,66 @@ class ResumeRendererTest {
     }
 
     @Test
+    void printsOneColonAfterTheSkillGroupTitlesInBothVariantsOfTheModernTemplate() throws IOException {
+        for (TemplateVariant variant : TemplateVariant.values()) {
+            Document document = Jsoup.parse(render("modern", variant));
+
+            assertThat(document.select(".resume-skill-group > h3").eachText())
+                    .as(variant.name())
+                    .isNotEmpty()
+                    .allSatisfy(heading -> assertThat(heading).endsWith(":"));
+            assertThat(document.body().text()).as(variant.name()).doesNotContain("::");
+        }
+        String skills =
+                "{\"type\": \"skills\", \"title\": \"Skills\", \"items\": [{\"heading\": \"Base: \", \"skills\": []}]}";
+        String employer =
+                employer("March 2019", null, project("March 2019", null, null)).replace("Northwind", "Acme:");
+        String sections = String.join(", ", skills, section("experience", employer), section("projects", employer));
+        for (TemplateVariant variant : TemplateVariant.values()) {
+            Document document = renderSparse("modern", "[]", sections, variant);
+
+            assertThat(document.select(".resume-skill-group > h3").eachText())
+                    .as(variant.name())
+                    .containsExactly("Base:");
+            assertThat(document.select(".resume-employer-name").eachText())
+                    .as(variant.name())
+                    .containsExactly("Acme:", "Acme:");
+        }
+    }
+
+    @Test
+    void printsTheLocationBeforeTheOtherContactsInTheModernTemplate() {
+        String location = "{\"kind\": \"LOCATION\", \"label\": \"Lisbon\"}";
+        String email = "{\"kind\": \"EMAIL\", \"label\": \"alex@example.com\", \"href\": \"mailto:alex@example.com\"}";
+        String experience = section("experience", employer("March 2019", null, project("March 2019", null, null)));
+
+        Document both = renderSparse("modern", "[" + email + ", " + location + "]", experience);
+        Document alone = renderSparse("modern", "[" + location + "]", experience);
+
+        assertThat(both.select(".resume-location, .resume-contact").eachText())
+                .containsExactly("Lisbon", "alex@example.com");
+        assertThat(alone.select(".resume-location").text()).isEqualTo("Lisbon");
+        assertThat(alone.select(".resume-contact-list")).isEmpty();
+    }
+
+    @Test
+    void printsACellForEachDegreeAndForASchoolWithoutOneInTheModernTemplate() {
+        String bare = "{\"name\": \"Night School\", \"degrees\": []}";
+        String twice = """
+                {"name": "Example University", "degrees": [
+                 {"fromDate": "September 2015", "toDate": "June 2017", "degreeName": "Master"},
+                 {"fromDate": "September 2011", "toDate": "June 2015", "degreeName": "Bachelor"}]}
+                """;
+
+        Document document = renderSparse("modern", "[]", section("education", bare + ", " + twice));
+
+        assertThat(document.select(".resume-school > .resume-school-name").eachText())
+                .containsExactly("Night School");
+        assertThat(document.select(".resume-degree > .resume-school-name").eachText())
+                .containsExactly("Example University", "Example University");
+    }
+
+    @Test
     void rendersNoDomainForABlankOneInTheFormalTemplate() {
         for (String domain : List.of("", "   ")) {
             String single = employer("March 2019", null, project("March 2019", null, domain));
@@ -137,7 +264,8 @@ class ResumeRendererTest {
                     "March 2019", null, project("May 2021", null, domain), project("March 2019", "April 2021", domain));
             for (String type : List.of("experience", "projects")) {
                 for (String employer : List.of(single, several)) {
-                    assertThat(renderFormal(section(type, employer)).select(".resume-domain"))
+                    assertThat(renderSparse("formal", "[]", section(type, employer))
+                                    .select(".resume-domain"))
                             .as(type + " \"" + domain + "\"")
                             .isEmpty();
                 }
@@ -146,11 +274,44 @@ class ResumeRendererTest {
         for (String type : List.of("experience", "projects")) {
             String filled = employer("March 2019", null, project("March 2019", null, "Retail"));
 
-            assertThat(renderFormal(section(type, filled))
+            assertThat(renderSparse("formal", "[]", section(type, filled))
                             .select(".resume-domain")
                             .text())
                     .isEqualTo("Retail");
         }
+    }
+
+    @Test
+    void printsTheStackInEveryTemplateAndVariantUnlessItIsBlank() {
+        for (String template : templateLibrary.names()) {
+            for (TemplateVariant variant : TemplateVariant.values()) {
+                for (String type : List.of("experience", "projects")) {
+                    assertThat(renderStack(template, variant, type, "Java, Kafka")
+                                    .select(".resume-" + type + " .resume-achievements + .resume-stack")
+                                    .text())
+                            .as(template + " " + variant + " " + type)
+                            .isEqualTo("Stack: Java, Kafka");
+                    for (String stack : Arrays.asList(null, "", "   ")) {
+                        assertThat(renderStack(template, variant, type, stack).select(".resume-stack"))
+                                .as(template + " " + variant + " " + type + " \"" + stack + "\"")
+                                .isEmpty();
+                    }
+                }
+            }
+        }
+    }
+
+    private Document renderStack(String template, TemplateVariant variant, String type, String stack) {
+        String project = """
+                {"fromDate": "March 2019", "toDate": null, "role": "Engineer", "domain": null, "achievements": [],
+                 "stack": %s}
+                """.formatted(quoted(stack));
+        String json = """
+                {"title": "Stack", "template": "%s",
+                 "person": {"name": "Alex Morgan", "headline": null, "contacts": []},
+                 "sections": [%s]}
+                """.formatted(template, section(type, employer("March 2019", null, project)));
+        return Jsoup.parse(renderJson(json, variant));
     }
 
     @Test
@@ -159,10 +320,12 @@ class ResumeRendererTest {
             String same = employer("March 2019", toDate, project("March 2019", toDate, null));
             String different = employer("March 2019", toDate, project("May 2019", toDate, null));
 
-            assertThat(renderFormal(section("experience", same)).select(".resume-employer .resume-dates"))
+            assertThat(renderSparse("formal", "[]", section("experience", same))
+                            .select(".resume-employer .resume-dates"))
                     .as("same, to " + toDate)
                     .hasSize(1);
-            assertThat(renderFormal(section("experience", different)).select(".resume-employer .resume-dates"))
+            assertThat(renderSparse("formal", "[]", section("experience", different))
+                            .select(".resume-employer .resume-dates"))
                     .as("different, to " + toDate)
                     .hasSize(2);
         }
@@ -172,8 +335,8 @@ class ResumeRendererTest {
     void rendersSparseContentInTheFormalTemplate() {
         String experience = section("experience", employer("March 2019", null, project("March 2019", null, null)));
 
-        Document bare = renderFormal(experience);
-        Document unlinked = renderFormal("[{\"kind\": \"LOCATION\", \"label\": \"Lisbon\"}]", experience);
+        Document bare = renderSparse("formal", "[]", experience);
+        Document unlinked = renderSparse("formal", "[{\"kind\": \"LOCATION\", \"label\": \"Lisbon\"}]", experience);
 
         assertThat(bare.select(".resume-headline, .resume-contact-list, .resume-domain"))
                 .isEmpty();
@@ -182,17 +345,17 @@ class ResumeRendererTest {
         assertThat(unlinked.select(".resume-contact a")).isEmpty();
     }
 
-    private Document renderFormal(String section) {
-        return renderFormal("[]", section);
+    private Document renderSparse(String template, String contacts, String section) {
+        return renderSparse(template, contacts, section, TemplateVariant.VISUAL);
     }
 
-    private Document renderFormal(String contacts, String section) {
+    private Document renderSparse(String template, String contacts, String section, TemplateVariant variant) {
         String json = """
-                {"title": "Sparse", "template": "formal",
+                {"title": "Sparse", "template": "%s",
                  "person": {"name": "Alex Morgan", "headline": null, "contacts": %s},
                  "sections": [%s]}
-                """.formatted(contacts, section);
-        return Jsoup.parse(renderJson(json, TemplateVariant.VISUAL));
+                """.formatted(template, contacts, section);
+        return Jsoup.parse(renderJson(json, variant));
     }
 
     private static String section(String type, String employer) {

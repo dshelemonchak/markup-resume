@@ -44,6 +44,7 @@ const LABELS: Readonly<Record<string, string>> = {
   'sections.items.projects.fromDate': 'fromDate',
   'sections.items.projects.toDate': 'toDate',
   'sections.items.projects.achievements': 'achievement',
+  'sections.items.projects.stack': 'stack',
 };
 
 const NAME_LABELS: Readonly<Record<string, string>> = { education: 'schoolName', projects: 'projectName' };

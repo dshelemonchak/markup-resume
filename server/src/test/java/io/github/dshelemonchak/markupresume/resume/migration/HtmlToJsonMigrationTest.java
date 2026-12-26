@@ -84,7 +84,8 @@ class HtmlToJsonMigrationTest {
                             List.of(
                                     "**Built the design system:** 40 components used by four product teams.",
                                     "**Cut load time in half:** lazy routes, smaller bundles and font subsetting.",
-                                    "**Led the Signals migration:** moved 300 components without a feature freeze.")),
+                                    "**Led the Signals migration:** moved 300 components without a feature freeze."),
+                            null),
                     new Project(
                             "March 2019",
                             "April 2021",
@@ -92,7 +93,8 @@ class HtmlToJsonMigrationTest {
                             "Retail · Store operations app",
                             List.of(
                                     "**Offline first:** stock counts keep working without a connection.",
-                                    "**Accessible forms:** keyboard and screen reader support for every screen.")))));
+                                    "**Accessible forms:** keyboard and screen reader support for every screen."),
+                            null))));
 
     @Test
     void mapsTheClassicExample() throws Exception {
@@ -116,7 +118,8 @@ class HtmlToJsonMigrationTest {
                         null,
                         "Creator & Maintainer",
                         "Delivery route optimiser · TypeScript, Node.js",
-                        List.of("**Used by small fleets:** plans 200 stops in under a second.")))));
+                        List.of("**Used by small fleets:** plans 200 stops in under a second."),
+                        null))));
 
         ResumeContent expected = new ResumeContent(
                 "Alex Morgan – Senior Frontend Engineer",

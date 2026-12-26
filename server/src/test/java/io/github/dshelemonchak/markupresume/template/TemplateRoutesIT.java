@@ -51,7 +51,7 @@ class TemplateRoutesIT {
         HttpResponse<String> response = get(SessionAuthenticationFilter.SESSION_COOKIE + "=" + TOKEN);
 
         assertThat(response.statusCode()).isEqualTo(200);
-        assertThat(response.body()).isEqualTo("[{\"name\":\"classic\"},{\"name\":\"formal\"}]");
+        assertThat(response.body()).isEqualTo("[{\"name\":\"classic\"},{\"name\":\"formal\"},{\"name\":\"modern\"}]");
     }
 
     @Test

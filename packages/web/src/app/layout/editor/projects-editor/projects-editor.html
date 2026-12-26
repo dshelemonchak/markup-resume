@@ -61,6 +61,13 @@
             [removedMessage]="'projectsEditor.achievementRemoved' | transloco"
             (itemsChange)="list.change(row.item.key, { achievements: $event })"
           />
+          <mr-text-field
+            [label]="'rolesEditor.stack' | transloco"
+            [placeholder]="'rolesEditor.stackPlaceholder' | transloco"
+            [value]="project.stack ?? ''"
+            [error]="errors.of(row.item.key, 'stack')"
+            (valueChange)="list.change(row.item.key, { stack: $event || null })"
+          />
         </mr-form-item>
       }
     </div>

@@ -1,5 +1,5 @@
 /*
- * Markup Résumé template "classic", version 1.1.0: the original Figma design, one A4 page with a left sidebar.
+ * Markup Résumé template "classic", version 1.2.0: the original Figma design, one A4 page with a left sidebar.
  * Inserted into the document by Markup Résumé as <style id="resume-lib"> (ADR-0006); documents never edit it.
  *
  * Every size is in px of the Figma frame, as in the design. The frame is 989 px wide; .resume-page zooms it to
@@ -271,6 +271,10 @@ body {
 }
 .resume-achievements {
   margin-top: 9px;
+}
+.resume-stack {
+  margin-top: 6px;
+  color: var(--resume-text);
 }
 
 /* Open source: projects use the experience blocks. */

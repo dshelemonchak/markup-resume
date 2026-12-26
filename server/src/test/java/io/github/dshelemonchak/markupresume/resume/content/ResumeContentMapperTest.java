@@ -34,14 +34,19 @@ class ResumeContentMapperTest {
                                     "2019",
                                     "2023",
                                     List.of(new Project(
-                                            "2019", "2023", "Engineer", "Fintech", List.of("Shipped X")))))),
+                                            "2019",
+                                            "2023",
+                                            "Engineer",
+                                            "Fintech",
+                                            List.of("Shipped X"),
+                                            "Java, Kafka"))))),
                     new Projects(
                             "Projects",
                             List.of(new Employer(
                                     "Side project",
                                     "2020",
                                     null,
-                                    List.of(new Project("2020", null, "Author", null, List.of("Built a CLI")))))),
+                                    List.of(new Project("2020", null, "Author", null, List.of("Built a CLI"), null))))),
                     new Languages("Languages", List.of("English", "German"))));
 
     @Test
@@ -50,6 +55,16 @@ class ResumeContentMapperTest {
         ResumeContent parsed = ResumeContentMapper.JSON.readValue(json, ResumeContent.class);
 
         assertThat(parsed).isEqualTo(EXAMPLE);
+    }
+
+    @Test
+    void parsesAProjectWithoutAStackToNull() {
+        String json = """
+                {"fromDate": "2019", "toDate": null, "role": "Engineer", "domain": null, "achievements": []}
+                """;
+
+        assertThat(ResumeContentMapper.JSON.readValue(json, Project.class).stack())
+                .isNull();
     }
 
     @Test
