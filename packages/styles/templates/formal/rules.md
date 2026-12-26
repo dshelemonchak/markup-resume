@@ -23,8 +23,9 @@ Sections may be left out.
 
 ## Blocks
 
-**Person** — `name`, `headline` (`"Role · Location · Remote"`, may be `null`) and `contacts`. The headline has a
-centred line of its own, and the contacts share the next one, which wraps; there are no icons. Each contact has a `kind`, a `label` and an `href`:
+**Person** — `name`, `headline` (`"Role · Location · Remote"`, may be `null`) and `contacts`. The headline has a centred
+line of its own, and the contacts share the next one, which wraps; there are no icons. Each contact has a `kind`, a
+`label` and an `href`:
 
 ```json
 { "kind": "EMAIL", "label": "name@example.com", "href": "mailto:name@example.com" }
@@ -42,16 +43,18 @@ template puts the commas. Mark the skills that matter most for the vacancy bold 
 **Education** — `items`, one school per institution with its `name` and `degrees`, newest first; each degree has
 `fromDate`, `toDate` and `degreeName`.
 
-**Experience** — `items`, one employer per company with its `name`, `fromDate`, `toDate` and `projects`, newest
-first; each project is a role or project there, with `fromDate`, `toDate`, `role`, `domain` (`"Industry · Product"`,
-may be `null`) and `achievements`. Each achievement is one string, starting with a short bold lead that ends with a
-colon: `"**Lead:** what was done and its result."` An employer's only project with the employer's dates prints no
-dates of its own.
+**Experience** — `items`, one employer per company with its `name`, `fromDate`, `toDate` and `projects`, newest first;
+each project is a role or project there, with `fromDate`, `toDate`, `role`, `domain` (`"Industry · Product"`, may be
+`null`), `achievements` and `stack`. Each achievement is one string, starting with a short bold lead that ends with a
+colon: `"**Lead:** what was done and its result."` `stack` is optional and may be `null`: the technologies as plain text
+separated by commas, `"Java, Spring Boot, Kafka"`. It is printed under the achievements after a "Stack:" label that the
+template adds, so do not write the label. An employer's only project with the employer's dates prints no dates of its
+own.
 
-**Open source or achievements** — a `projects` section: work kept apart from employment so applicant tracking systems
-do not read it as a job. Its `items` are shaped like employers: the name and link in `name`, the dates once in
-`fromDate` and `toDate`, and one entry in `projects` with your `role`, what it is in `domain` and the `achievements`.
-That entry's own dates are not printed; repeat the item's.
+**Open source or achievements** — a `projects` section: work kept apart from employment so applicant tracking systems do
+not read it as a job. Its `items` are shaped like employers: the name and link in `name`, the dates once in `fromDate`
+and `toDate`, and one entry in `projects` with your `role`, what it is in `domain`, the `achievements` and, optionally,
+the `stack`. That entry's own dates are not printed; repeat the item's.
 
 **Languages** — `items`, one string per language: `"English (C1)"`. They share a line.
 
@@ -89,6 +92,7 @@ Character counts are for ordinary English text; names, numbers and capitals are 
 - Experience and open source: per employer 15 px plus its projects; a project costs 16 px plus 15 px per line of
   achievements; 6 px between projects, 8 px between employers. An employer with one project and four one-line
   achievements: 15 + 16 + 60 = 91 px.
+- A project's `stack`: 2 px + 15 per line, about 115 characters per line including "Stack: ". Nothing when `null`.
 - Languages: 15 px per line.
 
 ## When it does not fit

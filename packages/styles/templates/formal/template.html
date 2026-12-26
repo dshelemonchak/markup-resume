@@ -98,6 +98,9 @@
               <!-- prettier-ignore -->
               <li th:each="achievement : ${project.achievements()}"><th:block th:each="fragment : ${achievement}"><b th:if="${fragment.bold()}" th:text="${fragment.text()}">bold</b><span th:unless="${fragment.bold()}" th:text="${fragment.text()}">text</span></th:block></li>
             </ul>
+            <p class="resume-stack" th:unless="${#strings.isEmpty(#strings.trim(project.stack()))}">
+              <b>Stack:</b> <span th:text="${project.stack()}">Java, Kafka</span>
+            </p>
           </div>
         </article>
       </section>
@@ -134,6 +137,9 @@
               <!-- prettier-ignore -->
               <li th:each="achievement : ${project.achievements()}"><th:block th:each="fragment : ${achievement}"><b th:if="${fragment.bold()}" th:text="${fragment.text()}">bold</b><span th:unless="${fragment.bold()}" th:text="${fragment.text()}">text</span></th:block></li>
             </ul>
+            <p class="resume-stack" th:unless="${#strings.isEmpty(#strings.trim(project.stack()))}">
+              <b>Stack:</b> <span th:text="${project.stack()}">Java, Kafka</span>
+            </p>
           </div>
         </article>
       </section>

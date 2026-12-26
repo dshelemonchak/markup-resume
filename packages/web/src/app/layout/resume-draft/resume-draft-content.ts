@@ -9,7 +9,7 @@ export type Drafted<T> = T extends readonly (infer E)[]
 
 export type ResumeDraft = Drafted<ResumeContent>;
 
-const OPTIONAL_FIELDS: ReadonlySet<string> = new Set(['headline', 'href', 'domain']);
+const OPTIONAL_FIELDS: ReadonlySet<string> = new Set(['headline', 'href', 'domain', 'stack']);
 
 export function toDraft(content: ResumeContent): ResumeDraft {
   return draftNode(content) as ResumeDraft;

@@ -140,7 +140,12 @@ public class ResumeRenderer {
     public record EmployerView(String name, String fromDate, String toDate, List<ProjectView> projects) {}
 
     public record ProjectView(
-            String fromDate, String toDate, String role, String domain, List<List<RichText.Fragment>> achievements) {}
+            String fromDate,
+            String toDate,
+            String role,
+            String domain,
+            List<List<RichText.Fragment>> achievements,
+            String stack) {}
 
     private static SectionView toView(Section section) {
         return switch (section) {
@@ -178,7 +183,12 @@ public class ResumeRenderer {
 
     private static ProjectView toProjectView(Project project) {
         return new ProjectView(
-                project.fromDate(), project.toDate(), project.role(), project.domain(), rich(project.achievements()));
+                project.fromDate(),
+                project.toDate(),
+                project.role(),
+                project.domain(),
+                rich(project.achievements()),
+                project.stack());
     }
 
     private static List<List<RichText.Fragment>> rich(List<String> lines) {

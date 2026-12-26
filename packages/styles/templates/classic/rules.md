@@ -44,16 +44,18 @@ matter most for the vacancy bold with `**…**`.
 **Education** — `items`, one school per institution with its `name` and `degrees`, newest first; each degree has
 `fromDate`, `toDate` and `degreeName`.
 
-**Experience** — `items`, one employer per company with its `name`, `fromDate`, `toDate` and `projects`, newest
-first; each project is a role or project there, with `fromDate`, `toDate`, `role`, `domain` (`"Industry · Product"`,
-may be `null`) and `achievements`. Each achievement is one string, starting with a short bold lead that ends with a
-colon: `"**Lead:** what was done and its result."`
+**Experience** — `items`, one employer per company with its `name`, `fromDate`, `toDate` and `projects`, newest first;
+each project is a role or project there, with `fromDate`, `toDate`, `role`, `domain` (`"Industry · Product"`, may be
+`null`), `achievements` and `stack`. Each achievement is one string, starting with a short bold lead that ends with a
+colon: `"**Lead:** what was done and its result."` `stack` is optional and may be `null`: the technologies as plain text
+separated by commas, `"Java, Spring Boot, Kafka"`. It is printed under the achievements after a "Stack:" label that the
+template adds, so do not write the label.
 
-**Open source** — a `projects` section, after the experience: your own projects, kept apart from employment so
-applicant tracking systems do not read them as a job. Its `items` are shaped like employers: the project and its
-link in `name`, the dates once in `fromDate` and `toDate`, and one entry in `projects` with your `role` (e.g.
-`"Creator & Maintainer"`), what it is in `domain` and the `achievements`. That entry's own dates are not printed;
-repeat the project's.
+**Open source** — a `projects` section, after the experience: your own projects, kept apart from employment so applicant
+tracking systems do not read them as a job. Its `items` are shaped like employers: the project and its link in `name`,
+the dates once in `fromDate` and `toDate`, and one entry in `projects` with your `role` (e.g. `"Creator & Maintainer"`),
+what it is in `domain`, the `achievements` and, optionally, the `stack`. That entry's own dates are not printed; repeat
+the project's.
 
 **Languages** — `items`, one string per language: `"English (C1)"`.
 
@@ -101,6 +103,7 @@ Keep about 60 px spare.
 - Section heading, for experience and for open source: 51 px (the heading and the gap under it).
 - Employer: 34 px header + 31 + its projects. A project costs 73 px + 20 per line of achievements; 23 px between
   projects, 29 px between employers. An achievement of 150 characters takes two lines, 40 px.
+- A project's `stack`: 6 px + 20 per line, about 75 characters per line including "Stack: ". Nothing when `null`.
 - An employer with one project and four two-line achievements: 34 + 31 + 73 + 160 = 298 px.
 - An open-source project is an employer block: the same costs.
 

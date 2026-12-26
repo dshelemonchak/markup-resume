@@ -80,6 +80,7 @@ export interface Project {
   readonly role: string;
   readonly domain: string | null;
   readonly achievements: readonly string[];
+  readonly stack: string | null;
 }
 
 export interface Languages {

@@ -162,6 +162,39 @@ class ResumeRendererTest {
     }
 
     @Test
+    void printsTheStackInEveryTemplateAndVariantUnlessItIsBlank() {
+        for (String template : templateLibrary.names()) {
+            for (TemplateVariant variant : TemplateVariant.values()) {
+                for (String type : List.of("experience", "projects")) {
+                    assertThat(renderStack(template, variant, type, "Java, Kafka")
+                                    .select(".resume-" + type + " .resume-achievements + .resume-stack")
+                                    .text())
+                            .as(template + " " + variant + " " + type)
+                            .isEqualTo("Stack: Java, Kafka");
+                    for (String stack : Arrays.asList(null, "", "   ")) {
+                        assertThat(renderStack(template, variant, type, stack).select(".resume-stack"))
+                                .as(template + " " + variant + " " + type + " \"" + stack + "\"")
+                                .isEmpty();
+                    }
+                }
+            }
+        }
+    }
+
+    private Document renderStack(String template, TemplateVariant variant, String type, String stack) {
+        String project = """
+                {"fromDate": "March 2019", "toDate": null, "role": "Engineer", "domain": null, "achievements": [],
+                 "stack": %s}
+                """.formatted(quoted(stack));
+        String json = """
+                {"title": "Stack", "template": "%s",
+                 "person": {"name": "Alex Morgan", "headline": null, "contacts": []},
+                 "sections": [%s]}
+                """.formatted(template, section(type, employer("March 2019", null, project)));
+        return Jsoup.parse(renderJson(json, variant));
+    }
+
+    @Test
     void printsASingleProjectsDatesInTheFormalTemplateOnlyWhenTheyDifferFromTheEmployers() {
         for (String toDate : Arrays.asList(null, "April 2021")) {
             String same = employer("March 2019", toDate, project("March 2019", toDate, null));

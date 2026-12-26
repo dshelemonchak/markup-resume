@@ -272,6 +272,10 @@ body {
 .resume-achievements {
   margin-top: 9px;
 }
+.resume-stack {
+  margin-top: 6px;
+  color: var(--resume-text);
+}
 
 /* Open source: projects use the experience blocks. */
 

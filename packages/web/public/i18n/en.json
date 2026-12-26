@@ -461,7 +461,9 @@
     "add": "Add role",
     "removed": "Role removed",
     "domain": "Domain, optional",
-    "domainPlaceholder": "Industry · product"
+    "domainPlaceholder": "Industry · product",
+    "stack": "Stack, optional",
+    "stackPlaceholder": "Java, Spring Boot, Kafka"
   },
   "saveProblem": {
     "unreachable": "Could not save: the server did not answer. Your edits are still here. Try “Save as @{{ revision }}” again.",
@@ -529,6 +531,7 @@
       "toDate": "To date",
       "role": "Role",
       "domain": "Domain",
+      "stack": "Stack",
       "achievement": "Achievement"
     }
   }
