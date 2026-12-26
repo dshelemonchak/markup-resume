@@ -1,5 +1,5 @@
-import { HttpClient, type HttpResourceRef, httpResource } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { HttpClient, httpResource } from '@angular/common/http';
+import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 const URL = '/api/v1/user/settings';
@@ -14,15 +14,21 @@ export class UserSettingsApi {
   private readonly http = inject(HttpClient);
   private lastSave: Promise<unknown> = Promise.resolve();
 
-  settings(): HttpResourceRef<UserSettingsDto | undefined> {
-    return httpResource<UserSettingsDto>(() => ({ url: URL, timeout: REQUEST_TIMEOUT_MS }));
-  }
+  readonly settings = httpResource<UserSettingsDto>(() => ({ url: URL, timeout: REQUEST_TIMEOUT_MS }));
+  readonly pending = signal<UserSettingsDto | null>(null);
 
-  save(settings: UserSettingsDto): Promise<UserSettingsDto> {
+  async save(settings: UserSettingsDto): Promise<void> {
     const put = () =>
       firstValueFrom(this.http.put<UserSettingsDto>(URL, settings, { timeout: REQUEST_TIMEOUT_MS }));
     const save = this.lastSave.then(put, put);
     this.lastSave = save;
-    return save;
+    this.pending.set(settings);
+    try {
+      this.settings.set(await save);
+    } finally {
+      if (this.lastSave === save) {
+        this.pending.set(null);
+      }
+    }
   }
 }

@@ -205,9 +205,9 @@ public class ResumeMcpTools {
             annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
     public CallToolResult readTemplate(
             @McpToolParam(
-                            description = "The template the CV names in its template field, or the one the user named"
-                                    + " for a new CV. Leave it out when the user names none: you get the rules of the"
-                                    + " user's default template.",
+                            description = "The template the CV names in its template field. For a new CV: the one the"
+                                    + " user named, or else the template of the CV it is based on. Leave it out when"
+                                    + " there is neither: you get the rules of the user's default template.",
                             required = false)
                     String template) {
         if (template == null || template.isBlank()) {

@@ -117,6 +117,23 @@ describe('Account', () => {
     expect(select.value).toBe('formal');
   });
 
+  it('keeps showing a choice whose save ends after the user left the page and came back', async () => {
+    const { fixture, http } = await load();
+    await choose(fixture, 'formal');
+    const put = http.expectOne(SETTINGS);
+    fixture.destroy();
+
+    const root = TestBed.createComponent(Account).nativeElement as HTMLElement;
+    TestBed.tick();
+    http.expectNone(SETTINGS);
+    http.expectOne(TEMPLATES).flush(NAMES);
+    await settle();
+    expect(root.querySelector('select')!.value).toBe('formal');
+    put.flush({ defaultTemplate: 'formal' });
+    await settle();
+    expect(root.querySelector('select')!.value).toBe('formal');
+  });
+
   it.each([SETTINGS, TEMPLATES])('offers Retry when %s fails to load', async (failing) => {
     const { http, root } = render();
     const answers: Record<string, object> = { [SETTINGS]: { defaultTemplate: 'modern' }, [TEMPLATES]: NAMES };

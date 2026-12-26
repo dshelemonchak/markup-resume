@@ -282,13 +282,14 @@ class ResumeMcpToolsIT {
     }
 
     @Test
-    void tellsClaudeToReadTheDefaultTemplateInTheHandshake() throws Exception {
+    void tellsClaudeWhichTemplateANewCvTakesInTheHandshake() throws Exception {
         JsonNode result = call(
                 "initialize",
                 "{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"clientInfo\":{\"name\":\"test\",\"version\":\"0\"}}");
 
         assertThat(result.path("instructions").asString())
-                .contains("If the user names no template for a new CV, call read_template without a name");
+                .contains("A new CV based on an existing one keeps that CV's template.")
+                .contains("For any other new CV, call read_template without a name");
     }
 
     @Test
