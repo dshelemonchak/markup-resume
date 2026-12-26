@@ -43,11 +43,8 @@
       <section class="resume-skills" th:each="section : ${sections}" th:if="${section.kind() == 'skills'}">
         <h2 class="resume-skills-header" th:text="${section.title()}">Skills</h2>
         <div class="resume-skill-group" th:each="group : ${section.items()}">
-          <h3
-            th:text="${#strings.isEmpty(#strings.trim(group.heading())) or #strings.endsWith(group.heading(), ':') ? group.heading() : group.heading() + ':'}"
-          >
-            Group:
-          </h3>
+          <!-- prettier-ignore -->
+          <h3><th:block th:text="${#strings.trim(group.heading())}">Group</th:block><th:block th:unless="${#strings.isEmpty(#strings.trim(group.heading())) or #strings.endsWith(#strings.trim(group.heading()), ':')}">:</th:block></h3>
           <ul class="resume-skill-line">
             <!-- prettier-ignore -->
             <li th:each="skill, position : ${group.skills()}"><th:block th:each="fragment : ${skill}"><b th:if="${fragment.bold()}" th:text="${fragment.text()}">bold</b><span th:unless="${fragment.bold()}" th:text="${fragment.text()}">text</span></th:block><th:block th:unless="${position.last}">,</th:block></li>
@@ -64,7 +61,7 @@
         <article class="resume-employer" th:each="employer : ${section.items()}">
           <!-- prettier-ignore -->
           <div class="resume-employer-header">
-            <h3 class="resume-employer-name" th:text="${employer.name()}">Employer</h3><span th:unless="${#strings.isEmpty(#strings.trim(employer.name()))}">:</span>
+            <h3 class="resume-employer-name"><span class="resume-employer-label" th:text="${#strings.trim(employer.name())}">Employer</span><th:block th:unless="${#strings.isEmpty(#strings.trim(employer.name())) or #strings.endsWith(#strings.trim(employer.name()), ':')}">:</th:block></h3>
             <p class="resume-dates">
               <time th:text="${employer.fromDate()}">From</time> -
               <time th:if="${employer.toDate() != null}" th:text="${employer.toDate()}">To</time>
@@ -140,7 +137,7 @@
         <article class="resume-employer" th:each="employer : ${section.items()}">
           <!-- prettier-ignore -->
           <div class="resume-employer-header">
-            <h3 class="resume-employer-name" th:text="${employer.name()}">Employer</h3><span th:unless="${#strings.isEmpty(#strings.trim(employer.name()))}">:</span>
+            <h3 class="resume-employer-name"><span class="resume-employer-label" th:text="${#strings.trim(employer.name())}">Employer</span><th:block th:unless="${#strings.isEmpty(#strings.trim(employer.name())) or #strings.endsWith(#strings.trim(employer.name()), ':')}">:</th:block></h3>
             <p class="resume-dates">
               <time th:text="${employer.fromDate()}">From</time> -
               <time th:if="${employer.toDate() != null}" th:text="${employer.toDate()}">To</time>

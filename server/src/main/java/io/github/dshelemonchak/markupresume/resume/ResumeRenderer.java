@@ -17,7 +17,6 @@ import io.github.dshelemonchak.markupresume.template.TemplateLibrary;
 import io.github.dshelemonchak.markupresume.template.TemplateVariant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.DataNode;
@@ -267,8 +266,7 @@ public class ResumeRenderer {
 
     private static void moveIntoAtsOrder(Document document) {
         List<Element> moved = ATS_LAST_SECTIONS.stream()
-                .map(document::selectFirst)
-                .filter(Objects::nonNull)
+                .flatMap(selector -> document.select(selector).stream())
                 .toList();
         Element lastLeft = document.select("section").stream()
                 .filter(section -> !moved.contains(section))

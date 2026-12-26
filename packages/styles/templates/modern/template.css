@@ -156,6 +156,8 @@ body {
 }
 .resume-employer-name {
   font-weight: 400;
+}
+.resume-employer-label {
   text-decoration: underline;
 }
 .resume-dates {
