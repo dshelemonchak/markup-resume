@@ -51,7 +51,7 @@ describe('Account', () => {
     expect([...select.options].map((option) => option.value)).toEqual(['classic', 'formal', 'modern']);
     expect(select.value).toBe('modern');
     const described = root.querySelector(`#${select.getAttribute('aria-describedby')}`)!;
-    expect(described.textContent).toContain('when you do not name a template');
+    expect(described.textContent).toContain('when you name no template and it is not based on another CV');
     expect(status(root)).toBe('');
   });
 
@@ -132,6 +132,57 @@ describe('Account', () => {
     put.flush({ defaultTemplate: 'formal' });
     await settle();
     expect(root.querySelector('select')!.value).toBe('formal');
+  });
+
+  function comeBack(http: HttpTestingController) {
+    const root = TestBed.createComponent(Account).nativeElement as HTMLElement;
+    TestBed.tick();
+    http.expectOne(TEMPLATES).flush(NAMES);
+    return root;
+  }
+
+  it('asks for the setting again on every visit', async () => {
+    const { fixture, http } = await load();
+    fixture.destroy();
+    const root = comeBack(http);
+    http.expectOne(SETTINGS).flush({ defaultTemplate: 'formal' });
+    await settle();
+    expect(root.querySelector('select')!.value).toBe('formal');
+  });
+
+  it('says a save failed after the user left the page and came back', async () => {
+    const { fixture, http } = await load();
+    await choose(fixture, 'formal');
+    const put = http.expectOne(SETTINGS);
+    fixture.destroy();
+    const root = comeBack(http);
+    await settle();
+    put.flush(null, FAILURE);
+    await settle();
+    expect(root.querySelector('select')!.value).toBe('modern');
+    expect(error(root)).toBe('Could not save the default template.');
+  });
+
+  it('says once that a save failed while the user was away', async () => {
+    const { fixture, http } = await load();
+    await choose(fixture, 'formal');
+    const put = http.expectOne(SETTINGS);
+    fixture.destroy();
+    put.flush(null, FAILURE);
+    await settle();
+
+    const back = TestBed.createComponent(Account);
+    TestBed.tick();
+    http.expectOne(TEMPLATES).flush(NAMES);
+    http.expectOne(SETTINGS).flush({ defaultTemplate: 'modern' });
+    await settle();
+    expect(error(back.nativeElement as HTMLElement)).toBe('Could not save the default template.');
+    back.destroy();
+
+    const root = comeBack(http);
+    http.expectOne(SETTINGS).flush({ defaultTemplate: 'modern' });
+    await settle();
+    expect(error(root)).toBeUndefined();
   });
 
   it.each([SETTINGS, TEMPLATES])('offers Retry when %s fails to load', async (failing) => {

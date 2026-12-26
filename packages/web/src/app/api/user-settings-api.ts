@@ -16,6 +16,7 @@ export class UserSettingsApi {
 
   readonly settings = httpResource<UserSettingsDto>(() => ({ url: URL, timeout: REQUEST_TIMEOUT_MS }));
   readonly pending = signal<UserSettingsDto | null>(null);
+  readonly outcome = signal<'saved' | 'failed' | null>(null);
 
   async save(settings: UserSettingsDto): Promise<void> {
     const put = () =>
@@ -23,12 +24,16 @@ export class UserSettingsApi {
     const save = this.lastSave.then(put, put);
     this.lastSave = save;
     this.pending.set(settings);
+    this.outcome.set(null);
+    let outcome: 'saved' | 'failed' = 'saved';
     try {
       this.settings.set(await save);
-    } finally {
-      if (this.lastSave === save) {
-        this.pending.set(null);
-      }
+    } catch {
+      outcome = 'failed';
+    }
+    if (this.lastSave === save) {
+      this.pending.set(null);
+      this.outcome.set(outcome);
     }
   }
 }

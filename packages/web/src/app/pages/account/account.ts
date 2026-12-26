@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ResumeApi } from '../../api/resume-api';
 import { UserSettingsApi } from '../../api/user-settings-api';
@@ -23,22 +23,20 @@ export class Account {
   protected readonly shown = computed(
     () => (this.userSettingsApi.pending() ?? this.settings.value())?.defaultTemplate ?? '',
   );
-  protected readonly outcome = signal<'saved' | 'failed' | null>(null);
+  protected readonly outcome = this.userSettingsApi.outcome;
   protected readonly loadFailed = computed(() =>
     [this.settings, this.templates].some((resource) => resource.error() && !resource.isLoading()),
   );
 
-  protected async choose(defaultTemplate: string): Promise<void> {
-    this.outcome.set(null);
-    let outcome: 'saved' | 'failed' = 'saved';
-    try {
-      await this.userSettingsApi.save({ defaultTemplate });
-    } catch {
-      outcome = 'failed';
-    }
+  constructor() {
     if (!this.userSettingsApi.pending()) {
-      this.outcome.set(outcome);
+      this.settings.reload();
     }
+    inject(DestroyRef).onDestroy(() => this.outcome.set(null));
+  }
+
+  protected choose(defaultTemplate: string): void {
+    void this.userSettingsApi.save({ defaultTemplate });
   }
 
   protected retry(): void {

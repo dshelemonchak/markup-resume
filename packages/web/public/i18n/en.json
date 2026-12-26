@@ -99,7 +99,7 @@
   },
   "account": {
     "defaultTemplate": "Default template",
-    "defaultTemplateHint": "Claude uses it for a new CV when you do not name a template.",
+    "defaultTemplateHint": "Claude uses it for a new CV when you name no template and it is not based on another CV.",
     "saved": "Saved",
     "saveFailed": "Could not save the default template.",
     "loading": "Loading your settings…",
