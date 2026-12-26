@@ -55,7 +55,7 @@ class TemplateLibraryTest {
     @Test
     void answersTheLatestVersionOfATemplateByItsName() {
         assertThat(templates.latest("classic")).contains(new TemplateRef("classic", "1.2.0"));
-        assertThat(templates.latest("modern")).isEmpty();
+        assertThat(templates.latest("unknown")).isEmpty();
     }
 
     @Test
@@ -77,14 +77,14 @@ class TemplateLibraryTest {
 
     @Test
     void knowsNeitherAnUnknownTemplateNorAReferenceThatIsNotOne() {
-        assertThat(templates.styles("modern@0.0.1", TemplateVariant.VISUAL)).isEmpty();
+        assertThat(templates.styles("unknown@0.0.1", TemplateVariant.VISUAL)).isEmpty();
         assertThat(templates.styles("classic", TemplateVariant.VISUAL)).isEmpty();
         assertThat(templates.styles("../classic@1.0.0", TemplateVariant.VISUAL)).isEmpty();
     }
 
     @Test
-    void listsTheClassicAndFormalTemplates() {
-        assertThat(templates.names()).containsExactly("classic", "formal");
+    void listsTheClassicFormalAndModernTemplates() {
+        assertThat(templates.names()).containsExactly("classic", "formal", "modern");
     }
 
     @Test
@@ -93,7 +93,7 @@ class TemplateLibraryTest {
 
         assertThat(templates.names().getFirst()).isEqualTo(ref.substring(0, ref.indexOf('@')));
         assertThat(templates.guide(templates.names().getFirst())).isPresent().isEqualTo(templates.guide(ref));
-        assertThat(templates.guide("modern")).isEmpty();
+        assertThat(templates.guide("unknown")).isEmpty();
     }
 
     @Test

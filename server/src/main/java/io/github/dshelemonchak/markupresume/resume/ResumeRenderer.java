@@ -226,7 +226,7 @@ public class ResumeRenderer {
 
     private static void putColonsAfterSkillGroupTitles(Document document) {
         document.select("div.resume-skill-group > h3:first-child").stream()
-                .filter(Element::hasText)
+                .filter(title -> title.hasText() && !title.text().endsWith(":"))
                 .forEach(title -> title.appendText(":"));
     }
 

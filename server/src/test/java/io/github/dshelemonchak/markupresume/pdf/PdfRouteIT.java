@@ -112,7 +112,7 @@ class PdfRouteIT {
 
     @Test
     void refusesTheAtsVersionOfACvWhoseTemplateIsUnknown() throws Exception {
-        createResume("senior-angular", CONTENT.replace("\"classic\"", "\"modern\""));
+        createResume("senior-angular", CONTENT.replace("\"classic\"", "\"unknown\""));
 
         HttpResponse<byte[]> response = get("/api/v1/resumes/senior-angular/pdf?mode=ats", true);
 

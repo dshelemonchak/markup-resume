@@ -88,6 +88,10 @@
       "title": "Formal",
       "description": "One column: centred name and contacts, ruled section headings, dates on the right."
     },
+    "modern": {
+      "title": "Modern",
+      "description": "One column: name on the left and contacts on the right, lined section headings, education in two columns."
+    },
     "more": {
       "title": "More templates",
       "text": "Coming soon. Each new template ships with its own rules for Claude and an example CV."
