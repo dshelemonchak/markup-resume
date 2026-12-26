@@ -272,6 +272,26 @@ class ResumeMcpToolsIT {
     }
 
     @Test
+    void readsTheUsersDefaultTemplateWhenNoneIsNamed() throws Exception {
+        jdbc.update("update users set default_template = 'modern' where id = ?", owner);
+
+        assertThat(text(callTool("read_template", "{}"))).startsWith("# Template \"modern\"");
+        assertThat(text(callTool("read_template", "{\"template\":\"\"}"))).startsWith("# Template \"modern\"");
+        assertThat(text(callTool("read_template", "{\"template\":\"classic\"}")))
+                .startsWith("# Template \"classic\"");
+    }
+
+    @Test
+    void tellsClaudeToReadTheDefaultTemplateInTheHandshake() throws Exception {
+        JsonNode result = call(
+                "initialize",
+                "{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"clientInfo\":{\"name\":\"test\",\"version\":\"0\"}}");
+
+        assertThat(result.path("instructions").asString())
+                .contains("If the user names no template for a new CV, call read_template without a name");
+    }
+
+    @Test
     void namesTheTemplatesWhenAskedForOneThatDoesNotExist() throws Exception {
         JsonNode result = callTool("read_template", "{\"template\":\"unknown\"}");
 

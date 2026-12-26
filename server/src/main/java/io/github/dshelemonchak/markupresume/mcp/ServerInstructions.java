@@ -30,6 +30,7 @@ class ServerInstructions implements McpServerCustomizer<McpServer.StatelessSyncS
                 When asked for a PDF, finish any requested CV edits, then tell the user to open Markup Résumé, select the CV and click "Export PDF". Do not generate, convert, print or attach a PDF yourself, call PDF export endpoints, invent a download link, or claim that saving a CV exported a PDF.
                 A CV names its template in the content's "template" field; templates: %s.
                 Switching a CV to another template is a change of that field.
+                If the user names no template for a new CV, call read_template without a name: it answers with the user's default template. A template the user names wins.
                 Before you create a CV with create_resume or change one with write_resume, call read_template for its template and follow those rules exactly: they give the JSON shape and an example. Send only the fields they describe; unknown fields and section types are rejected.
                 Each CV can carry tags (list_resumes and read_resume show them); set_resume_tags replaces the tags of one or several CVs in one call.
                 There is no HTML or CSS to write: the layout and styles belong to the template. Text is plain, and **double asterisks** mark bold where the template rules allow it.

@@ -2,7 +2,8 @@
 
 Java 25, Spring Boot 4, Flyway, Postgres. It replaces `packages/app` route by route: both run on the same database,
 and Caddy sends each moved route to this server instead of the Node app. So far it answers `/api/health`, the style
-library's fonts and icons, `GET /api/v1/user`, and the read routes of the CVs: `GET /api/v1/resumes` and
+library's fonts and icons, `GET /api/v1/user`, `GET` and `PUT /api/v1/user/settings` (the default template), and the
+read routes of the CVs: `GET /api/v1/resumes` and
 `GET /api/v1/resumes/{slug}/document`, which also serves the ATS version (`?mode=ats`),
 `GET /api/v1/resumes/{slug}/content` (the stored JSON with its revision and author),
 `GET /api/v1/templates` (the name of each template) and `GET /api/v1/templates/{name}/document` (its example, rendered
@@ -39,8 +40,8 @@ A package per feature, as a Spring application is usually laid out: the entity, 
 - `session` — `Session` (`@Entity`), `SessionRepository` (`JpaRepository`), `SessionService`, which starts, ends
   and resolves sessions, and the filter that authenticates a request from its cookie.
 - `user` — `User` and `UserIdentity` (`@Entity` each), `UserService`, which finds or creates the user of a GitHub
-  account, `CurrentUser` (the record the security context carries instead of the entity) and the route that answers
-  it.
+  account and keeps their default template, `CurrentUser` (the record the security context carries instead of the
+  entity) and the routes that answer the user and the settings.
 - `signin` — sign-in with GitHub on Spring Security's `oauth2Login`, without an HttpSession: the state and the PKCE
   code verifier live in short-lived cookies (`CookieAuthorizationRequestRepository`), and `GitHubSignIn` checks the allowlist, starts the
   session and sets its cookie; `SignOutController` ends it.

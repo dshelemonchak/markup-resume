@@ -11,6 +11,7 @@ import io.github.dshelemonchak.markupresume.resume.ResumeService;
 import io.github.dshelemonchak.markupresume.resume.Tag;
 import io.github.dshelemonchak.markupresume.template.TemplateLibrary;
 import io.github.dshelemonchak.markupresume.user.CurrentUser;
+import io.github.dshelemonchak.markupresume.user.UserService;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import io.modelcontextprotocol.spec.McpSchema.TextContent;
 import java.time.Duration;
@@ -26,7 +27,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 class ResumeMcpToolsTest {
 
     private final ResumeService resumeService = mock(ResumeService.class);
-    private final ResumeMcpTools tools = new ResumeMcpTools(resumeService, mock(TemplateLibrary.class));
+    private final ResumeMcpTools tools =
+            new ResumeMcpTools(resumeService, mock(TemplateLibrary.class), mock(UserService.class));
 
     @BeforeEach
     void signInAlex() {
