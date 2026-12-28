@@ -225,6 +225,13 @@
       "ask": "Already connected? Ask Claude:"
     }
   },
+  "jsonEditor": {
+    "title": "Edit JSON",
+    "label": "CV content as JSON",
+    "syntax": "This is not valid JSON: {{ message }}",
+    "shape": "{{ path }}: expected {{ expected }}",
+    "root": "Expected an object with the CV content"
+  },
   "resumePanel": {
     "title": "Edit CV",
     "close": "Close editing"

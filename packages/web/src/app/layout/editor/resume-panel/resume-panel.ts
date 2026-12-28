@@ -18,6 +18,7 @@ export class ResumePanel {
 
   protected readonly wide = injectMediaQuery(WIDE_SCREEN);
   private readonly sheet = viewChild(Sheet);
+  protected readonly editor = viewChild(ResumeEditor);
   readonly opened = computed(() => this.sheet()?.isOpen() ?? false);
   protected readonly editorNeeded = linkedSignal<boolean, boolean>({
     source: () => this.wide() || this.opened(),

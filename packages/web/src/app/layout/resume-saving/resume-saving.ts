@@ -9,7 +9,11 @@ export type SaveProblem =
   | { readonly kind: 'unreachable' | 'tooLarge' | 'storageFull' | 'unknownRevision' | 'other' }
   | { readonly kind: 'rateLimited'; readonly seconds: number }
   | { readonly kind: 'tooManyRevisions'; readonly limit: number }
-  | ({ readonly kind: 'invalid' } & ResolvedProblems);
+  | ({
+      readonly kind: 'invalid';
+      readonly problems: readonly ResumeProblemDto[];
+      readonly sent: ResumeDraft;
+    } & ResolvedProblems);
 
 export interface SaveState {
   readonly saving?: boolean;
@@ -149,8 +153,10 @@ function saveProblem(error: HttpErrorResponse, body: ErrorBody, sent: ResumeDraf
       return { kind: 'storageFull' };
     case 'unknown-revision':
       return { kind: 'unknownRevision' };
-    case 'invalid-content':
-      return { kind: 'invalid', ...resolveProblems(sent, body.problems ?? []) };
+    case 'invalid-content': {
+      const problems = body.problems ?? [];
+      return { kind: 'invalid', ...resolveProblems(sent, problems), problems, sent };
+    }
     default:
       return { kind: 'other' };
   }

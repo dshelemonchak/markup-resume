@@ -1,4 +1,10 @@
-<dialog #dialog class="dialog mr-text-body" closedby="any" [attr.aria-labelledby]="headingId">
+<dialog
+  #dialog
+  class="dialog mr-text-body"
+  [class.wide]="size() === 'wide'"
+  closedby="any"
+  [attr.aria-labelledby]="headingId"
+>
   <div class="content">
     <div class="head">
       <h2 class="title mr-text-section" [id]="headingId">{{ heading() }}</h2>

@@ -8,6 +8,14 @@
     <div class="panel">
       <div class="head">
         <h2 class="title mr-text-card-title">{{ 'resumePanel.title' | transloco }}</h2>
+        <mr-button
+          class="json"
+          variant="primary"
+          [disabled]="!editor()?.draft()"
+          (click)="editor()?.openJson()"
+        >
+          {{ 'jsonEditor.title' | transloco }}
+        </mr-button>
         @if (!wide()) {
           <mr-button
             class="close"

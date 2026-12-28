@@ -1,11 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ResumeApi } from '../../../api/resume-api';
-import type { Projects } from '../../resume-content/resume-content';
+import type { Experience, Projects } from '../../resume-content/resume-content';
 import { RESUME_CONTENT_FIXTURE } from '../../resume-content/resume-content.fixture';
 import { ResumeDrafts } from '../../resume-draft/resume-draft';
-import { toContent } from '../../resume-draft/resume-draft-content';
+import { toContent, toDraft } from '../../resume-draft/resume-draft-content';
+import { SaveBar } from '../save-bar/save-bar';
 import { ResumeEditor } from './resume-editor';
 
 const CONTENT_URL = '/api/v1/resumes/cv/content';
@@ -148,6 +150,22 @@ describe('ResumeEditor', () => {
     );
     const { person } = TestBed.inject(ResumeDrafts).draft('cv')!;
     expect(person.contacts).toHaveLength(5);
+  });
+
+  it('renders a draft whose date is not a date', async () => {
+    const { fixture, root, load } = render();
+    await load();
+    const content = structuredClone(RESUME_CONTENT_FIXTURE);
+    const index = content.sections.findIndex((section) => section.type === 'experience');
+    Object.assign((content.sections[index] as Experience).items[0]!, { fromDate: 'abc' });
+
+    TestBed.inject(ResumeDrafts).set('cv', toDraft(content));
+    await fixture.whenStable();
+    const section = root.querySelectorAll('mr-form-section')[index + 2]!;
+    section.querySelector('button')!.click();
+    await fixture.whenStable();
+
+    expect(section.querySelector<HTMLInputElement>('mr-date-range input')!.value).toBe('abc');
   });
 
   it('stays clean after opening a CV whose own-project dates differ', async () => {
@@ -397,8 +415,10 @@ describe('ResumeEditor', () => {
     const { fixture, http, load, type } = render();
     await load();
     await type(0, 'Mine');
-    const editor = fixture.componentInstance as unknown as { save(): Promise<void> };
-    const saving = editor.save();
+    const saveBar = fixture.debugElement.query(By.directive(SaveBar)).componentInstance as unknown as {
+      save(): Promise<void>;
+    };
+    const saving = saveBar.save();
     fixture.destroy();
     http.expectOne((request) => request.method === 'POST').flush({ revision: 10, saved: true });
 

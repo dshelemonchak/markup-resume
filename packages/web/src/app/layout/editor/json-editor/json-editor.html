@@ -1,0 +1,49 @@
+<mr-dialog size="wide" [heading]="'jsonEditor.title' | transloco">
+  @if (opened()) {
+    <div class="body">
+      <label class="visually-hidden" [for]="id">{{ 'jsonEditor.label' | transloco }}</label>
+      <textarea
+        #area
+        class="text form-control mr-text-mono"
+        spellcheck="false"
+        autocapitalize="off"
+        autocomplete="off"
+        autocorrect="off"
+        [id]="id"
+        [class.is-invalid]="problem()"
+        [value]="entry().text"
+        [readOnly]="saving()"
+        [attr.aria-invalid]="problem() ? true : null"
+        [attr.aria-describedby]="problem() ? id + '-error' : null"
+        (input)="type(area.value)"
+      ></textarea>
+      <p class="error mr-text-small" role="status" [id]="id + '-error'">
+        @if (problem(); as problem) {
+          @if (problem.kind === 'syntax') {
+            {{ 'jsonEditor.syntax' | transloco: { message: problem.message } }}
+          } @else if (problem.path) {
+            {{ 'jsonEditor.shape' | transloco: { path: problem.path, expected: problem.expected } }}
+          } @else {
+            {{ 'jsonEditor.root' | transloco }}
+          }
+        }
+      </p>
+      @if (rejected().length > 0) {
+        <ul #list class="problems mr-text-small" tabindex="-1">
+          @for (rejection of rejected(); track $index) {
+            <li>
+              {{ rejection.path === null ? rejection.message : rejection.path + ': ' + rejection.message }}
+            </li>
+          }
+        </ul>
+      }
+      <mr-save-bar
+        [slug]="slug()"
+        [conflictAuthor]="conflictAuthor()"
+        [blocked]="problem() !== undefined"
+        (attention)="focusProblems()"
+        (reload)="reload.emit($event)"
+      />
+    </div>
+  }
+</mr-dialog>

@@ -231,63 +231,12 @@
     }
   </div>
   @if (draft()) {
-    @if (conflict(); as revision) {
-      <mr-conflict-notice
-        class="conflict"
-        [revision]="revision"
-        [author]="conflictAuthor()"
-        (reload)="reload(revision)"
-        (keep)="keepEditing(revision)"
-      />
-    }
-    @if (dirty() && saveState().problem; as problem) {
-      @if (problem.kind !== 'invalid' || problem.fields.length === 0 || problem.message) {
-        <mr-save-problem [problem]="problem" [revision]="nextRevision()" />
-      }
-    }
-    <div class="footer">
-      @let known = revisions();
-      @if (dirty() && conflict() === null && known && known.seen > known.basedOn) {
-        <p class="note mr-text-small">
-          {{ 'resumeEditor.overNewer' | transloco: { seen: known.seen, revision: nextRevision() } }}
-        </p>
-      }
-      <div class="status mr-text-small" role="status" tabindex="-1">
-        @let fieldProblems = fieldErrors.open();
-        @if (fieldProblems.length > 0) {
-          <mr-button class="attention" variant="link" (click)="reveal(fieldProblems[0]!)">
-            {{
-              (fieldProblems.length === 1 ? 'resumeEditor.attention' : 'resumeEditor.attentions')
-                | transloco: { count: fieldProblems.length }
-            }}
-          </mr-button>
-        } @else if (dirty()) {
-          {{ 'resumeEditor.unsaved' | transloco }}
-        } @else if (undoable()) {
-          <span>{{ 'resumeEditor.discarded' | transloco }} ·</span>
-          <mr-button class="undo" variant="link" (click)="undo()">
-            {{ 'resumeEditor.undo' | transloco }}
-          </mr-button>
-        } @else if (saveState().savedAs && saveState().savedAs === known?.seen) {
-          {{ 'resumeEditor.saved' | transloco: { revision: saveState().savedAs } }}
-        }
-      </div>
-      <mr-button class="discard" variant="ghost" [disabled]="!dirty()" (click)="discard()">
-        {{ 'resumeEditor.discard' | transloco }}
-      </mr-button>
-      <mr-button
-        class="save"
-        variant="primary"
-        [disabled]="!dirty() || saveState().saving === true || conflict() !== null"
-        (click)="save()"
-      >
-        @if (saveState().saving) {
-          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-          {{ 'resumeEditor.saving' | transloco }}
-        } @else {
-          {{ 'resumeEditor.save' | transloco: { revision: nextRevision() } }}
-        }
-      </mr-button>
-    </div>
+    <mr-save-bar
+      [slug]="slug()"
+      [conflictAuthor]="conflictAuthor()"
+      (attention)="reveal($event)"
+      (reload)="reload($event)"
+    />
   }
+  <mr-json-editor [slug]="slug()" [conflictAuthor]="conflictAuthor()" (reload)="reload($event)" />
 </div>

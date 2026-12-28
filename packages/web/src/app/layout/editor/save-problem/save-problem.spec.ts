@@ -1,6 +1,15 @@
 import { TestBed } from '@angular/core/testing';
+import { RESUME_CONTENT_FIXTURE } from '../../resume-content/resume-content.fixture';
+import { toDraft } from '../../resume-draft/resume-draft-content';
 import type { SaveProblem } from '../../resume-saving/resume-saving';
 import { SaveProblemLine } from './save-problem';
+
+const REJECTED = {
+  kind: 'invalid',
+  fields: [],
+  problems: [],
+  sent: toDraft(RESUME_CONTENT_FIXTURE),
+} as const;
 
 describe('SaveProblemLine', () => {
   const problems: readonly [SaveProblem, string][] = [
@@ -10,8 +19,8 @@ describe('SaveProblemLine', () => {
     [{ kind: 'storageFull' }, 'storage is full'],
     [{ kind: 'tooLarge' }, 'too large'],
     [{ kind: 'unknownRevision' }, 'no longer exists'],
-    [{ kind: 'invalid', fields: [], message: null }, 'rejected some fields'],
-    [{ kind: 'invalid', fields: [], message: 'Unknown field.' }, 'Unknown field.'],
+    [{ ...REJECTED, message: null }, 'rejected some fields'],
+    [{ ...REJECTED, message: 'Unknown field.' }, 'Unknown field.'],
     [{ kind: 'other' }, 'Could not save.'],
   ];
 
