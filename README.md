@@ -1,8 +1,8 @@
 # Markup Résumé
 
 I keep several versions of my CV for different roles. Markup Résumé stores them in one place: I edit a CV by
-talking to Claude over MCP, see the result in the browser as it changes, and export a PDF that is compared with the
-page before it downloads.
+talking to Claude over MCP or by hand in the browser, see the page change as I go, and export a PDF that is compared
+with the page before it downloads. It also keeps the list of jobs I applied to.
 
 Running at [markup-resume.xyz](https://markup-resume.xyz). Sign-in is open to a list of GitHub accounts for now.
 
@@ -17,19 +17,12 @@ Running at [markup-resume.xyz](https://markup-resume.xyz). Sign-in is open to a 
 ![RxJS](https://img.shields.io/badge/RxJS-B7178C?style=for-the-badge&logo=reactivex&logoColor=white)
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-7952B3?style=for-the-badge&logo=bootstrap&logoColor=white)
 
-**Backend**
-
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-24-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
-![Hono](https://img.shields.io/badge/Hono-E36002?style=for-the-badge&logo=hono&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-![MCP](https://img.shields.io/badge/MCP-000000?style=for-the-badge&logo=modelcontextprotocol&logoColor=white)
-![Zod](https://img.shields.io/badge/Zod-3E67B1?style=for-the-badge&logo=zod&logoColor=white)
-
-The API is moving route by route to Java on the same database ([server/README.md](server/README.md)):
+**Backend** ([server/README.md](server/README.md))
 
 ![Java](https://img.shields.io/badge/Java-25-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring_Boot-4-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![MCP](https://img.shields.io/badge/MCP-000000?style=for-the-badge&logo=modelcontextprotocol&logoColor=white)
 
 **Infrastructure**
 
@@ -46,13 +39,17 @@ The API is moving route by route to Java on the same database ([server/README.md
 
 ## How it works
 
-- A CV is JSON content, and a template sets its look. Every save is validated and stored as a new numbered
-  revision; the server renders it to HTML on every read.
-- Claude reads and writes CVs through five MCP tools: `list_resumes`, `read_resume`, `read_template`,
-  `create_resume`, `write_resume`. The app never calls a model itself.
+- A CV is JSON content, and a template (Classic, Formal or Modern) sets its look. Every save is validated and stored
+  as a new numbered revision; the server renders it to HTML on every read.
+- Claude works with CVs through six MCP tools: `list_resumes`, `read_resume`, `read_template`, `create_resume`,
+  `write_resume` and `set_resume_tags`. The app never calls a model itself.
+- In the browser a CV is edited in a form or as JSON, with a preview of the unsaved text. If Claude saved a newer
+  revision in the meantime, the editor reports the conflict instead of overwriting it.
+- Claude adds job applications with `import_applications`, for example from a pasted spreadsheet, and reads them with
+  `list_applications`. The UI lists them with search and a status filter.
 - The UI picks up each save over Server-Sent Events and reloads the preview.
 - PDF export renders the CV in headless Chromium, then checks the file with Poppler: missing or extra words,
-  broken text order, fonts, links. A failed check blocks the download and shows a report.
+  broken text order, fonts, links. If the check fails, you get a report first and can still download the file.
 
 ## Running locally
 
@@ -67,21 +64,28 @@ docker compose up -d app-java web
 ```
 
 The UI is at http://localhost:4200, MCP at http://localhost:3001/mcp. Claude Code picks up the MCP server from
-[.mcp.json](.mcp.json); locally it needs no sign-in and works on the CVs of the user in `OWNER_GITHUB_ID`.
+[.mcp.json](.mcp.json); locally it needs no token and works on the CVs of the user in `OWNER_GITHUB_ID`, who has to
+sign in once in the UI first.
 
-Checks: `docker compose exec dev pnpm check` (lint, types, unit tests) and `pnpm test:db` (PostgreSQL tests).
+Checks:
+
+- `docker compose exec dev pnpm check`: the web package's lint, format, types, i18n keys and unit tests.
+- `docker compose run --rm java ./mvnw verify`: the server's format check, unit tests and Testcontainers tests.
+
 Repository conventions are in [AGENTS.md](AGENTS.md).
 
 ## Production
 
-One EC2 instance runs Caddy, the app and PostgreSQL in Docker Compose. A merge to `main` builds arm64 images,
-pushes them to ECR and restarts the stack over SSM; there is no SSH. Secrets live in SSM Parameter Store, the
-database on a separate EBS volume. Details: [infra/terraform](infra/terraform/README.md).
+One EC2 instance runs Caddy, the Java server and PostgreSQL in Docker Compose. A merge to `main` that changes the
+app builds arm64 images, pushes them to ECR, restarts the stack over SSM and tags a release; there is no SSH.
+Secrets live in SSM Parameter Store, the database on a separate EBS volume. Details:
+[infra/terraform](infra/terraform/README.md).
 
 ## Next
 
-Revision history in the UI, vacancy notes and tags per CV, more templates, backups and monitoring. Open tasks are
-in [Issues](https://github.com/dshelemonchak/markup-resume/issues).
+Revision history and adding applications in the UI, a master file Claude writes every CV from, Google sign-in, more
+templates, backups and monitoring. Open tasks are in
+[Issues](https://github.com/dshelemonchak/markup-resume/issues).
 
 ## License
 

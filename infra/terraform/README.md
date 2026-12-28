@@ -84,7 +84,7 @@ for `compose.prod.yaml`. Then, in this order:
    `aws ssm put-parameter --overwrite --name /markup-resume/MAX_USERS --value <n>` and restart the unit
    (`systemctl restart markup-resume`).
 
-3. **Deploy:** Actions → Deploy → Run workflow. It builds and pushes the images, sets `APP_IMAGE` and `WEB_IMAGE`,
+3. **Deploy:** Actions → Deploy → Run workflow. It builds and pushes the images, sets `SERVER_IMAGE` and `WEB_IMAGE`,
    puts `compose.prod.yaml` on the server and restarts the unit, which assembles `/etc/markup-resume/app.env` from the
    parameters, pulls the images and brings them up. After that, every merge to `main` that changes the app deploys by
    itself and is released as the next version (a `vX.Y.Z` tag with a GitHub Release).
