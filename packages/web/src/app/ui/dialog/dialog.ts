@@ -18,6 +18,7 @@ let nextId = 0;
 })
 export class Dialog {
   readonly heading = input.required<string>();
+  readonly size = input<'normal' | 'wide'>('normal');
 
   protected readonly headingId = `dialog-title-${nextId++}`;
 

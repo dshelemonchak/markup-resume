@@ -1,12 +1,15 @@
-import { Component, viewChild } from '@angular/core';
+import { Component, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Dialog } from './dialog';
 
 @Component({
   imports: [Dialog],
-  template: `<mr-dialog heading="Export failed"><p class="content-line">Try again.</p></mr-dialog>`,
+  template: `<mr-dialog heading="Export failed" [size]="size()"
+    ><p class="content-line">Try again.</p></mr-dialog
+  >`,
 })
 class Host {
+  readonly size = signal<'normal' | 'wide'>('normal');
   readonly dialog = viewChild.required(Dialog);
 }
 
@@ -36,6 +39,14 @@ describe('Dialog', () => {
     expect(title.textContent?.trim()).toBe('Export failed');
     expect(dialog.getAttribute('aria-labelledby')).toBe(title.id);
     expect(dialog.querySelector('.content-line')?.textContent).toBe('Try again.');
+  });
+
+  it('is wide on demand', async () => {
+    const { fixture, dialog } = await render();
+    expect(dialog.classList).not.toContain('wide');
+    fixture.componentInstance.size.set('wide');
+    await fixture.whenStable();
+    expect(dialog.classList).toContain('wide');
   });
 
   it('opens as a modal and closes from its close button', async () => {

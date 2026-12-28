@@ -9,6 +9,7 @@ import {
   inject,
   input,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ResumeApi } from '../../../api/resume-api';
@@ -20,6 +21,7 @@ import { TextField } from '../../../ui/form/text-field/text-field';
 import { ContactsEditor } from '../contacts-editor/contacts-editor';
 import { EducationEditor } from '../education-editor/education-editor';
 import { EmployersEditor } from '../employers-editor/employers-editor';
+import { JsonEditor } from '../json-editor/json-editor';
 import { ResumeDrafts } from '../../resume-draft/resume-draft';
 import type { Drafted, ResumeDraft } from '../../resume-draft/resume-draft-content';
 import type { Employer, School, Section } from '../../resume-content/resume-content';
@@ -38,6 +40,7 @@ import { SkillsEditor } from '../skills-editor/skills-editor';
     EducationEditor,
     EmployersEditor,
     FormSection,
+    JsonEditor,
     SaveBar,
     SelectField,
     SkillsEditor,
@@ -59,11 +62,12 @@ export class ResumeEditor {
   protected readonly fieldErrors = inject(ResumeFieldErrors);
   private readonly injector = inject(Injector);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly jsonEditor = viewChild.required(JsonEditor);
 
   protected readonly content = this.api.resumeContent(() => this.slug());
   protected readonly templates = this.api.templates();
 
-  protected readonly draft = computed(() => this.resumeDrafts.draft(this.slug()));
+  readonly draft = computed(() => this.resumeDrafts.draft(this.slug()));
   private readonly dirty = computed(() => this.resumeDrafts.dirty(this.slug()));
   private readonly saveState = computed(() => this.resumeSaving.state(this.slug()));
   private readonly conflict = computed(() => this.resumeSaving.conflictingRevision(this.slug()));
@@ -95,6 +99,10 @@ export class ResumeEditor {
       }
     });
     effect(() => this.fieldErrors.slug.set(this.slug()));
+  }
+
+  openJson(): void {
+    this.jsonEditor().open();
   }
 
   protected edit(change: Partial<ResumeDraft>): void {
