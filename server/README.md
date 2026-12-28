@@ -1,36 +1,48 @@
 # Markup Résumé server (Java)
 
-Java 25, Spring Boot 4, Flyway, Postgres. It replaces `packages/app` route by route: both run on the same database,
-and Caddy sends each moved route to this server instead of the Node app. So far it answers `/api/health`, the style
-library's fonts and icons, `GET /api/v1/user`, `GET` and `PUT /api/v1/user/settings` (the default template), and the
-read routes of the CVs: `GET /api/v1/resumes` and
-`GET /api/v1/resumes/{slug}/document`, which also serves the ATS version (`?mode=ats`),
-`GET /api/v1/resumes/{slug}/content` (the stored JSON with its revision and author),
-`GET /api/v1/templates` (the name of each template) and `GET /api/v1/templates/{name}/document` (its example, rendered
-as a CV is), and it writes CVs:
-`POST /api/v1/resumes/{slug}/pin`, and the revisions that MCP will write.
-`POST /api/v1/resumes/{slug}/revisions?basedOn=9&seen=9` saves the user's own edit: the body is the content JSON, a
-revision newer than `seen` answers 409, and these saves have a write limit of their own.
-`POST /api/v1/resumes/render` (also `?mode=ats`) renders unsaved content for the editor's preview and stores nothing.
-`GET /api/v1/resumes/{slug}/pdf` prints a CV (or the revision `slug@N`) in Chromium and checks the PDF with poppler,
-both installed in the image.
-`GET /api/v1/events` is the stream the UI listens on. Signing in with GitHub is here too (`/auth/github`, its callback
-and `POST /auth/logout`); the Node app reads the sessions it starts.
+Java 25, Spring Boot 4, Flyway, Postgres. The whole backend of Markup Résumé: the HTTP API, sign-in, the OAuth
+server and MCP. Caddy sends it `/api`, `/auth`, `/oauth`, `/.well-known` and `/mcp`; everything else is the Angular
+app.
+
+## Routes
+
+| Route                                                    | What it does                                                                                                                           |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/health`                                        | health check                                                                                                                           |
+| `GET /api/v1/user`                                       | the signed-in user                                                                                                                     |
+| `GET`, `PUT /api/v1/user/settings`                       | the default template                                                                                                                   |
+| `GET /api/v1/resumes`                                    | the list of CVs                                                                                                                        |
+| `GET /api/v1/resumes/{slug}/document`                    | the rendered CV; `?mode=ats` for the ATS version                                                                                       |
+| `GET /api/v1/resumes/{slug}/content`                     | the stored JSON with its revision and author                                                                                           |
+| `POST /api/v1/resumes/{slug}/revisions?basedOn=9&seen=9` | saves the user's own edit, the content JSON in the body; answers 409 if there is a revision newer than `seen`; has its own write limit |
+| `POST /api/v1/resumes/render`                            | renders unsaved content for the editor's preview and stores nothing; also `?mode=ats`                                                  |
+| `POST /api/v1/resumes/{slug}/pin`                        | pins or unpins a CV                                                                                                                    |
+| `GET /api/v1/resumes/{slug}/pdf`                         | prints a CV, or the revision `slug@N`, in Chromium and checks the PDF with Poppler; both are in the image                              |
+| `GET /api/v1/templates`                                  | the name of each template                                                                                                              |
+| `GET /api/v1/templates/{name}/document`                  | a template's example, rendered as a CV is                                                                                              |
+| `GET /api/v1/applications`                               | the job applications                                                                                                                   |
+| `GET /api/v1/claude/sessions`                            | the Claude clients connected to the user's MCP                                                                                         |
+| `GET /api/v1/events`                                     | the event stream the UI listens on                                                                                                     |
+| `GET /api/v1/fonts/{file}`, `GET /api/v1/icons/{file}`   | the style library's fonts and icons                                                                                                    |
+| `/auth/github`, its callback, `POST /auth/logout`        | sign-in with GitHub and sign-out                                                                                                       |
+| `/oauth/authorize`, `/oauth/token`, `/oauth/register`    | the OAuth server for MCP clients, with the consent page at `/oauth/consent`                                                            |
+| `/mcp`                                                   | the MCP tools                                                                                                                          |
 
 ## Commands
 
 From the repository root:
 
-- `docker compose run --rm java ./mvnw verify` — format check, unit and architecture tests, Testcontainers tests.
+- `docker compose run --rm java ./mvnw verify` — format check, unit tests, Testcontainers tests.
 - `docker compose run --rm java ./mvnw spotless:apply` — format the code.
 - `docker compose up app-java` — the server on the dev database, http://localhost:3001/api/health.
 
 ## Schema
 
-`V1__node_schema.sql` is the schema Node's Kysely migrations built, dumped with `pg_dump`. On a database Node already
-migrated, Flyway records V1 as the baseline and runs nothing; on an empty one it builds the schema from V1.
+The schema changes only through Flyway migrations in `src/main/resources/db/migration`; an applied one is never
+edited. V6, which turned HTML revisions into JSON, is a Java migration: `resume/migration/HtmlRevisionsToJsonMigration`.
 
-From now on the schema changes only through Flyway migrations here (`V2__…`); Node's migrations are frozen.
+`V1__node_schema.sql` is the schema left by the Node backend this server replaced, dumped with `pg_dump`. An empty
+database is built from it; on one that Node had migrated, Flyway records V1 as the baseline and does not run it.
 
 ## Layout
 
@@ -55,8 +67,15 @@ A package per feature, as a Spring application is usually laid out: the entity, 
   the page, and `PdfExportService` and the route tie them together.
 - `events` — the open event streams (`LiveEvents`) and the route the UI listens on; a write announces itself with
   a Spring event, which is sent on once the transaction commits.
+- `mcp` — the MCP tools for CVs (`ResumeMcpTools`) and job applications (`ApplicationMcpTools`), on Spring AI, and
+  the instructions sent to the client (`ServerInstructions`).
+- `oauth` — the OAuth server MCP clients get their tokens from, on Spring Authorization Server: open client
+  registration, the consent page, opaque tokens stored as hashes, and the rate limits of these endpoints.
+- `application` — job applications: the entity, the import that MCP calls and the route that lists them.
+- `claude` — which Claude clients are connected to a user's MCP (`ClaudeSessions`), for the UI.
 - `health`, `asset` — `/api/health` and the style library's fonts and icons.
 - `security` — the filter chains, the Origin check and the answers to a refused request.
+- `ratelimit`, `time` — the counter behind the limits on saves, previews and PDF exports, and the date format of the API.
 - `error` — the one JSON shape every error of this API comes back in.
 - `MarkupResumeApplication` — `main`, and the beans that belong to no feature.
 
