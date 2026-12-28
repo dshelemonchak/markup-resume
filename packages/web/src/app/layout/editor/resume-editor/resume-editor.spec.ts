@@ -1,11 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ResumeApi } from '../../../api/resume-api';
 import type { Projects } from '../../resume-content/resume-content';
 import { RESUME_CONTENT_FIXTURE } from '../../resume-content/resume-content.fixture';
 import { ResumeDrafts } from '../../resume-draft/resume-draft';
 import { toContent } from '../../resume-draft/resume-draft-content';
+import { SaveBar } from '../save-bar/save-bar';
 import { ResumeEditor } from './resume-editor';
 
 const CONTENT_URL = '/api/v1/resumes/cv/content';
@@ -397,8 +399,10 @@ describe('ResumeEditor', () => {
     const { fixture, http, load, type } = render();
     await load();
     await type(0, 'Mine');
-    const editor = fixture.componentInstance as unknown as { save(): Promise<void> };
-    const saving = editor.save();
+    const saveBar = fixture.debugElement.query(By.directive(SaveBar)).componentInstance as unknown as {
+      save(): Promise<void>;
+    };
+    const saving = saveBar.save();
     fixture.destroy();
     http.expectOne((request) => request.method === 'POST').flush({ revision: 10, saved: true });
 

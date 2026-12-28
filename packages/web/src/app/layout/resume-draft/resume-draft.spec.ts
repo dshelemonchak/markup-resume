@@ -85,6 +85,18 @@ describe('ResumeDrafts', () => {
     expect(drafts.canUndoDiscard('cv')).toBe(false);
   });
 
+  it('keeps the earlier undo when a clean draft is discarded', () => {
+    const drafts = opened();
+    rename(drafts, 'New');
+    drafts.discard('cv');
+    const clean = drafts.draft('cv');
+    drafts.discard('cv');
+
+    expect(drafts.draft('cv')).not.toBe(clean);
+    drafts.undoDiscard('cv');
+    expect(drafts.draft('cv')?.title).toBe('New');
+  });
+
   it('ignores a slug that was never opened', () => {
     const drafts = opened();
 

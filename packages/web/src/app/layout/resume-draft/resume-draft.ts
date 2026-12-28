@@ -89,7 +89,7 @@ export class ResumeDrafts {
   discard(slug: string): void {
     const resume = this.opened().get(slug);
     if (resume) {
-      const discarded = { ...resume, discarded: undefined };
+      const discarded = this.dirty(slug) ? { ...resume, discarded: undefined } : resume.discarded;
       this.store(slug, { ...resume, draft: toDraft(resume.base), discarded });
     }
   }
